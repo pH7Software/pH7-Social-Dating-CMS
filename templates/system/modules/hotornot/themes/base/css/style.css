@@ -1,0 +1,73 @@
+.hon_profile_card {
+    --hon-swipe-progress: 0;
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+}
+
+.hon_profile_card.hon_swipe_enabled {
+    cursor: grab;
+    touch-action: pan-y;
+    transition: transform 180ms ease-out;
+    user-select: none;
+    will-change: transform;
+}
+
+.hon_profile_card::before,
+.hon_profile_card::after {
+    position: absolute;
+    z-index: 2;
+    top: 1.25rem;
+    padding: 0.45rem 0.65rem;
+    border: 0.2rem solid currentcolor;
+    border-radius: 0.35rem;
+    background: rgb(255 255 255 / 88%);
+    font-weight: bold;
+    opacity: 0;
+    pointer-events: none;
+    text-transform: uppercase;
+}
+
+.hon_profile_card::before {
+    left: 1rem;
+    color: #b42318;
+    content: attr(data-skip-label);
+    transform: rotate(-8deg);
+}
+
+.hon_profile_card::after {
+    right: 1rem;
+    color: #067647;
+    content: attr(data-interested-label);
+    transform: rotate(8deg);
+}
+
+.hon_profile_card.hon_swipe_left::before,
+.hon_profile_card.hon_swipe_right::after {
+    opacity: var(--hon-swipe-progress);
+}
+
+.hon_profile_card.hon_swipe_dragging {
+    cursor: grabbing;
+    transition: none;
+}
+
+.hon_profile_card img {
+    max-width: 100%;
+    height: auto;
+    pointer-events: none;
+}
+
+.hon_actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hon_profile_card.hon_swipe_enabled {
+        transition: none;
+    }
+}
