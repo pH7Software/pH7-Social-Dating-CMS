@@ -7,7 +7,7 @@
         {{ $designSecurity->inputToken('module_action') }}
 
         {each $sFolder in $oModule->showAvailableMods(Module::INSTALL)}
-            {{ $sModsDirModFolder = $oFile->checkExtDir($sFolder) }}
+            {{ $sModsDirModFolder = $sFolder }}
 
             {if $oModule->checkModFolder(Module::INSTALL, $sModsDirModFolder)}
                 {{ $oModule->readConfig(Module::INSTALL, $sModsDirModFolder) }}

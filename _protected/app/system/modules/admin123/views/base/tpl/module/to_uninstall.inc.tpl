@@ -7,7 +7,7 @@
         {{ $designSecurity->inputToken('module_action') }}
 
         {each $sFolder in $oModule->showAvailableMods(Module::UNINSTALL)}
-            {{ $sModsDirModFolder = $oFile->checkExtDir($sFolder) }}
+            {{ $sModsDirModFolder = $sFolder }}
 
             {if $oModule->checkModFolder(Module::UNINSTALL, $sModsDirModFolder)}
                 {{ $oModule->readConfig(Module::UNINSTALL, $sModsDirModFolder) }}
