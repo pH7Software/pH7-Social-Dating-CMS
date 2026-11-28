@@ -131,7 +131,7 @@ class Module
         $sValue = $this->checkParam($sSwitch);
         $sFullPath = ($sValue === static::INSTALL) ? PH7_PATH_REPOSITORY . static::DIR . PH7_DS . $sFolder : PH7_PATH_MOD . $sFolder;
 
-        return is_file($sFullPath . PH7_CONFIG . PH7_CONFIG_FILE)
+        return is_file($sFullPath . PH7_DS . PH7_CONFIG . PH7_CONFIG_FILE)
             && PH7_PATH_REPOSITORY . static::DIR . PH7_DS . $sFolder !== PH7_PATH_MOD . $sFolder;
     }
 
@@ -157,7 +157,7 @@ class Module
         $sValue = $this->checkParam($sSwitch);
         $sPath = ($sValue === static::INSTALL) ? PH7_PATH_REPOSITORY . static::DIR . PH7_DS . $sFolder : PH7_PATH_MOD . $sFolder;
 
-        return Config::getInstance()->load($sPath . PH7_CONFIG . PH7_CONFIG_FILE);
+        return Config::getInstance()->load($sPath . PH7_DS . PH7_CONFIG . PH7_CONFIG_FILE);
     }
 
     /**
@@ -170,7 +170,7 @@ class Module
     public function readInstruction($sSwitch)
     {
         $sValue = $this->checkParam($sSwitch);
-        $sDir = $this->sModsDirModFolder . static::INSTALL_DIR . PH7_DS . static::INFO_DIR . PH7_DS;
+        $sDir = $this->sModsDirModFolder . PH7_DS . static::INSTALL_DIR . PH7_DS . static::INFO_DIR . PH7_DS;
         $sPath = ($sValue === static::INSTALL) ? PH7_PATH_MOD . $sDir . static::INSTALL_INST_CONCL_FILE : PH7_PATH_REPOSITORY . static::DIR . PH7_DS . $sDir . static::UNINSTALL_INST_CONCL_FILE;
 
         try {
@@ -222,7 +222,7 @@ class Module
     private function sql($sSwitch)
     {
         $sSqlFile = Config::getInstance()->values['database']['type_name'] . PH7_DS . ($sSwitch === static::INSTALL ? static::INSTALL_SQL_FILE : static::UNINSTALL_SQL_FILE);
-        $sPath = PH7_PATH_MOD . $this->sModsDirModFolder . static::INSTALL_DIR . PH7_DS . static::SQL_DIR . PH7_DS . $sSqlFile;
+        $sPath = PH7_PATH_MOD . $this->sModsDirModFolder . PH7_DS . static::INSTALL_DIR . PH7_DS . static::SQL_DIR . PH7_DS . $sSqlFile;
 
         if (is_file($sPath) && filesize($sPath) > static::MIN_SQL_FILE_SIZE) {
             $mQuery = (new ModuleModel())->run($sPath);
@@ -242,7 +242,7 @@ class Module
      */
     private function route($sSwitch)
     {
-        $this->sModRoutePath = PH7_PATH_MOD . $this->sModsDirModFolder . static::INSTALL_DIR . PH7_DS . static::ROUTE_FILE;
+        $this->sModRoutePath = PH7_PATH_MOD . $this->sModsDirModFolder . PH7_DS . static::INSTALL_DIR . PH7_DS . static::ROUTE_FILE;
 
         if (is_file($this->sModRoutePath)) {
             ($sSwitch === static::INSTALL) ? $this->addRoute() : $this->removeRoute();
