@@ -86,9 +86,10 @@ consistency.
 Publishing a stable GitHub release runs the `Publish Release Feed` workflow.
 It checks out the published tag, refuses any tag that is not GitHub's latest
 stable release, verifies that the feed version matches the tag, and deploys the
-reviewed file to `xml.ph7builder.com` through GitHub Pages. The workflow can be
-dispatched with the same latest stable tag to recover or repeat a deployment;
-it must not be used to publish prereleases or older metadata.
+reviewed file to `xml.ph7builder.com` through GitHub Pages. After deploying, it
+checks the public HTTPS endpoint and compares the response with the exact
+released XML. Dispatch the workflow with the same latest stable tag to recover
+or repeat a deployment. It rejects prereleases and older tags.
 
 The one-time Pages configuration belongs to this repository. Set its custom
 domain to `xml.ph7builder.com`, point that subdomain directly to

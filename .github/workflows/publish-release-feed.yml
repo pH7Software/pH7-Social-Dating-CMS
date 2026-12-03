@@ -20,6 +20,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+    outputs:
+      feed_sha256: ${{ steps.feed.outputs.sha256 }}
     steps:
       - name: Checkout published release
         uses: actions/checkout@v7
@@ -71,10 +73,13 @@ jobs:
           ' _tools/software-info.xml "${BASH_REMATCH[1]}"
 
       - name: Prepare static feed
+        id: feed
         run: |
           mkdir -p _release-feed
           cp _tools/software-info.xml _release-feed/software-info.xml
           touch _release-feed/.nojekyll
+          checksum="$(sha256sum _release-feed/software-info.xml | cut -d ' ' -f 1)"
+          echo "sha256=${checksum}" >> "${GITHUB_OUTPUT}"
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
@@ -94,3 +99,27 @@ jobs:
       - name: Deploy release feed
         id: deployment
         uses: actions/deploy-pages@v5
+
+  verify:
+    needs: [prepare, deploy]
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Verify the public HTTPS feed matches the released XML
+        env:
+          EXPECTED_SHA256: ${{ needs.prepare.outputs.feed_sha256 }}
+        run: |
+          feed_path="${RUNNER_TEMP}/software-info.xml"
+          feed_url="https://xml.ph7builder.com/software-info.xml"
+          for attempt in {1..8}; do
+            # Use a fresh cache key while the Pages deployment becomes visible.
+            if curl --fail --silent --show-error --max-time 15 --proto '=https' \
+              --output "${feed_path}" "${feed_url}?verify=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${attempt}" &&
+              [[ "$(sha256sum "${feed_path}" | cut -d ' ' -f 1)" == "${EXPECTED_SHA256}" ]]; then
+              echo "Public release feed matches the published XML over HTTPS."
+              exit 0
+            fi
+            if (( attempt < 8 )); then sleep 10; fi
+          done
+          echo "The public HTTPS release feed could not be verified at ${feed_url}." >&2
+          exit 1
