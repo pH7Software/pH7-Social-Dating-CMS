@@ -19,9 +19,9 @@ caches. Source deployments should install the updated lock file with
 
 pH7Builder 20.0.0 supports PHP 8.3 through 8.5; 19.4.0 is the final PHP 8.2
 compatible release. Use a supported PHP runtime before deploying 20.0.0. The
-installer requires Smarty 5.8.5 or newer and currently locks Smarty 5.9.0; this
-affects only the installation wizard and does not change pH7Builder's PH7Tpl
-site themes.
+20.0.0 release bundled Smarty 5.9.0 for the installation wizard. Source
+checkouts use the version pinned in `_install/composer.lock`. Site themes
+continue to use PH7Tpl.
 
 The profile generator now uses Xefi Faker and retains all 29 existing locale
 choices. Member, affiliate, and subscriber profile generation remains
