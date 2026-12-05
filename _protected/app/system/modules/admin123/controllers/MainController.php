@@ -37,6 +37,12 @@ class MainController extends Controller
         $this->view->software_blog_url = self::SOFTWARE_BLOG_URL;
         $this->view->show_get_started_section = $this->isWebsiteNew();
         $this->view->is_profile_faker_enabled = SysMod::isEnabled('profile-faker');
+        $this->view->launch_php_version = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . '.' . PHP_RELEASE_VERSION;
+        $this->view->launch_installer_exists = is_dir(PH7_PATH_ROOT . '_install');
+        $this->design->addJs(
+            PH7_LAYOUT . PH7_SYS . PH7_MOD . $this->registry->module . PH7_SH . PH7_TPL . PH7_TPL_MOD_NAME . PH7_SH . PH7_JS,
+            'launch-readiness.js'
+        );
         $this->checkUpdates();
         $this->addStats();
 
