@@ -30,6 +30,7 @@ class Uri
 
     private const CACHE_GROUP = 'str/uri/' . PH7_LANG_CODE;
     private const CACHE_TIME = 86400; // 24h
+    private const URL_CACHE_KEY = 'url:';
 
     private static bool $bFullClean;
 
@@ -82,7 +83,7 @@ class Uri
         // Caching URI function will speed up the website ~500ms faster (up to 1.4s!)
         $oCache = (new Cache)->start(
             self::CACHE_GROUP,
-            'geturi' . $sModule . $sController . $sAction . $mVars,
+            self::URL_CACHE_KEY . $sModule . PH7_SH . $sController . PH7_SH . $sAction . PH7_SH . $mVars,
             self::CACHE_TIME
         );
         $oCache->enabled(static::URI_CACHE_ENABLED);
@@ -157,7 +158,14 @@ class Uri
         }
         unset($oUrl);
 
-        return PH7_URL_ROOT . "$sModule/$sController/$sAction$sVars";
+        $sModuleConfig = $sModule . PH7_DS . PH7_CONFIG . PH7_CONFIG_FILE;
+        $bUsesOptionalModuleRouter = preg_match(FrontController::REGEX_MODULE_FORMAT, $sModule)
+            && !is_file(PH7_PATH_SYS_MOD . $sModuleConfig)
+            && is_file(PH7_PATH_APP . PH7_MOD . $sModuleConfig);
+
+        $sModulePrefix = $bUsesOptionalModuleRouter ? 'm/' : '';
+
+        return PH7_URL_ROOT . $sModulePrefix . "$sModule/$sController/$sAction$sVars";
     }
 
     /**

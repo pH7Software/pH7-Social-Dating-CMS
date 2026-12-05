@@ -4,6 +4,8 @@ pH7Builder 20.0.2 restores installation and removal of optional modules from
 the administration panel. The installer also updates Smarty to 5.9.1 for
 upstream security fixes.
 
+- Optional modules without a custom XML route now generate working links and
+  form destinations through the existing module router.
 - The module manager validates folder identifiers before building paths to module
   configuration, setup SQL, routes and installation instructions.
 - The release feed is verified over HTTPS against the file in the published tag.
