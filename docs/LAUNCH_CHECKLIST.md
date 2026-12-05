@@ -4,6 +4,10 @@ Use this checklist on the real production domain before accepting members or
 payments. A successful installer run is the beginning of launch preparation,
 not the end.
 
+The **Launch readiness** panel on the admin dashboard shows the web server's
+PHP version and installer-directory status. Its manual checkboxes are saved
+in the current browser. Record evidence in your own launch log when needed.
+
 ## Hosting and security
 
 - [ ] The server runs supported PHP and MySQL versions, with production error
