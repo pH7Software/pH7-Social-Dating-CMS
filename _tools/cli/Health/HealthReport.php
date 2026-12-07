@@ -14,7 +14,9 @@ final class HealthReport
 {
     public const CURRENT_SCHEMA_VERSION = '1.6.7';
 
-    private const REQUIRED_PHP_VERSION = '8.3.0';
+    private const MINIMUM_PHP_VERSION_ID = 80300;
+    private const EXCLUDED_PHP_VERSION_ID = 80600;
+    private const SUPPORTED_PHP_SERIES = '8.3–8.5';
     private const REQUIRED_MYSQL_VERSION = '8.0.0';
     private const DEFAULT_CRON_SECRET = 'change_this_secret_cron_word_by_yours';
     private const STALE_CACHE_SECONDS = 30 * 86400;
@@ -40,26 +42,38 @@ final class HealthReport
     private readonly \Closure $oDatabaseProbe;
     private readonly string $sMailerDsn;
     private readonly int $iNow;
+    private readonly string $sProtectedRoot;
 
     public function __construct(
         private readonly string $sProjectRoot,
         ?\Closure $oDatabaseProbe = null,
         ?string $sMailerDsn = null,
-        ?int $iNow = null
+        ?int $iNow = null,
+        ?string $sProtectedRoot = null,
+        private readonly ?\Closure $oTranslate = null
     ) {
         $this->oDatabaseProbe = $oDatabaseProbe ?? $this->probeDatabase(...);
         $this->sMailerDsn = $sMailerDsn ?? (string)getenv('PH7_MAILER_DSN');
         $this->iNow = $iNow ?? time();
+        $this->sProtectedRoot = rtrim($sProtectedRoot ?? $this->path('_protected'), '/\\');
     }
 
-    public function collect(): array
+    public static function supportsPhp(int $iVersionId): bool
+    {
+        return $iVersionId >= self::MINIMUM_PHP_VERSION_ID && $iVersionId < self::EXCLUDED_PHP_VERSION_ID;
+    }
+
+    /** Run only the cheap checks used by the dashboard. */
+    public function collectQuickChecks(): array
     {
         $aChecks = [];
         $this->addCheck(
             $aChecks,
             'PHP runtime',
-            version_compare(PHP_VERSION, self::REQUIRED_PHP_VERSION, '>='),
-            sprintf('PHP %s; requires %s or newer.', PHP_VERSION, self::REQUIRED_PHP_VERSION)
+            self::supportsPhp(PHP_VERSION_ID),
+            'Running PHP %0%. Supported PHP series: %1%.',
+            PHP_VERSION,
+            self::SUPPORTED_PHP_SERIES
         );
 
         $aMissingExtensions = array_values(
@@ -71,12 +85,29 @@ final class HealthReport
             $aMissingExtensions === [],
             $aMissingExtensions === []
                 ? 'All required extensions are loaded.'
-                : 'Missing: ' . implode(', ', $aMissingExtensions) . '.'
+                : 'Missing extensions: %0%.',
+            implode(', ', $aMissingExtensions)
         );
 
-        $sConfigPath = $this->path('_protected/app/configs/config.ini');
+        $bInstallerExists = is_dir($this->path('_install'));
+        $this->addCheck(
+            $aChecks,
+            'Installer lockdown',
+            !$bInstallerExists,
+            $bInstallerExists
+                ? 'Remove the _install directory before production use.'
+                : 'The installer directory is absent.'
+        );
+
+        return $aChecks;
+    }
+
+    public function collect(): array
+    {
+        $aChecks = $this->collectQuickChecks();
+        $sConfigPath = $this->sProtectedRoot . '/app/configs/config.ini';
         $aConfig = is_file($sConfigPath)
-            ? parse_ini_file($sConfigPath, true, INI_SCANNER_TYPED)
+            ? @parse_ini_file($sConfigPath, true, INI_SCANNER_TYPED)
             : false;
         if (!is_array($aConfig)) {
             $aChecks[] = $this->check('Installation', 'fail', 'Application configuration is missing or unreadable.');
@@ -89,21 +120,14 @@ final class HealthReport
             $aChecks,
             'Production mode',
             $sEnvironment === 'production',
-            sprintf('Configured environment: %s.', $sEnvironment)
-        );
-        $this->addCheck(
-            $aChecks,
-            'Installer lockdown',
-            !is_dir($this->path('_install')),
-            is_dir($this->path('_install'))
-                ? 'Remove or block the _install directory before production use.'
-                : 'The installer directory is absent.'
+            'Configured environment: %0%.',
+            $sEnvironment
         );
 
         $aUnwritablePaths = [];
         foreach ($this->runtimePaths() as $sLabel => $sPath) {
             if (!is_dir($sPath) || !is_writable($sPath)) {
-                $aUnwritablePaths[] = $sLabel;
+                $aUnwritablePaths[] = $this->text($sLabel);
             }
         }
         $this->addCheck(
@@ -111,8 +135,9 @@ final class HealthReport
             'Runtime paths',
             $aUnwritablePaths === [],
             $aUnwritablePaths === []
-                ? 'Required runtime directories are writable.'
-                : 'Missing or not writable: ' . implode(', ', $aUnwritablePaths) . '.'
+                ? 'Required runtime directories are writable by this PHP process.'
+                : 'Missing or not writable by this PHP process: %0%.',
+            implode(', ', $aUnwritablePaths)
         );
 
         try {
@@ -123,7 +148,9 @@ final class HealthReport
                 $aChecks,
                 'MySQL runtime',
                 $sComparableVersion !== '' && version_compare($sComparableVersion, self::REQUIRED_MYSQL_VERSION, '>='),
-                sprintf('Database server %s; requires MySQL %s or newer.', $sDatabaseVersion, self::REQUIRED_MYSQL_VERSION)
+                'Database server %0%. Requires MySQL %1% or newer.',
+                $sDatabaseVersion,
+                self::REQUIRED_MYSQL_VERSION
             );
 
             $sSchemaVersion = (string)($aDatabase['schema'] ?? '');
@@ -131,7 +158,9 @@ final class HealthReport
                 $aChecks,
                 'Database schema',
                 $sSchemaVersion === self::CURRENT_SCHEMA_VERSION,
-                sprintf('Installed %s; required %s.', $sSchemaVersion ?: 'unknown', self::CURRENT_SCHEMA_VERSION)
+                'Installed schema: %0%. Required schema: %1%.',
+                $sSchemaVersion ?: $this->text('unknown'),
+                self::CURRENT_SCHEMA_VERSION
             );
 
             $sCronSecret = (string)($aDatabase['cron_secret'] ?? '');
@@ -144,11 +173,11 @@ final class HealthReport
                     ? 'A non-default cron secret is configured; verify scheduler execution externally.'
                     : 'Replace the default cron secret and configure the documented scheduled jobs.'
             );
-        } catch (\Throwable $oException) {
+        } catch (\Throwable) {
             $aChecks[] = $this->check(
                 'Database connection',
                 'fail',
-                'The configured database could not be inspected: ' . $oException->getMessage()
+                'Could not inspect the configured database. Check its connection settings and read permissions.'
             );
         }
 
@@ -158,19 +187,11 @@ final class HealthReport
             'Email transport',
             $bMailerConfigured,
             $bMailerConfigured
-                ? 'A mail transport is configured; delivery still requires an external test.'
+                ? 'Mail transport settings are present. Verify delivery with a test message.'
                 : 'Configure PH7_MAILER_DSN or a working server sendmail transport.'
         );
 
-        $iOldestCacheTime = $this->oldestCacheModificationTime();
-        $bHasStaleCache = $iOldestCacheTime > 0 && ($this->iNow - $iOldestCacheTime) > self::STALE_CACHE_SECONDS;
-        $aChecks[] = $this->check(
-            'Cache age',
-            $bHasStaleCache ? 'warning' : 'pass',
-            $bHasStaleCache
-                ? 'Cache files older than 30 days exist; review and clear caches after deployment.'
-                : 'No cache file older than 30 days was found.'
-        );
+        $aChecks[] = $this->checkCacheAge();
 
         return $aChecks;
     }
@@ -222,31 +243,33 @@ final class HealthReport
     {
         return [
             'public data' => $this->path('data'),
-            'cache' => $this->path('_protected/data/cache'),
-            'logs' => $this->path('_protected/data/log'),
-            'temporary data' => $this->path('_protected/data/tmp'),
-            'backups' => $this->path('_protected/data/backup')
+            'cache' => $this->sProtectedRoot . '/data/cache',
+            'logs' => $this->sProtectedRoot . '/data/log',
+            'temporary data' => $this->sProtectedRoot . '/data/tmp',
+            'backups' => $this->sProtectedRoot . '/data/backup'
         ];
     }
 
-    private function oldestCacheModificationTime(): int
+    private function checkCacheAge(): array
     {
-        $sCachePath = $this->path('_protected/data/cache');
-        if (!is_dir($sCachePath)) {
-            return 0;
-        }
-
-        $iOldest = 0;
-        $oIterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($sCachePath, \FilesystemIterator::SKIP_DOTS)
-        );
-        foreach ($oIterator as $oFile) {
-            if ($oFile->isFile() && ($iOldest === 0 || $oFile->getMTime() < $iOldest)) {
-                $iOldest = $oFile->getMTime();
+        try {
+            $oIterator = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($this->sProtectedRoot . '/data/cache', \FilesystemIterator::SKIP_DOTS)
+            );
+            foreach ($oIterator as $oFile) {
+                if ($oFile->isFile() && ($this->iNow - $oFile->getMTime()) > self::STALE_CACHE_SECONDS) {
+                    return $this->check(
+                        'Cache age',
+                        'warning',
+                        'Cache files older than 30 days exist. Review and clear caches after deployment.'
+                    );
+                }
             }
+        } catch (\RuntimeException) {
+            return $this->check('Cache age', 'warning', 'Could not inspect the cache directory. Check its permissions.');
         }
 
-        return $iOldest;
+        return $this->check('Cache age', 'pass', 'No cache file older than 30 days was found.');
     }
 
     private function normaliseVersion(string $sVersion): string
@@ -254,14 +277,32 @@ final class HealthReport
         return preg_match('/\d+(?:\.\d+){1,2}/', $sVersion, $aMatches) === 1 ? $aMatches[0] : '';
     }
 
-    private function addCheck(array &$aChecks, string $sName, bool $bPassed, string $sDetail): void
+    private function addCheck(array &$aChecks, string $sName, bool $bPassed, string $sDetail, string ...$aValues): void
     {
-        $aChecks[] = $this->check($sName, $bPassed ? 'pass' : 'fail', $sDetail);
+        $aChecks[] = $this->check($sName, $bPassed ? 'pass' : 'fail', $sDetail, ...$aValues);
     }
 
-    private function check(string $sName, string $sStatus, string $sDetail): array
+    private function check(string $sName, string $sStatus, string $sDetail, string ...$aValues): array
     {
-        return ['name' => $sName, 'status' => $sStatus, 'detail' => $sDetail];
+        return [
+            'name' => $this->text($sName),
+            'status' => $sStatus,
+            'detail' => $this->text($sDetail, ...$aValues)
+        ];
+    }
+
+    private function text(string $sMessage, string ...$aValues): string
+    {
+        if ($this->oTranslate !== null) {
+            return ($this->oTranslate)($sMessage, ...$aValues);
+        }
+
+        $aReplacements = [];
+        foreach ($aValues as $iIndex => $sValue) {
+            $aReplacements['%' . $iIndex . '%'] = $sValue;
+        }
+
+        return strtr($sMessage, $aReplacements);
     }
 
     private function path(string $sRelativePath): string

@@ -1,0 +1,61 @@
+<div class="row">
+    <div class="col-md-7">
+        <section class="panel panel-default" aria-labelledby="launch-automated-title">
+            <div class="panel-heading">
+                <h2 class="panel-title" id="launch-automated-title">{lang 'Automated checks'}</h2>
+            </div>
+            <div class="panel-body">
+                <p>{lang 'These results reflect the PHP process serving this page.'}</p>
+                <a href="{{ $design->url(PH7_ADMIN_MOD, 'info', 'language') }}">{lang 'PHP Configuration'}</a>
+            </div>
+            <ul class="list-group">
+                {each $aCheck in $launch_checks}
+                    <li class="list-group-item">
+                        <strong>{% escape($aCheck['name']) %}</strong>
+                        {if $aCheck['status'] === 'fail'}
+                            <span class="label label-danger">{lang 'Needs attention'}</span>
+                        {elseif $aCheck['status'] === 'warning'}
+                            <span class="label label-warning">{lang 'Warning'}</span>
+                        {else}
+                            <span class="label label-success">{lang 'Passed'}</span>
+                        {/if}
+                        <div>{% escape($aCheck['detail']) %}</div>
+                    </li>
+                {/each}
+            </ul>
+            <div class="panel-footer">
+                <p>{lang 'Run the same health report from the installation root to check your command-line PHP environment.'}</p>
+                <p><code>php _tools/cli/ph7cms health:report</code></p>
+                <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/20.x/_tools/cli/README.md#operator-health-report">{lang 'CLI health report guide'}</a>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-md-5">
+        <section class="panel panel-default" aria-labelledby="launch-manual-title">
+            <div class="panel-heading">
+                <h2 class="panel-title" id="launch-manual-title">{lang 'Checks to confirm yourself'}</h2>
+            </div>
+            <div class="panel-body" data-launch-readiness="{% $str->escapeAttribute($design->url(PH7_ADMIN_MOD, 'main', 'index')) %}">
+                <p id="launch-manual-help">{lang 'Use a test account and restore backups in a separate environment. Your selections are personal reminders saved in this browser when storage is available.'}</p>
+                <ul class="list-unstyled">
+                    <li class="checkbox">
+                        <label><input type="checkbox" value="mail" aria-describedby="launch-manual-help" /> {lang 'I received a registration or password reset email.'}</label>
+                        <div><a href="{{ $design->url(PH7_ADMIN_MOD, 'setting', 'general') }}#p=email">{lang 'Email settings'}</a></div>
+                    </li>
+                    <li class="checkbox">
+                        <label><input type="checkbox" value="cron" aria-describedby="launch-manual-help" /> {lang 'I verified the scheduled jobs ran successfully.'}</label>
+                        <div><a href="{{ $design->url(PH7_ADMIN_MOD, 'setting', 'general') }}#p=automation">{lang 'Automation settings'}</a></div>
+                    </li>
+                    <li class="checkbox">
+                        <label><input type="checkbox" value="restore" aria-describedby="launch-manual-help" /> {lang 'I restored a backup into a separate environment.'}</label>
+                        <div><a href="{{ $design->url(PH7_ADMIN_MOD, 'tool', 'backup') }}">{lang 'Backup Manager'}</a></div>
+                    </li>
+                </ul>
+            </div>
+            <div class="panel-footer">
+                <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/20.x/docs/LAUNCH_CHECKLIST.md">{lang 'Read the full launch checklist'}</a>
+            </div>
+        </section>
+    </div>
+</div>
