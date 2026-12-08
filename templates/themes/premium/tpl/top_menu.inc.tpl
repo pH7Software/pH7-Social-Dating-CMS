@@ -385,6 +385,7 @@
               <ul class="dropdown-menu" role="menu">
                 <li><a href="{{ $design->url(PH7_ADMIN_MOD,'info','software') }}" title="{lang 'Information about the Software'}">{lang 'Software'}</a></li>
                 <li><a href="{{ $design->url(PH7_ADMIN_MOD,'info','language') }}" title="{lang 'PHP Info'}">{lang 'PHP Configuration'}</a></li>
+                <li><a href="{{ $design->url(PH7_ADMIN_MOD,'info','launchreadiness') }}">{lang 'Launch readiness'}</a></li>
                 <li><a href="{{ $design->url(PH7_ADMIN_MOD,'main','stat') }}" title="{lang 'Site Statistics'}">{lang 'Site Stats'}</a></li>
               </ul>
             </li>

@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace PH7;
 
+use PH7\Cli\Health\HealthReport;
 use PH7\Framework\Mvc\Router\Uri;
 use PH7\Framework\Security\Version;
 use PH7\Framework\Url\Header;
@@ -35,6 +36,25 @@ class InfoController extends Controller
         $this->view->page_title = $this->sTitle;
         $this->view->h1_title = $this->sTitle;
 
+        $this->output();
+    }
+
+    public function launchReadiness(): void
+    {
+        $this->view->page_title = $this->view->h1_title = t('Launch readiness');
+
+        $aChecks = (new HealthReport(PH7_PATH_ROOT, sProtectedRoot: PH7_PATH_PROTECTED, oTranslate: \t(...)))->collect();
+        $aStatusOrder = ['fail' => 0, 'warning' => 1, 'pass' => 2];
+        usort(
+            $aChecks,
+            static fn (array $aFirst, array $aSecond): int => $aStatusOrder[$aFirst['status']] <=> $aStatusOrder[$aSecond['status']]
+        );
+        $this->view->launch_checks = $aChecks;
+
+        $this->design->addJs(
+            PH7_LAYOUT . PH7_SYS . PH7_MOD . $this->registry->module . PH7_SH . PH7_TPL . PH7_TPL_MOD_NAME . PH7_SH . PH7_JS,
+            'launch-readiness.js'
+        );
         $this->output();
     }
 
