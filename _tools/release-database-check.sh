@@ -75,9 +75,10 @@ assert_query() {
 
 git -C "$PROJECT_ROOT" show "v19.4.0:_install/data/sql/MySQL/pH7_Core.sql" > "$PREVIOUS_SCHEMA"
 
+SCHEMA_VERSION_QUERY="SELECT version FROM ph7_modules WHERE vendorName = 'pH7Builder' AND moduleName = 'SQL System Schema' LIMIT 1;"
 mysql_command --execute="CREATE DATABASE \`$FRESH_DATABASE\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 mysql_command "$FRESH_DATABASE" < "$PROJECT_ROOT/_install/data/sql/MySQL/pH7_Core.sql"
-assert_query "$FRESH_DATABASE" "SELECT version FROM ph7_modules WHERE vendorName = 'pH7Builder' LIMIT 1;" "1.6.7"
+assert_query "$FRESH_DATABASE" "$SCHEMA_VERSION_QUERY" "1.6.7"
 assert_query "$FRESH_DATABASE" "SELECT COUNT(*) FROM ph7_sys_mods_enabled WHERE folderName IN ('milestone-celebration', 'profile-faker');" "2"
 
 mysql_command --execute="CREATE DATABASE \`$UPGRADE_DATABASE\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
@@ -94,7 +95,7 @@ mysqldump \
 mysql_command "$UPGRADE_DATABASE" < "$PROJECT_ROOT/_repository/upgrade/19.4.0-20.0.0/data/sql/MySQL/upgrade.sql"
 mysql_command "$UPGRADE_DATABASE" < "$PROJECT_ROOT/_repository/upgrade/19.4.0-20.0.0/data/sql/MySQL/upgrade.sql"
 
-assert_query "$UPGRADE_DATABASE" "SELECT version FROM ph7_modules WHERE vendorName = 'pH7Builder' LIMIT 1;" "1.6.7"
+assert_query "$UPGRADE_DATABASE" "$SCHEMA_VERSION_QUERY" "1.6.7"
 assert_query "$UPGRADE_DATABASE" "SELECT COUNT(*) FROM ph7_sys_mods_enabled WHERE folderName = 'milestone-celebration';" "1"
 assert_query "$UPGRADE_DATABASE" "SELECT COUNT(*) FROM ph7_sys_mods_enabled WHERE folderName = 'profile-faker';" "1"
 assert_query "$UPGRADE_DATABASE" "SELECT enabled FROM ph7_sys_mods_enabled WHERE folderName = 'blog' LIMIT 1;" "0"
@@ -102,7 +103,7 @@ assert_query "$UPGRADE_DATABASE" "SELECT CHARACTER_MAXIMUM_LENGTH FROM informati
 
 mysql_command --execute="CREATE DATABASE \`$RESTORE_DATABASE\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 mysql_command "$RESTORE_DATABASE" < "$BACKUP_FILE"
-assert_query "$RESTORE_DATABASE" "SELECT version FROM ph7_modules WHERE vendorName = 'pH7Builder' LIMIT 1;" "1.6.6"
+assert_query "$RESTORE_DATABASE" "$SCHEMA_VERSION_QUERY" "1.6.6"
 assert_query "$RESTORE_DATABASE" "SELECT enabled FROM ph7_sys_mods_enabled WHERE folderName = 'blog' LIMIT 1;" "0"
 assert_query "$RESTORE_DATABASE" "SELECT COUNT(*) FROM ph7_sys_mods_enabled WHERE folderName IN ('milestone-celebration', 'profile-faker');" "0"
 
