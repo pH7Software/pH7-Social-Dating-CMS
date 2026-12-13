@@ -64,6 +64,45 @@ final class HealthReportTest extends TestCase
         self::assertStringNotContainsString('database-password', json_encode($aChecks, JSON_THROW_ON_ERROR));
     }
 
+    public function testPhpSupportMatchesTheSupportedMinorSeries(): void
+    {
+        self::assertFalse(HealthReport::supportsPhp(80299));
+        self::assertTrue(HealthReport::supportsPhp(80300));
+        self::assertTrue(HealthReport::supportsPhp(80400));
+        self::assertTrue(HealthReport::supportsPhp(80599));
+        self::assertFalse(HealthReport::supportsPhp(80600));
+    }
+
+    public function testDashboardChecksWorkWithoutDatabaseOrApplicationConfiguration(): void
+    {
+        self::assertTrue(mkdir($this->sProjectRoot . '/_install'));
+        $oReport = new HealthReport(
+            $this->sProjectRoot,
+            static fn (): never => self::fail('The quick checks must not probe the database.')
+        );
+
+        $aChecks = $oReport->collectQuickChecks();
+
+        self::assertCount(3, $aChecks);
+        self::assertSame('pass', $this->checkStatus($aChecks, 'PHP runtime'));
+        self::assertSame('fail', $this->checkStatus($aChecks, 'Installer lockdown'));
+        self::assertTrue(HealthReport::hasFailures($aChecks));
+    }
+
+    public function testDatabaseFailuresDoNotRevealConnectionDetails(): void
+    {
+        $this->writeConfig('production');
+        $oReport = new HealthReport(
+            $this->sProjectRoot,
+            static fn (): never => throw new \RuntimeException('database-password')
+        );
+
+        $aChecks = $oReport->collect();
+
+        self::assertSame('fail', $this->checkStatus($aChecks, 'Database connection'));
+        self::assertStringNotContainsString('database-password', json_encode($aChecks, JSON_THROW_ON_ERROR));
+    }
+
     public function testUnsafeOrOutdatedInstallationIsReportedWithoutChangingIt(): void
     {
         $this->writeConfig('development');

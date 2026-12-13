@@ -4,6 +4,12 @@ Use this checklist on the real production domain before accepting members or
 payments. A successful installer run is the beginning of launch preparation,
 not the end.
 
+The admin dashboard shows a quick status for web PHP compatibility, required
+extensions, and installer removal. Open **Tool → Info → Launch readiness** for
+the full automated report and links to Email settings, Automation settings, and
+Backup Manager. The manual confirmations are saved in the current browser.
+Record evidence in your launch log and complete the remaining checks below.
+
 ## Hosting and security
 
 - [ ] The server runs supported PHP and MySQL versions, with production error

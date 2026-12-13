@@ -130,7 +130,7 @@ final class ReleaseDeploymentTest extends TestCase
         $sVersion = $aStableVersion[1];
         $sReleaseUrl = "releases/download/v{$sVersion}/pH7Builder-v{$sVersion}.zip";
         $this->assertStringContainsString('[Quick Start](docs/QUICK_START.md)', $sReadme);
-        $this->assertStringContainsString("latest published release, pH7Builder {$sVersion}", $sQuickStart);
+        $this->assertStringContainsString("This guide covers pH7Builder {$sVersion}", $sQuickStart);
         $this->assertStringContainsString($sReleaseUrl, $sQuickStart);
         $this->assertStringContainsString("--branch v{$sVersion}", $sQuickStart);
         $this->assertStringContainsString(

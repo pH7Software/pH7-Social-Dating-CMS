@@ -60,7 +60,6 @@ final class SignupRouteTest extends TestCase
         Uri::clearCache('routefile');
 
         foreach (self::SIGNUP_ROUTES as $sAction => $sUrl) {
-            Uri::clearCache('geturiusersignup' . $sAction);
             $this->assertSame(PH7_URL_ROOT . $sUrl, Uri::get('user', 'signup', $sAction));
         }
     }

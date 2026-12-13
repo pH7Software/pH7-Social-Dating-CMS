@@ -1,1 +1,1 @@
-{{ phpinfo() }}
+{{ phpinfo(INFO_GENERAL | INFO_CONFIGURATION | INFO_MODULES) }}
