@@ -62,7 +62,7 @@ jobs:
         run: composer release-gate
 
       - name: Upload verified release candidate
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: pH7Builder-release-candidate
           path: ${{ runner.temp }}/ph7builder-release/
