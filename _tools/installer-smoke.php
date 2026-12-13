@@ -149,7 +149,7 @@ try {
     );
     $sSchemaVersion = $oDatabase->query(
         sprintf(
-            "SELECT version FROM %smodules WHERE vendorName = 'pH7Builder' LIMIT 1",
+            "SELECT version FROM %smodules WHERE vendorName = 'pH7Builder' AND moduleName = 'SQL System Schema' LIMIT 1",
             $sDatabasePrefix
         )
     )->fetchColumn();

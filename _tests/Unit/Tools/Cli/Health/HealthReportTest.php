@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace PH7\Test\Unit\Tools\Cli\Health;
 
 use PH7\Cli\Health\HealthReport;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class HealthReportTest extends TestCase
@@ -71,6 +72,31 @@ final class HealthReportTest extends TestCase
         self::assertTrue(HealthReport::supportsPhp(80400));
         self::assertTrue(HealthReport::supportsPhp(80599));
         self::assertFalse(HealthReport::supportsPhp(80600));
+    }
+
+    #[DataProvider('databaseVersionProvider')]
+    public function testMySqlCheckMatchesTheInstaller(string $sVersion, string $sExpectedStatus): void
+    {
+        $this->writeConfig('production');
+        $oReport = new HealthReport(
+            $this->sProjectRoot,
+            static fn (): array => [
+                'version' => $sVersion,
+                'schema' => HealthReport::CURRENT_SCHEMA_VERSION,
+                'cron_secret' => 'a-unique-cron-secret'
+            ]
+        );
+
+        self::assertSame($sExpectedStatus, $this->checkStatus($oReport->collect(), 'MySQL runtime'));
+    }
+
+    public static function databaseVersionProvider(): iterable
+    {
+        yield 'minimum supported MySQL' => ['8.0.0', 'pass'];
+        yield 'packaged MySQL version' => ['8.4.7-0ubuntu0.24.04.2', 'pass'];
+        yield 'older MySQL' => ['5.7.44', 'fail'];
+        yield 'MariaDB version' => ['10.11.13-MariaDB', 'fail'];
+        yield 'MariaDB compatibility version' => ['5.5.5-10.11.13-MariaDB', 'fail'];
     }
 
     public function testDashboardChecksWorkWithoutDatabaseOrApplicationConfiguration(): void

@@ -147,7 +147,9 @@ final class HealthReport
             $this->addCheck(
                 $aChecks,
                 'MySQL runtime',
-                $sComparableVersion !== '' && version_compare($sComparableVersion, self::REQUIRED_MYSQL_VERSION, '>='),
+                stripos($sDatabaseVersion, 'mariadb') === false
+                    && $sComparableVersion !== ''
+                    && version_compare($sComparableVersion, self::REQUIRED_MYSQL_VERSION, '>='),
                 'Database server %0%. Requires MySQL %1% or newer.',
                 $sDatabaseVersion,
                 self::REQUIRED_MYSQL_VERSION
@@ -230,7 +232,10 @@ final class HealthReport
 
         $sVersion = (string)$oDatabase->query('SELECT VERSION()')->fetchColumn();
         $sSchema = (string)$oDatabase->query(
-            sprintf("SELECT version FROM %smodules WHERE vendorName = 'pH7Builder' LIMIT 1", $sPrefix)
+            sprintf(
+                "SELECT version FROM %smodules WHERE vendorName = 'pH7Builder' AND moduleName = 'SQL System Schema' LIMIT 1",
+                $sPrefix
+            )
         )->fetchColumn();
         $sCronSecret = (string)$oDatabase->query(
             sprintf("SELECT settingValue FROM %ssettings WHERE settingName = 'cronSecurityHash' LIMIT 1", $sPrefix)
