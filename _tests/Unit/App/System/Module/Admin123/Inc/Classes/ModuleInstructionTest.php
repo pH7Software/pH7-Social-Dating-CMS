@@ -14,6 +14,7 @@ require_once PH7_PATH_SYS_MOD . 'admin123/inc/class/Module.php';
 
 use PH7\Framework\File\File;
 use PH7\Module;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ModuleInstructionTest extends TestCase
@@ -58,16 +59,34 @@ final class ModuleInstructionTest extends TestCase
 
     public function testLegacyConclusionCanReturnHtml(): void
     {
-        file_put_contents(PH7_PATH_MOD . 'sample/install/info/in_conclusion.php', '<?php return "<p>Next steps.</p>";');
+        file_put_contents(PH7_PATH_MOD . 'sample/install/info/in_conclusion.php', '<?php return "<p>1. Review settings.</p>";');
 
-        self::assertSame('<p>Next steps.</p>', $this->oModule->readInstruction(Module::INSTALL));
+        self::assertSame('<p>1. Review settings.</p>', $this->oModule->readInstruction(Module::INSTALL));
     }
 
-    public function testMissingConclusionKeepsTheExistingError(): void
+    #[DataProvider('statusOnlyConclusionProvider')]
+    public function testStatusOnlyConclusionIsOmitted(string $sConclusion): void
     {
-        self::assertSame(
-            '<p class="err_msg">' . t('Instruction file not found!') . '</p>',
-            $this->oModule->readInstruction(Module::INSTALL)
-        );
+        file_put_contents(PH7_PATH_MOD . 'sample/install/info/in_conclusion.php', $sConclusion);
+
+        $this->expectOutputString('');
+        self::assertSame('', $this->oModule->readInstruction(Module::INSTALL));
+    }
+
+    public static function statusOnlyConclusionProvider(): array
+    {
+        return [
+            'empty' => ['<?php'],
+            'boolean return' => ['<?php return true;'],
+            'numeric return' => ['<?php return 1;'],
+            'numeric string return' => ['<?php return "1";'],
+            'printed status' => ['<?php echo " 1 ";']
+        ];
+    }
+
+    public function testMissingOptionalConclusionIsOmitted(): void
+    {
+        self::assertSame('', $this->oModule->readInstruction(Module::INSTALL));
+        self::assertSame('', $this->oModule->readInstruction(Module::UNINSTALL));
     }
 }

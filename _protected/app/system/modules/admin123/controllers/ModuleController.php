@@ -1,9 +1,9 @@
 <?php
+
 /**
  * @author         Pierre-Henry Soria <hello@ph7builder.com>
  * @copyright      (c) 2012-2019, Pierre-Henry Soria. All Rights Reserved.
  * @license        MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
- * @package        PH7 / App / System / Module / Admin / Controller
  */
 
 namespace PH7;
@@ -30,11 +30,11 @@ class ModuleController extends Controller
     {
         parent::__construct();
 
-        $this->oModule = new Module;
+        $this->oModule = new Module();
 
-        $this->view->oFile = new File;
+        $this->view->oFile = new File();
         $this->view->oModule = $this->oModule;
-        $this->view->designSecurity = new HtmlSecurity; // Renders the install/uninstall forms' action token
+        $this->view->designSecurity = new HtmlSecurity(); // Renders the install/uninstall forms' action token
     }
 
     public function disable()
@@ -53,14 +53,14 @@ class ModuleController extends Controller
 
             if ($this->oModule->checkModFolder(Module::INSTALL, $this->httpRequest->post('submit_mod_install'))) {
                 $this->sModsDirModFolder = $this->httpRequest->post('submit_mod_install'); // Module Directory Path
-                $this->install();
+                $this->finishModuleAction(Module::INSTALL, t('Module installed'), 'install.tpl');
             }
         } elseif ($this->httpRequest->postExists('submit_mod_uninstall')) {
             $this->requireModuleActionToken();
 
             if ($this->oModule->checkModFolder(Module::UNINSTALL, $this->httpRequest->post('submit_mod_uninstall'))) {
                 $this->sModsDirModFolder = $this->httpRequest->post('submit_mod_uninstall'); // Module Directory Path
-                $this->unInstall();
+                $this->finishModuleAction(Module::UNINSTALL, t('Module uninstalled'), 'uninstall.tpl');
             }
         } else {
             $this->sTitle = t('Module Manager');
@@ -73,7 +73,7 @@ class ModuleController extends Controller
 
     private function requireModuleActionToken(): void
     {
-        if ((new Token)->check('module_action')) {
+        if ((new Token())->check('module_action')) {
             return;
         }
 
@@ -84,35 +84,26 @@ class ModuleController extends Controller
         );
     }
 
-    private function install()
+    private function finishModuleAction(int $iAction, string $sTitle, string $sTemplate): void
     {
-        $this->sTitle = t('Install Module Finished');
-        $this->view->page_title = $this->sTitle;
-        $this->view->h1_title = $this->sTitle;
-
         $this->oModule->setPath($this->sModsDirModFolder);
+        $this->oModule->run($iAction);
 
-        $this->oModule->run(Module::INSTALL); // Run Install Module!
+        $iDestination = $iAction === Module::INSTALL ? Module::UNINSTALL : Module::INSTALL;
+        if (!$this->oModule->checkModFolder($iDestination, $this->sModsDirModFolder)
+            || $this->oModule->checkModFolder($iAction, $this->sModsDirModFolder)
+        ) {
+            Header::redirect(
+                Uri::get(PH7_ADMIN_MOD, 'module', 'index'),
+                t('The module operation could not be confirmed. Check the module files before trying again.'),
+                Design::ERROR_TYPE
+            );
+        }
 
-        $this->view->content = $this->oModule->readInstruction(Module::INSTALL);
-
-        $this->manualTplInclude('install.tpl');
-
-        $this->output();
-    }
-
-    private function unInstall()
-    {
-        $this->sTitle = t('Uninstall Module Finished');
-        $this->view->page_title = $this->sTitle;
-        $this->view->h1_title = $this->sTitle;
-
-        $this->oModule->setPath($this->sModsDirModFolder);
-        $this->oModule->run(Module::UNINSTALL); // Run Uninstall Module!
-
-        $this->view->content = $this->oModule->readInstruction(Module::UNINSTALL);
-
-        $this->manualTplInclude('uninstall.tpl');
+        $this->view->page_title = $sTitle;
+        $this->view->h1_title = $sTitle;
+        $this->view->content = $this->oModule->readInstruction($iAction);
+        $this->manualTplInclude($sTemplate);
 
         $this->output();
     }

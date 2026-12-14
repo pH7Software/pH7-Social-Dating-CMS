@@ -174,7 +174,7 @@ class Module
         $sPath .= '.php';
 
         if (!is_file($sPath)) {
-            return '<p class="err_msg">' . t('Instruction file not found!') . '</p>';
+            return '';
         }
 
         ob_start();
@@ -184,7 +184,9 @@ class Module
             $sOutput = ob_get_clean();
         }
 
-        return $sOutput . (is_string($mConclusion) ? $mConclusion : '');
+        $sContent = trim($sOutput . (is_string($mConclusion) ? $mConclusion : ''));
+
+        return in_array($sContent, ['0', '1'], true) ? '' : $sContent;
     }
 
     /**
