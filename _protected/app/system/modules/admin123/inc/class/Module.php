@@ -161,23 +161,30 @@ class Module
     }
 
     /**
-     * Get the instructions.
+     * Render the conclusion from a module's PHP template or returned HTML.
      *
-     * @param string $sSwitch module::INSTALL or Module::UNINSTALL constant
-     *
-     * @return string|bool returns "false" if the file does not exist or if it fails, otherwise returns the "file contents"
+     * @param int $sSwitch Module::INSTALL or Module::UNINSTALL
      */
-    public function readInstruction($sSwitch)
+    public function readInstruction($sSwitch): string
     {
         $sValue = $this->checkParam($sSwitch);
         $sDir = $this->sModsDirModFolder . PH7_DS . static::INSTALL_DIR . PH7_DS . static::INFO_DIR . PH7_DS;
         $sPath = ($sValue === static::INSTALL) ? PH7_PATH_MOD . $sDir . static::INSTALL_INST_CONCL_FILE : PH7_PATH_REPOSITORY . static::DIR . PH7_DS . $sDir . static::UNINSTALL_INST_CONCL_FILE;
 
-        try {
-            return F\Import::file($sPath);
-        } catch (F\IOException $oExcept) {
+        $sPath .= '.php';
+
+        if (!is_file($sPath)) {
             return '<p class="err_msg">' . t('Instruction file not found!') . '</p>';
         }
+
+        ob_start();
+        try {
+            $mConclusion = require $sPath;
+        } finally {
+            $sOutput = ob_get_clean();
+        }
+
+        return $sOutput . (is_string($mConclusion) ? $mConclusion : '');
     }
 
     /**
