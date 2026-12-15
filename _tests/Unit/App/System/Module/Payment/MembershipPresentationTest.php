@@ -1,0 +1,151 @@
+<?php
+
+/**
+ * @copyright      (c) 2026, Pierre-Henry Soria and pH7Builder contributors.
+ * @license        MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
+ */
+
+declare(strict_types=1);
+
+namespace PH7\Test\Unit\App\System\Module\Payment;
+
+use DateTimeImmutable;
+use PH7\Framework\Config\Config;
+use PH7\Framework\Layout\Html\Design;
+use PH7\Framework\Layout\Tpl\Engine\PH7Tpl\Syntax\Curly;
+use PH7\Framework\Mvc\Router\Uri;
+use PH7\Framework\Registry\Registry;
+use PH7\MembershipCalendar;
+use PHPUnit\Framework\TestCase;
+
+final class MembershipPresentationTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        // Keep template rendering independent of the router's on-disk cache.
+        class_alias(MembershipUriStub::class, Uri::class);
+        $oRegistry = Registry::getInstance();
+        $oRegistry->lang = [];
+        $oRegistry->path_module_inc = PH7_PATH_SYS_MOD . 'payment/inc/';
+        $oRegistry->site_name = 'Private Community';
+    }
+
+    public function testMembershipPageExplainsRenewalBeforeSelectingAPlan(): void
+    {
+        $sHtml = $this->render('index', []);
+        self::assertStringContainsString('It will not renew automatically.', $sHtml);
+        self::assertStringContainsString('payment/main/membership', $sHtml);
+    }
+
+    public function testCheckoutConfirmsTheSelectedPlanAndOneTimeTotalBeforePayPal(): void
+    {
+        $oConfig = Config::getInstance();
+        $oConfig->values['module.setting'] = [
+            'currency_sign' => '$', 'currency_code' => 'USD', 'vat_rate' => 20,
+            'sandbox.enabled' => 1, 'paypal.email' => 'merchant@example.com'
+        ];
+        $sHtml = $this->render('pay', [
+            'config' => $oConfig,
+            'membership' => (object)['name' => 'Gold <Plus>', 'price' => '10.00', 'groupId' => 5, 'expirationDays' => '30'],
+            'payment_gateways' => ['paypal' => true, 'stripe' => false, '2co' => false],
+            'is_purchasable_membership' => true,
+            'total_price' => '12.00',
+            'paypal_checkout_reference' => str_repeat('a', 40),
+            'url_tpl_mod_img' => ''
+        ]);
+        self::assertStringContainsString('Gold &lt;Plus&gt;', $sHtml);
+        self::assertStringContainsString('One-time payment for 30 days', $sHtml);
+        self::assertStringContainsString('$12.00', $sHtml);
+        self::assertStringContainsString('including 20% VAT', $sHtml);
+        self::assertStringContainsString('www.sandbox.paypal.com', $sHtml);
+    }
+
+    public function testPlansShowOneTimePricesForEachDuration(): void
+    {
+        $aPlans = [];
+        foreach (['0', '1', '30'] as $sDays) {
+            $aPlans[] = (object)[
+                'groupId' => 5, 'isPurchasable' => true, 'totalPrice' => '12.00',
+                'name' => 'Gold', 'description' => '', 'expirationDays' => $sDays
+            ];
+        }
+
+        $sHtml = $this->render('membership', [
+            'memberships' => $aPlans,
+            'config' => (object)['values' => ['module.setting' => ['currency_sign' => '$', 'vat_rate' => 20]]]
+        ]);
+        self::assertSame(3, substr_count($sHtml, '$12.00'));
+        self::assertSame(3, substr_count($sHtml, 'including 20% VAT'));
+        self::assertStringContainsString('One-time payment for 1 day', $sHtml);
+        self::assertStringContainsString('One-time payment for 30 days', $sHtml);
+        self::assertStringContainsString('One-time payment with no expiry', $sHtml);
+    }
+
+    public function testExpiryDownloadUsesTheDisplayedDayWithoutIdentifyingTheSiteOrPlan(): void
+    {
+        $oNow = new DateTimeImmutable('2028-02-28 14:00:00+13:00');
+        $oExpiry = new DateTimeImmutable('2028-02-29 00:15:00+13:00');
+        $sHtml = $this->render('info', [
+            'membershipName' => 'Gold <Plus>',
+            'expirationDate' => $oExpiry->format('Y-m-d'),
+            'expiry_calendar' => MembershipCalendar::expiryEvent($oExpiry, $oNow)
+        ]);
+        self::assertStringContainsString('Gold &lt;Plus&gt;', $sHtml);
+        self::assertSame(1, preg_match('~href="data:text/calendar;charset=utf-8;base64,([^"]+)"~', $sHtml, $aMatch));
+        $sEvent = base64_decode($aMatch[1], true);
+        self::assertIsString($sEvent);
+        self::assertStringContainsString("DTSTAMP:20280228T010000Z\r\n", $sEvent);
+        self::assertStringContainsString("DTSTART;VALUE=DATE:20280229\r\n", $sEvent);
+        self::assertStringContainsString("CLASS:PRIVATE\r\n", $sEvent);
+        self::assertStringContainsString("SUMMARY:Membership expires\r\n", $sEvent);
+        self::assertStringNotContainsString('Private Community', $sEvent);
+        self::assertStringNotContainsString('Gold', $sEvent);
+    }
+
+    public function testPastOrMissingExpiryHasNoDownload(): void
+    {
+        $oNow = new DateTimeImmutable();
+        self::assertNull(MembershipCalendar::expiryEvent($oNow, $oNow));
+        self::assertNull(MembershipCalendar::expiryEvent($oNow->modify('-1 day'), $oNow));
+        self::assertStringNotContainsString('download=', $this->render('info', [
+            'membershipName' => 'Gold', 'expirationDate' => 'Never', 'expiry_calendar' => null
+        ]));
+    }
+
+    public function testTranslatedEventTitleStaysOnePropertyAndFoldsOnUtf8Boundaries(): void
+    {
+        $sTitle = str_repeat('é', 50);
+        Registry::getInstance()->lang = ['Membership expires' => $sTitle . ",;\r\nURL:example"];
+        $oNow = new DateTimeImmutable();
+        $sEvent = MembershipCalendar::expiryEvent($oNow->modify('+1 day'), $oNow);
+        self::assertIsString($sEvent);
+        self::assertTrue(mb_check_encoding($sEvent, 'UTF-8'));
+        self::assertLessThanOrEqual(75, max(array_map('strlen', explode("\r\n", $sEvent))));
+        self::assertStringContainsString('SUMMARY:' . $sTitle . '\\,\\;\\nURL:example', str_replace("\r\n ", '', $sEvent));
+    }
+
+    private function render(string $sView, array $aVariables): string
+    {
+        $oSyntax = new Curly();
+        $oSyntax->setCode(file_get_contents(PH7_PATH_SYS_MOD . 'payment/views/base/tpl/main/' . $sView . '.tpl'));
+        $oSyntax->parse();
+        $design = new Design();
+        extract($aVariables, EXTR_SKIP);
+        ob_start();
+        try {
+            eval('namespace PH7; ?>' . $oSyntax->getParsedCode());
+
+            return (string)ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
+    }
+}
+
+final class MembershipUriStub
+{
+    public static function get(string $sModule, string $sController, string $sAction, mixed $mVars = null): string
+    {
+        return implode('/', [$sModule, $sController, $sAction, $mVars]);
+    }
+}

@@ -70,7 +70,7 @@ class MainController extends Controller
 
     public function index()
     {
-        $this->view->page_title = $this->view->h1_title = t('Choose your package 🤩');
+        $this->view->page_title = $this->view->h1_title = t('Membership plans');
         $this->output();
     }
 
@@ -90,7 +90,7 @@ class MainController extends Controller
                 }
             }
 
-            $this->view->page_title = $this->view->h1_title = t('Memberships Plans');
+            $this->view->page_title = $this->view->h1_title = t('Membership plans');
             $this->view->memberships = $oMembershipData;
             $this->output();
         }
@@ -119,7 +119,7 @@ class MainController extends Controller
             // Regenerate the session ID to prevent the session fixation attack
             $this->session->regenerateId();
 
-            $this->view->page_title = $this->view->h1_title = t('Payment Option');
+            $this->view->page_title = $this->view->h1_title = t('Review your membership');
             $this->view->membership = $oMembershipData;
             $aPaymentGateways = $this->getPaymentGateways();
             $this->view->is_purchasable_membership = in_array(true, $aPaymentGateways, true)
@@ -287,13 +287,13 @@ class MainController extends Controller
         $this->view->page_title = $this->view->h2_title = $this->sTitle;
 
         $oInfo = $this->oUserModel->getMembershipDetails($this->iProfileId);
-        if ($this->isMembershipExpirable($oInfo)) {
-            $oDate = new \DateTime($oInfo->membershipDate);
-            $oDate->add(new \DateInterval(sprintf('P%dD', $oInfo->expirationDays)));
-            $this->view->expirationDate = $oDate->format($this->config->values['language.application']['textual_date_format']);
-            unset($oDate);
-        } else {
-            $this->view->expirationDate = t('Never');
+        $this->view->expirationDate = t('Never');
+        $this->view->expiry_calendar = null;
+        if ((int)$oInfo->expirationDays > 0 && !empty($oInfo->membershipDate)) {
+            $oExpiry = (new \DateTimeImmutable($oInfo->membershipDate))
+                ->add(new \DateInterval(sprintf('P%dD', $oInfo->expirationDays)));
+            $this->view->expirationDate = $oExpiry->format($this->config->values['language.application']['textual_date_format']);
+            $this->view->expiry_calendar = MembershipCalendar::expiryEvent($oExpiry, new \DateTimeImmutable());
         }
         $this->view->membershipName = $oInfo->membershipName;
         unset($oInfo);
@@ -356,7 +356,7 @@ class MainController extends Controller
             $this->getTotalAmount($oMembershipData),
             $this->config->values['module.setting']['currency_sign']
         ));
-        $this->view->membership_duration = escape(nt('Membership duration: %n% day', 'Membership duration: %n% days', $oMembershipData->expirationDays));
+        $this->view->membership_duration = escape(PaymentDesign::membershipTerms((int)$oMembershipData->expirationDays));
         $this->view->browser_info = escape(t('Payment gateway: %0%', $this->getGatewayDisplayName($sGatewayName)));
         $this->view->ip = escape(t('Buyer account IP address: %0%', $oProfile->ip));
 
@@ -707,14 +707,6 @@ class MainController extends Controller
     private function updateUserGroupId($iItemNumber)
     {
         $this->session->set('member_group_id', $iItemNumber);
-    }
-
-    /**
-     * @return bool
-     */
-    private function isMembershipExpirable(\stdClass $oInfo)
-    {
-        return $oInfo->expirationDays !== 0 && !empty($oInfo->membershipDate);
     }
 
     /**
