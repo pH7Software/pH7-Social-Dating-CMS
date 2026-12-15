@@ -16,6 +16,7 @@ namespace PH7;
 
 defined('PH7') or exit('Restricted access');
 
+use PH7\Framework\File\CurlException;
 use PH7\Framework\Geo\Misc\Country;
 use PH7\Framework\Ip\Ip;
 use PH7\Framework\Security\Validate\Validate;
@@ -43,6 +44,16 @@ class AddFakeProfilesFormProcess extends Form
     {
         parent::__construct();
 
+        $iAmountProfiles = (int)$this->httpRequest->post('num', 'int');
+        if (!AddFakeProfilesForm::isValidAmount($iAmountProfiles)) {
+            \PFBC\Form::setError(
+                'form_add_fake_profiles',
+                t('Please choose a valid number of profiles from the form.')
+            );
+
+            return;
+        }
+
         $oUser = new UserCore();
         $oUserModel = new UserCoreModel();
         $this->oExistsModel = new ExistCoreModel();
@@ -51,7 +62,7 @@ class AddFakeProfilesFormProcess extends Form
         $aApiResponse = $this->getApiClient();
         $aUserData = $aApiResponse['results'] ?? null;
         if (!empty($aUserData) && is_array($aUserData)) {
-            foreach ($aUserData as $aUser) {
+            foreach (array_slice($aUserData, 0, $iAmountProfiles) as $aUser) {
                 $sEmail = trim($aUser['email']);
                 $sUsername = trim($aUser['login']['username']);
 
@@ -81,7 +92,7 @@ class AddFakeProfilesFormProcess extends Form
             }
         } else {
             $sError = is_array($aApiResponse) ? (string)($aApiResponse['error'] ?? '') : '';
-            $sApiErrorMessage = $sError !== '' ? ' (' . $sError . ')' : '';
+            $sApiErrorMessage = $sError !== '' ? ' (' . escape($sError) . ')' : '';
             \PFBC\Form::setError(
                 'form_add_fake_profiles',
                 t('An error occurred when requesting user data from %0%. The API might be temporarily down. Try again later.', self::API_URL) . $sApiErrorMessage
@@ -93,16 +104,21 @@ class AddFakeProfilesFormProcess extends Form
 
     protected function getApiClient(): array|bool|null
     {
-        $sApiUrl = static::API_URL;
-        $sApiParams = '?' . Url::httpBuildQuery($this->getApiParameters(), '', '&');
-        $sApiVer = static::API_VER;
-        $rUserData = $this->getApiResults($sApiUrl, $sApiParams, $sApiVer);
+        $sQuery = '?' . Url::httpBuildQuery($this->getApiParameters(), '', '&');
+        foreach ([self::API_URL . self::API_VER . PH7_SH, self::API_URL] as $sEndpoint) {
+            try {
+                $mResponse = $this->file->getUrlContents($sEndpoint . $sQuery);
+            } catch (CurlException) {
+                continue;
+            }
 
-        if (!is_string($rUserData) || $rUserData === '') {
-            return null;
+            $aData = is_string($mResponse) ? json_decode($mResponse, true) : null;
+            if (is_array($aData)) {
+                return $aData;
+            }
         }
 
-        return json_decode($rUserData, true);
+        return null;
     }
 
     private function getApiParameters(): array
@@ -119,28 +135,11 @@ class AddFakeProfilesFormProcess extends Form
         $sNationalityFilter = strtoupper($sNat) !== 'ALL' ? $sNat : '';
 
         return [
-            'results' => $this->httpRequest->post('num'),
+            'results' => $this->httpRequest->post('num', 'int'),
             'gender' => $sGenderFilter,
             'nat' => $sNationalityFilter,
             'noinfo' => 1
         ];
-    }
-
-    /**
-     * Get Data from the third-party API.
-     *
-     * @param string $sApiUrl     API URL
-     * @param string $sApiParams  parameters to send to the API
-     * @param string $sApiVersion Version of the API it will use. If fails from the API server, it will ignore it.
-     */
-    private function getApiResults(string $sApiUrl, string $sApiParams, string $sApiVersion): string|bool
-    {
-        if ($rData = $this->file->getFile($sApiUrl . $sApiVersion . PH7_SH . $sApiParams)) {
-            return $rData;
-        }
-
-        // In case the first if-statement step fails with the versioning URL request
-        return $this->file->getFile($sApiUrl . $sApiParams);
     }
 
     /**
@@ -152,7 +151,13 @@ class AddFakeProfilesFormProcess extends Form
          * Sometimes, cURL fails under Windows or some other specific server configs,
          * for this reason, we use `file_get_contents()` as fallback when cURL fails.
          */
-        if (!$rFile = $this->file->getUrlContents($aData['avatar'])) {
+        try {
+            $rFile = $this->file->getUrlContents($aData['avatar']);
+        } catch (CurlException) {
+            $rFile = false;
+        }
+
+        if (!$rFile) {
             $rFile = $this->file->getFile($aData['avatar']);
         }
 

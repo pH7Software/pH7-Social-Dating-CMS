@@ -550,7 +550,7 @@ class Api
         if ($point !== null) {
             $this->addMarkerByCoords($point[2], $point[3], $title, $content, $category, $icon, $id);
         } else {
-            echo '<!-- addMarkerByAddress : ADDRESS NOT FOUND ' . strip_tags($address) . " -->\n";
+            echo "<!-- addMarkerByAddress : ADDRESS NOT FOUND -->\n";
         }
     }
 
@@ -758,7 +758,10 @@ class Api
         $this->content .= "\t\t\t\t" . 'if (status === "OK") {' . "\n";
         $this->content .= "\t\t\t\t" . $sMapVariable . '.setCenter(results[0].geometry.location);' . "\n";
         $this->content .= "\t\t\t\t" . '} else {' . "\n";
-        $this->content .= "\t\t\t\t" . 'console.error("' . t('Oops! Google Maps was not successful for the following reason:') . '" + status);' . "\n";
+        $sErrorMessage = self::encodeForJavaScript(
+            t('Oops! Google Maps was not successful for the following reason:')
+        );
+        $this->content .= "\t\t\t\t" . 'console.error(' . $sErrorMessage . ' + status);' . "\n";
         $this->content .= "\t\t\t\t" . '}' . "\n";
         $this->content .= "\t\t\t" . '});' . "\n";
         $this->content .= "\t\t" . '}' . "\n";

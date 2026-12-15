@@ -10,9 +10,12 @@ declare(strict_types=1);
 
 namespace PH7\Test\Unit\App\System\Module\Admin123\Forms\Processing;
 
+require_once PH7_PATH_SYS_MOD . 'admin123/forms/AddFakeProfilesForm.php';
 require_once PH7_PATH_SYS_MOD . 'admin123/forms/processing/AddFakeProfilesFormProcess.php';
 
+use PH7\AddFakeProfilesForm;
 use PH7\AddFakeProfilesFormProcess;
+use PH7\Framework\File\CurlException;
 use PH7\GenderTypeUserCore;
 use PH7\Framework\File\File;
 use PH7\Framework\Mvc\Request\Http;
@@ -24,15 +27,40 @@ use ReflectionProperty;
 
 final class AddFakeProfilesFormProcessTest extends TestCase
 {
+    public function testOnlyOfferedBatchSizesAreAllowed(): void
+    {
+        foreach ([1, 5, 10, 15, 25] as $iAmount) {
+            self::assertTrue(AddFakeProfilesForm::isValidAmount($iAmount));
+        }
+        foreach ([-1, 0, 2, 26, 500] as $iAmount) {
+            self::assertFalse(AddFakeProfilesForm::isValidAmount($iAmount));
+        }
+    }
+
+    public function testFallsBackToTheUnversionedEndpointAfterATransportError(): void
+    {
+        $oFile = Phake::mock(File::class);
+        Phake::when($oFile)->getUrlContents(Phake::anyParameters())
+            ->thenThrow(new CurlException('Unavailable'))
+            ->thenReturn('{"results":[]}');
+        $oProcess = $this->newProcessInstanceWithoutConstructor();
+        $this->setKernelProperty($oProcess, 'httpRequest', Phake::mock(Http::class));
+        $this->setKernelProperty($oProcess, 'file', $oFile);
+
+        $oMethod = new ReflectionMethod(AddFakeProfilesFormProcess::class, 'getApiClient');
+        self::assertSame(['results' => []], $oMethod->invoke($oProcess));
+        Phake::verify($oFile, Phake::times(2))->getUrlContents(Phake::anyParameters());
+    }
+
     public function testGetApiClientReturnsNullWhenApiResponsesAreEmpty(): void
     {
         $oHttpRequest = Phake::mock(Http::class);
-        Phake::when($oHttpRequest)->post('num')->thenReturn('10');
+        Phake::when($oHttpRequest)->post('num', 'int')->thenReturn(10);
         Phake::when($oHttpRequest)->post('sex')->thenReturn('both');
         Phake::when($oHttpRequest)->post('nat')->thenReturn('ALL');
 
         $oFile = Phake::mock(File::class);
-        Phake::when($oFile)->getFile(Phake::anyParameters())->thenReturn(false);
+        Phake::when($oFile)->getUrlContents(Phake::anyParameters())->thenReturn(false);
 
         $oProcess = $this->newProcessInstanceWithoutConstructor();
         $this->setKernelProperty($oProcess, 'httpRequest', $oHttpRequest);
@@ -42,13 +70,13 @@ final class AddFakeProfilesFormProcessTest extends TestCase
         $mResult = $oMethod->invoke($oProcess);
 
         $this->assertNull($mResult);
-        Phake::verify($oFile, Phake::times(2))->getFile(Phake::anyParameters());
+        Phake::verify($oFile, Phake::times(2))->getUrlContents(Phake::anyParameters());
     }
 
     public function testGetApiParametersOmitsUnsupportedGenderAndAllNationality(): void
     {
         $oHttpRequest = Phake::mock(Http::class);
-        Phake::when($oHttpRequest)->post('num')->thenReturn('7');
+        Phake::when($oHttpRequest)->post('num', 'int')->thenReturn(7);
         Phake::when($oHttpRequest)->post('sex')->thenReturn('both');
         Phake::when($oHttpRequest)->post('nat')->thenReturn('ALL');
 
@@ -57,7 +85,7 @@ final class AddFakeProfilesFormProcessTest extends TestCase
 
         $aParams = $this->invokeGetApiParameters($oProcess);
 
-        $this->assertSame('7', $aParams['results']);
+        $this->assertSame(7, $aParams['results']);
         $this->assertSame('', $aParams['gender']);
         $this->assertSame('', $aParams['nat']);
         $this->assertSame(1, $aParams['noinfo']);
@@ -66,7 +94,7 @@ final class AddFakeProfilesFormProcessTest extends TestCase
     public function testGetApiParametersKeepsSupportedGenderAndNationality(): void
     {
         $oHttpRequest = Phake::mock(Http::class);
-        Phake::when($oHttpRequest)->post('num')->thenReturn('4');
+        Phake::when($oHttpRequest)->post('num', 'int')->thenReturn(4);
         Phake::when($oHttpRequest)->post('sex')->thenReturn(GenderTypeUserCore::MALE);
         Phake::when($oHttpRequest)->post('nat')->thenReturn('US');
 
@@ -75,7 +103,7 @@ final class AddFakeProfilesFormProcessTest extends TestCase
 
         $aParams = $this->invokeGetApiParameters($oProcess);
 
-        $this->assertSame('4', $aParams['results']);
+        $this->assertSame(4, $aParams['results']);
         $this->assertSame(GenderTypeUserCore::MALE, $aParams['gender']);
         $this->assertSame('US', $aParams['nat']);
         $this->assertSame(1, $aParams['noinfo']);

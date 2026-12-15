@@ -5,7 +5,14 @@
     <div class="s_bMarg"></div>
 
     {if empty($error)}
-        {{ $avatarDesign->get($data->username, $data->firstName, $data->sex, 400) }}
+        <div
+            id="hotornot_profile_card"
+            class="hon_profile_card"
+            data-skip-label="{% $str->escapeAttribute(t('Not Interested')) %}"
+            data-interested-label="{% $str->escapeAttribute(t('Interested')) %}"
+        >
+            {{ $avatarDesign->get($data->username, $data->firstName, $data->sex, 400) }}
+        </div>
 
         <div class="hon_click">
             {{ RatingDesignCore::voting($data->profileId,DbTableName::MEMBER, 'center') }}

@@ -17,6 +17,21 @@ msgstr ""
 "X-Generator: Poedit 3.1.1\n"
 "X-Poedit-SearchPath-0: .\n"
 
+msgid "Please choose a valid number of profiles from the form."
+msgstr ""
+
+msgid "Requires outbound HTTPS access to RandomUser.me. Generating 15 or 25 profiles might take a few minutes."
+msgstr ""
+
+msgid "Not Interested"
+msgstr ""
+
+msgid "Interested"
+msgstr ""
+
+msgid "Tip: swipe the profile or use the left and right arrow keys to decide quickly."
+msgstr ""
+
 #: _protected/app/includes/classes/Cron.php:35
 msgid "This cron has already been executed."
 msgstr ""
