@@ -44,7 +44,7 @@ $('.hon_click').click(function () {
     }
 
     function startSwipe(oEvent) {
-        if (!oProfileCard || oEvent.isPrimary === false || oEvent.button !== 0) {
+        if (!oEvent.isPrimary || oEvent.button !== 0 || iActivePointerId !== null) {
             return;
         }
 
@@ -56,10 +56,9 @@ $('.hon_click').click(function () {
         bSuppressProfileClick = false;
         oProfileCard.classList.add('hon_swipe_dragging');
 
-        try {
-            oProfileCard.setPointerCapture(oEvent.pointerId);
-        } catch (oError) {
-            // Synthetic browser audits do not create an active hardware pointer.
+        // Keep a tap on the avatar targeted at its original profile link.
+        if (oEvent.isTrusted) {
+            oEvent.target.setPointerCapture(oEvent.pointerId);
         }
     }
 
@@ -79,7 +78,7 @@ $('.hon_click').click(function () {
             return;
         }
 
-        if (Math.abs(iCurrentX) < 8) {
+        if (!bDragged && Math.abs(iCurrentX) < 8) {
             return;
         }
 
@@ -95,6 +94,11 @@ $('.hon_click').click(function () {
         var sActionId = '';
 
         if (!oProfileCard || oEvent.pointerId !== iActivePointerId) {
+            return;
+        }
+
+        moveSwipe(oEvent);
+        if (iActivePointerId === null) {
             return;
         }
 
@@ -114,9 +118,16 @@ $('.hon_click').click(function () {
         oProfileCard.addEventListener('pointerdown', startSwipe);
         oProfileCard.addEventListener('pointermove', moveSwipe);
         oProfileCard.addEventListener('pointerup', finishSwipe);
-        oProfileCard.addEventListener('pointercancel', resetProfileCard);
+        oProfileCard.addEventListener('pointercancel', function (oEvent) {
+            if (oEvent.pointerId === iActivePointerId) {
+                resetProfileCard();
+            }
+        });
+        oProfileCard.addEventListener('dragstart', function (oEvent) {
+            oEvent.preventDefault();
+        });
         oProfileCard.addEventListener('click', function (oEvent) {
-            if (bSuppressProfileClick) {
+            if (bSuppressProfileClick && oEvent.detail > 0) {
                 oEvent.preventDefault();
                 bSuppressProfileClick = false;
             }
@@ -128,7 +139,7 @@ $('.hon_click').click(function () {
         var sActionId;
 
         if (
-            oEvent.altKey || oEvent.ctrlKey || oEvent.metaKey || oEvent.shiftKey ||
+            !oProfileCard || oEvent.repeat || oEvent.altKey || oEvent.ctrlKey || oEvent.metaKey || oEvent.shiftKey ||
             $oTarget.is('a, input, textarea, select, button') ||
             $oTarget.closest('[contenteditable]').length
         ) {

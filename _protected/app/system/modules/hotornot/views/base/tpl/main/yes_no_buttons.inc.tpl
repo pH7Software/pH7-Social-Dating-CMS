@@ -6,4 +6,6 @@
         {lang 'Interested 👍 →'}
     </a>
 </div>
-<p class="small center">{lang 'Tip: swipe the profile or use the left and right arrow keys to decide quickly.'}</p>
+{if $is_logged}
+    <p class="small center">{lang 'Tip: swipe the profile or use the left and right arrow keys to decide quickly.'}</p>
+{/if}

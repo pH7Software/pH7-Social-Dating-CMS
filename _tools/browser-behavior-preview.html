@@ -80,7 +80,7 @@
         return oEvent;
     }
 
-    function swipeProfile(iDistance, iPointerId) {
+    function swipeProfile(iDistance, iPointerId, iVertical = 0, sEnd = 'pointerup') {
         const oCard = document.getElementById('hotornot_profile_card');
         const aOptions = {
             bubbles: true,
@@ -93,8 +93,9 @@
         };
 
         oCard.dispatchEvent(new PointerEvent('pointerdown', Object.assign({clientX: 160}, aOptions)));
+        aOptions.clientY += iVertical;
         oCard.dispatchEvent(new PointerEvent('pointermove', Object.assign({clientX: 160 + iDistance}, aOptions)));
-        oCard.dispatchEvent(new PointerEvent('pointerup', Object.assign({clientX: 160 + iDistance}, aOptions)));
+        oCard.dispatchEvent(new PointerEvent(sEnd, Object.assign({clientX: 160 + iDistance}, aOptions)));
     }
 
     async function checkProfileDecisions() {
@@ -154,6 +155,11 @@
         sDecision = '';
         swipeProfile(30, 3);
         assert(sDecision === '', 'A short drag must not make a profile decision.');
+        swipeProfile(140, 4, 190);
+        assert(sDecision === '', 'Scrolling vertically must not choose a profile.');
+        swipeProfile(-140, 5, 0, 'pointercancel');
+        assert(sDecision === '', 'A cancelled swipe must not choose a profile.');
+        assert(!document.querySelector('.hon_swipe_dragging'), 'Release the card after cancellation.');
     }
 
     async function checkSplashVideoPreferences() {
