@@ -37,6 +37,10 @@ Record evidence in your launch log and complete the remaining checks below.
       images match the business.
 - [ ] Placeholder copy, sample accounts, generated profiles, test media, and
       test payments are removed or clearly isolated.
+- [ ] If seeding sample profiles, choose the local FakerPHP generator (up to
+      100 profiles per request) or RandomUser.me (up to 25 per request). The
+      latter needs outbound HTTPS access. Keep sample accounts separate from
+      real members.
 - [ ] Mobile and desktop pages have been checked while signed out, signed in,
       and signed in as an administrator.
 - [ ] Registration, login, password reset, member search, messaging, report,
