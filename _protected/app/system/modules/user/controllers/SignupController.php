@@ -72,30 +72,31 @@ class SignupController extends Controller
         $sH1Txt = $this->getSignupHeading($bUserRef, $sFirstName, $sUsername);
         $this->view->h1_title = '<div class="animated fadeInDown">' . $sH1Txt . '</div>';
 
-        $this->setupProgressbar(1, 33);
+        $this->setupProgressbar(1);
 
         $this->output();
     }
 
     public function step2()
     {
-        $this->setTitle(t('Create your profile — Step 2 of 3'));
-        $this->setupProgressbar(2, 66);
+        $this->setTitle(t('Who would you like to meet?'));
+        $this->setupProgressbar(2);
 
         $this->output();
     }
 
     public function step3()
     {
-        $this->setTitle(t('Create your profile — Step 3 of 3'));
-        $this->setupProgressbar(3, 100);
+        $this->setTitle(t('Tell people about yourself'));
+        $this->setupProgressbar(3);
 
         $this->output();
     }
 
     public function step4()
     {
-        $this->setTitle(t('Add a profile photo'));
+        $this->setupProgressbar(4);
+        $this->setTitle($this->view->is_photo_required ? t('Add a profile photo') : t('Add a profile photo (optional)'));
         // Assign AvatarDesign to view for displaying the avatar lightBox through the step4.tpl
         $this->view->avatarDesign = new AvatarDesignCore();
 
@@ -148,17 +149,20 @@ class SignupController extends Controller
         }
     }
 
-    /**
-     * @param int $iStep       Number of the current step (e.g. 1, 2, 3).
-     * @param int $iPercentage percentage of progression
-     *
-     * @return void
-     */
-    protected function setupProgressbar($iStep, $iPercentage)
+    private function setupProgressbar(int $iStep): void
     {
-        $this->view->progressbar_percentage = $iPercentage;
+        $bPhotoRequired = (bool)DbConfig::getSetting('requireRegistrationAvatar');
+        $this->view->is_photo_required = $bPhotoRequired;
+        $iTotalSteps = self::TOTAL_SIGNUP_STEPS + (int)$bPhotoRequired;
+
+        // The optional photo screen follows the last required step.
+        if ($iStep > $iTotalSteps) {
+            return;
+        }
+
         $this->view->progressbar_step = $iStep;
-        $this->view->progressbar_total_steps = self::TOTAL_SIGNUP_STEPS;
+        $this->view->progressbar_total_steps = $iTotalSteps;
+        $this->view->progressbar_percentage = intdiv($iStep * 100, $iTotalSteps);
     }
 
     /**

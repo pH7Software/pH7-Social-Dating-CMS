@@ -1,9 +1,9 @@
 <?php
+
 /**
  * @author         Pierre-Henry Soria <hello@ph7builder.com>
  * @copyright      (c) 2012-2026, Pierre-Henry Soria and pH7Builder contributors.
  * @license        MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
- * @package        PH7 / App / System / Module / Admin / Controller
  */
 
 declare(strict_types=1);
@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace PH7;
 
 use PH7\Cli\Health\HealthReport;
+use PH7\Framework\Module\Various as SysMod;
 use PH7\Framework\Mvc\Router\Uri;
 use PH7\Framework\Security\Version;
 use PH7\Framework\Url\Header;
@@ -50,6 +51,7 @@ class InfoController extends Controller
             static fn (array $aFirst, array $aSecond): int => $aStatusOrder[$aFirst['status']] <=> $aStatusOrder[$aSecond['status']]
         );
         $this->view->launch_checks = $aChecks;
+        $this->view->is_mail_enabled = SysMod::isEnabled('mail');
 
         $this->design->addJs(
             PH7_LAYOUT . PH7_SYS . PH7_MOD . $this->registry->module . PH7_SH . PH7_TPL . PH7_TPL_MOD_NAME . PH7_SH . PH7_JS,

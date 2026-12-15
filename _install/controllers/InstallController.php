@@ -103,6 +103,7 @@ class InstallController extends Controller
     {
         global $LANG;
 
+        $this->oView->assign('is_compose', DbDefaultConfig::composeDatabase() !== []);
         if (!$this->hasInstallationAccess()) {
             $this->displayInstallationAccessForm();
 
@@ -112,15 +113,8 @@ class InstallController extends Controller
         $this->resumeInstallationIfNeeded();
 
         $aLangs = get_dir_list(PH7_ROOT_INSTALL . Language::LANG_FOLDER_NAME);
-        $aLangsList = include PH7_ROOT_INSTALL . 'inc/lang_list.inc.php';
-        $sLangSelect = '';
-
-        foreach ($aLangs as $sLang) {
-            $sSelectedAttr = (empty($_REQUEST['l']) && $sLang === $this->sCurrentLang || !empty($_REQUEST['l']) && $sLang === $_REQUEST['l']) ? '" selected="selected' : '';
-            $sLangSelect .= '<option value="?l=' . $sLang . $sSelectedAttr . '">' . $aLangsList[$sLang] . '</option>';
-        }
-
-        $this->oView->assign('lang_select', $sLangSelect);
+        $aLabels = include PH7_ROOT_INSTALL . 'inc/lang_list.inc.php';
+        $this->oView->assign('languages', array_intersect_key($aLabels, array_flip($aLangs)));
         $this->oView->assign('sept_number', 1);
         $this->oView->display('index.tpl');
     }
@@ -253,6 +247,7 @@ class InstallController extends Controller
     {
         global $LANG;
 
+        $aComposeDatabase = DbDefaultConfig::composeDatabase();
         if (!empty($_SESSION['step4'])) {
             redirect(PH7_URL_SLUG_INSTALL . 'config_site');
         }
@@ -276,6 +271,8 @@ class InstallController extends Controller
             }
 
             if ($this->isValidPostRequest() && !empty($_POST['config_system_submit'])) {
+                // A submitted hostname must never redirect the Compose credentials.
+                $aInput = $aComposeDatabase + $_POST;
                 $aRequiredFields = [
                     'db_hostname',
                     'db_username',
@@ -286,17 +283,17 @@ class InstallController extends Controller
                     'bug_report_email'
                 ];
 
-                if (!$this->hasRequiredScalarFields($_POST, $aRequiredFields)) {
+                if (!$this->hasRequiredScalarFields($aInput, $aRequiredFields)) {
                     $aErrors[] = $LANG['all_fields_mandatory'];
                 } else {
                     $_SESSION['db']['type_name'] = Database::DBMS_MYSQL_NAME;
                     $_SESSION['db']['type'] = Database::DSN_MYSQL_PREFIX;
-                    $_SESSION['db']['hostname'] = trim($_POST['db_hostname']);
-                    $_SESSION['db']['username'] = trim($_POST['db_username']);
-                    $_SESSION['db']['password'] = $_POST['db_password'];
-                    $_SESSION['db']['name'] = trim($_POST['db_name']);
-                    $_SESSION['db']['prefix'] = trim($_POST['db_prefix']);
-                    $_SESSION['db']['port'] = trim($_POST['db_port']);
+                    $_SESSION['db']['hostname'] = trim($aInput['db_hostname']);
+                    $_SESSION['db']['username'] = trim($aInput['db_username']);
+                    $_SESSION['db']['password'] = $aInput['db_password'];
+                    $_SESSION['db']['name'] = trim($aInput['db_name']);
+                    $_SESSION['db']['prefix'] = trim($aInput['db_prefix']);
+                    $_SESSION['db']['port'] = trim($aInput['db_port']);
                     $_SESSION['db']['charset'] = DbDefaultConfig::CHARSET;
                     $_SESSION['val']['bug_report_email'] = trim($_POST['bug_report_email']);
                     $_SESSION['val']['ffmpeg_path'] = isset($_POST['ffmpeg_path']) && is_string($_POST['ffmpeg_path'])
@@ -372,13 +369,8 @@ class InstallController extends Controller
             redirect(PH7_URL_SLUG_INSTALL . 'config_path');
         }
 
-        // Assign the sample DB config values to the template
-        $this->oView->assign('def_db_hostname', DbDefaultConfig::HOSTNAME);
-        $this->oView->assign('def_db_username', DbDefaultConfig::USERNAME);
-        $this->oView->assign('def_db_name', DbDefaultConfig::NAME);
-        $this->oView->assign('def_db_prefix', DbDefaultConfig::PREFIX);
-        $this->oView->assign('def_db_port', DbDefaultConfig::PORT);
-        $this->oView->assign('def_db_charset', DbDefaultConfig::CHARSET);
+        unset($_SESSION['db']['password']);
+        $this->oView->assign('compose_database', $aComposeDatabase['db_name'] ?? '');
 
         $this->oView->assign('sept_number', 4);
 
@@ -504,8 +496,6 @@ class InstallController extends Controller
             }
         }
 
-        $this->oView->assign('def_site_name', self::DEFAULT_SITE_NAME);
-        $this->oView->assign('def_admin_username', self::DEFAULT_ADMIN_USERNAME);
         $this->oView->assign('sept_number', 5);
 
         if (!empty($aErrors) && is_array($aErrors)) {
@@ -630,7 +620,7 @@ class InstallController extends Controller
                 }
 
                 if (!$bEmailSent) {
-                    $aErrors[] = $LANG['welcome_email_warning'];
+                    $this->oView->assign('welcome_email_warning', $LANG['welcome_email_warning']);
                 }
             }
         }

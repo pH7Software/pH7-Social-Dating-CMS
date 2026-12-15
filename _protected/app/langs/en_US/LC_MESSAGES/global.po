@@ -6955,11 +6955,11 @@ msgid "Report Abuse/Content"
 msgstr ""
 
 #: _protected/app/system/modules/report/forms/ReportForm.php:36
-msgid "Do your want to report this?"
+msgid "What are you reporting?"
 msgstr ""
 
 #: _protected/app/system/modules/report/forms/ReportForm.php:37
-msgid "Type the Content"
+msgid "Content type"
 msgstr ""
 
 #: _protected/app/system/modules/report/forms/ReportForm.php:37
@@ -7056,23 +7056,23 @@ msgid "Comment:"
 msgstr ""
 
 #: _protected/app/system/modules/report/forms/ReportForm.php:38
-msgid "Tell us why you want to report this content (scam, illegal content, adult content, etc.). Help us to eliminate scams, fake profiles, spam ... Thank you"
+msgid "Describe what happened so a moderator can review it. Leave out private contact details."
 msgstr ""
 
 #: _protected/app/system/modules/report/forms/ReportForm.php:39
-msgid "Report It"
+msgid "Submit report"
 msgstr ""
 
 #: _protected/app/system/modules/report/forms/processing/ReportFormProcess.php:36
-msgid "You have already reported abuse about this profile."
+msgid "You already submitted a report."
 msgstr ""
 
 #: _protected/app/system/modules/report/forms/processing/ReportFormProcess.php:38
-msgid "Unable to report abuse."
+msgid "We could not submit your report. Please try again."
 msgstr ""
 
 #: _protected/app/system/modules/report/forms/processing/ReportFormProcess.php:40
-msgid "You have successfully reported abuse about this profile."
+msgid "Your report has been submitted for review."
 msgstr ""
 
 #: _protected/app/system/modules/report/inc/class/Report.php:80
@@ -7080,11 +7080,11 @@ msgid "Reporter:"
 msgstr ""
 
 #: _protected/app/system/modules/report/inc/class/Report.php:81
-msgid "Spammer:"
+msgid "Reported member:"
 msgstr ""
 
 #: _protected/app/system/modules/report/inc/class/Report.php:82
-msgid "Contant Type:"
+msgid "Content Type:"
 msgstr ""
 
 #: _protected/app/system/modules/report/inc/class/Report.php:83
@@ -15351,10 +15351,6 @@ msgstr ""
 msgid "URL Unavailable"
 msgstr ""
 
-#: _protected/app/system/modules/report/views/base/tpl/admin/report.tpl:21
-msgid "Description of report"
-msgstr ""
-
 #: _protected/app/system/modules/report/views/base/tpl/admin/report.tpl:28
 msgid "Delete Report"
 msgstr ""
@@ -15722,4 +15718,56 @@ msgstr ""
 
 #: _protected/app/system/modules/user/forms/EditForm.php:68
 msgid "For security reasons and to avoid spam, you cannot change your email address. If it has changed, you will need to <a href=\"%0%\">delete</a> your account and create a new one."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/info/launchreadiness.tpl:40
+msgid "Use two test accounts in separate browser sessions. Restore backups in a separate environment. These reminders are saved in this browser when storage is available."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/info/launchreadiness.tpl:43
+msgid "I signed up as a member and found a second test profile."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/info/launchreadiness.tpl:51
+msgid "I sent a private message and read it from the other account."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/info/launchreadiness.tpl:56
+msgid "I reported a test profile and reviewed the report as an administrator."
+msgstr ""
+
+#: _protected/app/system/modules/user/controllers/SignupController.php:82
+msgid "Who would you like to meet?"
+msgstr ""
+
+#: _protected/app/system/modules/user/controllers/SignupController.php:90
+msgid "Tell people about yourself"
+msgstr ""
+
+#: _protected/app/system/modules/user/controllers/SignupController.php:99
+msgid "Add a profile photo"
+msgstr ""
+
+#: _protected/app/system/modules/user/controllers/SignupController.php:99
+msgid "Add a profile photo (optional)"
+msgstr ""
+
+#: _protected/app/system/modules/user/views/base/tpl/signup/step1.tpl:15
+msgid "You will need a profile photo to finish signing up."
+msgstr ""
+
+#: _protected/app/system/modules/user/views/base/tpl/signup/step1.tpl:17
+msgid "You can skip the photo and add it later."
+msgstr ""
+
+#: _protected/app/system/modules/user/views/base/tpl/progressbar.inc.tpl:3
+msgid "Step %0% of %1%"
+msgstr ""
+
+#: _protected/app/system/modules/user/views/base/tpl/main/switch_account.inc.tpl:2
+msgid "To sign in as a member and keep your current session, open this site in a private window."
+msgstr ""
+
+#: _protected/app/system/modules/user/views/base/tpl/main/switch_account.inc.tpl:5
+msgid "Sign out and continue here"
 msgstr ""

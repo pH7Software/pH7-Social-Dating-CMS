@@ -1,10 +1,14 @@
 <div class="right col-lg-4 col-md-4 col-sm-5 col-xs-10 animated fadeInRight">
     <h1 class="red3 italic underline">{headline}</h1>
-    <div class="center">
-        <a href="{{ $design->url('user','main','login') }}" class="btn btn-primary btn-lg">
-            <strong>{lang 'Sign in'}</strong>
-        </a>
-    </div>
+    {if $is_admin_auth OR $is_aff_auth}
+        {manual_include 'switch_account.inc.tpl'}
+    {else}
+        <div class="center">
+            <a href="{{ $design->url('user','main','login') }}" class="btn btn-primary btn-lg">
+                <strong>{lang 'Sign in'}</strong>
+            </a>
+        </div>
+    {/if}
     {{ JoinForm::step1() }}
 
     <div class="counter center">

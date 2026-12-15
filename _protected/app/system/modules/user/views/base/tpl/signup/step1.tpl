@@ -9,7 +9,14 @@
             <div class="panel-body">
                 <h2>{lang 'Create your profile with confidence'}</h2>
                 <ul class="list-unstyled">
-                    <li><i class="fa fa-check-circle" aria-hidden="true"></i> {lang 'Registration takes three short steps.'}</li>
+                    <li>
+                        <i class="fa fa-check-circle" aria-hidden="true"></i>
+                        {if $is_photo_required}
+                            {lang 'You will need a profile photo to finish signing up.'}
+                        {else}
+                            {lang 'You can skip the photo and add it later.'}
+                        {/if}
+                    </li>
                     <li><i class="fa fa-check-circle" aria-hidden="true"></i> {lang 'You can update your profile, privacy, and notification settings later.'}</li>
                 </ul>
                 <p>

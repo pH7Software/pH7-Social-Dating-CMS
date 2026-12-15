@@ -7,15 +7,20 @@ Thank you for helping to make pH7Builder the best free dating/social web app bui
 ```console
 git clone https://github.com/pH7Software/pH7-Social-Dating-CMS.git
 cd pH7-Social-Dating-CMS
-docker compose up --build
+docker compose up --build --wait
 docker compose exec php php _install/create-install-token.php
 ```
 
-Enter the printed token at <http://localhost:8080> to run the installer. The development database uses
-host `db`, database and username `ph7builder`, and password `ph7builder`.
-Because Docker snapshots the checkout into a named volume, run
-`docker compose down -v` before rebuilding after source changes. This deletes
-the local application and database volumes.
+Open <http://localhost:8080> and paste the token. The bundled Compose stack
+supplies the local MySQL settings to the installer. To test the manual
+database form, set `PH7_INSTALL_COMPOSE=0` before starting a fresh stack.
+The local host is `db`, port `3306`, with `ph7builder` as the database,
+user and password. These credentials are for disposable development use only.
+
+Compose snapshots the checkout on first use. To keep an existing site while
+testing changes, stop it and start another project with a different
+`COMPOSE_PROJECT_NAME`. Only use `docker compose down -v` to discard a
+disposable project. It deletes that project's application and database volumes.
 
 Without Docker: install dependencies with `composer install`, then use PHP
 8.3 through 8.5 with the extensions listed in `composer.json`, MySQL 8.0+, and
