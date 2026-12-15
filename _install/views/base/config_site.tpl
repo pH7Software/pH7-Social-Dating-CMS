@@ -13,8 +13,6 @@
                 type="text"
                 name="site_name"
                 id="site_name"
-                onfocus="if('{$def_site_name}' == this.value) this.value='';"
-                onblur="if ('' == this.value) this.value = '{$def_site_name}';"
                 value="{$smarty.session.val.site_name|escape}"
                 minlength="2"
                 maxlength="50"
@@ -24,19 +22,18 @@
 
         <p>
             <span class="mandatory">*</span> <label for="admin_username">{$LANG.admin_username}:</label><br />
-            <span class="small italic">{$smarty.const.PH7_URL_ROOT}<strong>{$smarty.const.PH7_ADMIN_MOD}</strong></span><br />
-            <input type="text" name="admin_username" id="admin_username" onfocus="if('{$def_admin_username}' == this.value) this.value='';" onblur="if ('' == this.value) this.value = '{$def_admin_username}';" value="{$smarty.session.val.admin_username|escape}" minlength="3" maxlength="30" autocomplete="username" required="required" />
+            <input type="text" name="admin_username" id="admin_username" value="{$smarty.session.val.admin_username|escape}" minlength="3" maxlength="30" autocomplete="username" required="required" />
         </p>
 
         <p>
             <span class="mandatory">*</span> <label for="admin_login_email">{$LANG.admin_login_email}:</label><br />
-            <span class="small italic">{$smarty.const.PH7_URL_ROOT}<strong>{$smarty.const.PH7_ADMIN_MOD}</strong></span><br />
-            <input type="email" name="admin_login_email" id="admin_login_email" value="{$smarty.session.val.admin_login_email|escape}" maxlength="120" autocomplete="email" required="required" />
+            <input type="email" name="admin_login_email" id="admin_login_email" value="{$smarty.session.val.admin_login_email|escape}" maxlength="119" autocomplete="email" required="required" />
         </p>
 
         <p>
             <span class="mandatory">*</span> <label for="admin_password">{$LANG.admin_password}:</label><br />
-            <input type="password" name="admin_password" id="admin_password" minlength="12" maxlength="92" autocomplete="new-password" required="required" />
+            <input type="password" name="admin_password" id="admin_password" aria-describedby="password-rules" minlength="12" maxlength="92" autocomplete="new-password" required="required" />
+            <span class="small" id="password-rules">{if isset($LANG.password_rules)}{$LANG.password_rules}{else}12–92 · {$LANG.password_no_upper}. {$LANG.password_no_number}. {$LANG.insecure_password}{/if}</span>
         </p>
 
         <p>
@@ -56,17 +53,17 @@
 
         <p>
             <span class="mandatory">*</span> <label for="admin_email">{$LANG.admin_email}:</label><br />
-            <input type="email" name="admin_email" id="admin_email" value="{$smarty.session.val.admin_email|escape}" placeholder="{$LANG.admin_email_placeholder}" maxlength="120" required="required" />
+            <input type="email" name="admin_email" id="admin_email" value="{$smarty.session.val.admin_email|escape}" placeholder="{$LANG.admin_email_placeholder}" maxlength="119" required="required" />
         </p>
 
         <p>
             <span class="mandatory">*</span> <label for="admin_feedback_email">{$LANG.admin_feedback_email}:</label><br />
-            <input type="email" name="admin_feedback_email" id="admin_feedback_email" value="{$smarty.session.val.admin_feedback_email|escape}" placeholder="{$LANG.admin_feedback_email_placeholder}" maxlength="120" required="required" />
+            <input type="email" name="admin_feedback_email" id="admin_feedback_email" value="{$smarty.session.val.admin_feedback_email|escape}" placeholder="{$LANG.admin_feedback_email_placeholder}" maxlength="119" required="required" />
         </p>
 
         <p>
             <span class="mandatory">*</span> <label for="admin_return_email">{$LANG.admin_return_email}:</label><br />
-            <input type="email" name="admin_return_email" id="admin_return_email" value="{$smarty.session.val.admin_return_email|escape}" placeholder="{$LANG.admin_return_email_placeholder}" maxlength="120" required="required" />
+            <input type="email" name="admin_return_email" id="admin_return_email" value="{$smarty.session.val.admin_return_email|escape}" placeholder="{$LANG.admin_return_email_placeholder}" maxlength="119" required="required" />
         </p>
 
         <p>

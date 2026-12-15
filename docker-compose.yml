@@ -1,3 +1,9 @@
+# Shared only by the local evaluation stack. The root password stays with MySQL.
+x-local-database: &local-database
+  MYSQL_DATABASE: ph7builder
+  MYSQL_USER: ph7builder
+  MYSQL_PASSWORD: ph7builder
+
 services:
   web:
     image: nginx:1.28-alpine
@@ -15,6 +21,8 @@ services:
       context: .
     working_dir: /var/www
     environment:
+      <<: *local-database
+      PH7_INSTALL_COMPOSE: "${PH7_INSTALL_COMPOSE:-1}"
       PH7_CANONICAL_HOST: localhost:8080
     volumes:
       - ph7builder-app:/var/www
@@ -25,9 +33,7 @@ services:
   db:
     image: mysql:8.4
     environment:
-      MYSQL_DATABASE: ph7builder
-      MYSQL_USER: ph7builder
-      MYSQL_PASSWORD: ph7builder
+      <<: *local-database
       MYSQL_ROOT_PASSWORD: ph7builder-root
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD --silent"]

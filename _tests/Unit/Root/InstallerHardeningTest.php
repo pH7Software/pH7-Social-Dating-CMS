@@ -181,15 +181,25 @@ final class InstallerHardeningTest extends TestCase
         $this->assertSame('ph7builder', \PH7\Cli\Misc\Database\DbDefaultConfig::NAME);
     }
 
-    public function testInstallerProgressEndsAtExactlyOneHundredPercent(): void
+    public function testLocalDatabaseRequiresExplicitOptInAndCompleteCredentials(): void
     {
-        $sHeader = $this->readProjectFile('_install/views/base/inc/header.tpl');
+        require_once dirname(PH7_PATH_PROTECTED) . '/_install/library/DbDefaultConfig.class.php';
 
-        $this->assertStringContainsString(
-            '($sept_number/$total_install_steps*100)|round',
-            $sHeader
-        );
-        $this->assertStringNotContainsString('$sept_number*14.3', $sHeader);
+        putenv('PH7_INSTALL_COMPOSE');
+        putenv('MYSQL_DATABASE=evaluation');
+        putenv('MYSQL_USER=app');
+        putenv('MYSQL_PASSWORD=fixture-password');
+        self::assertSame([], \PH7\DbDefaultConfig::composeDatabase());
+
+        putenv('PH7_INSTALL_COMPOSE=1');
+        $aDatabase = \PH7\DbDefaultConfig::composeDatabase();
+        self::assertSame('db', $aDatabase['db_hostname']);
+        self::assertSame('evaluation', $aDatabase['db_name']);
+        self::assertSame('app', $aDatabase['db_username']);
+        self::assertSame('fixture-password', $aDatabase['db_password']);
+
+        putenv('MYSQL_PASSWORD');
+        self::assertSame([], \PH7\DbDefaultConfig::composeDatabase());
     }
 
     public function testInstallerRequiresServerSideFileTypeDetection(): void

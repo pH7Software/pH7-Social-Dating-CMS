@@ -4,26 +4,31 @@
 
 {include file="inc/errors.tpl"}
 
-<p class="bold">
-    <a href="{$smarty.const.PH7_URL_ROOT}" target="_blank">{$LANG.go_your_site}</a> &nbsp; | &nbsp; <a href="{$smarty.const.PH7_URL_ROOT}{$smarty.const.PH7_ADMIN_MOD}" target="_blank">{$LANG.go_your_admin_panel}</a> (<a href="{$smarty.const.PH7_URL_ROOT}{$smarty.const.PH7_ADMIN_MOD}" target="_blank"><em class="text-info">{$smarty.const.PH7_URL_ROOT}{$smarty.const.PH7_ADMIN_MOD}</em></a>)
-</p>
+{if !empty($welcome_email_warning)}
+    <p class="notice" role="status">{$welcome_email_warning|escape}</p>
+{/if}
+
+<p>{$LANG.next_steps}</p>
 
 {if !empty($admin_login_email) && !empty($admin_username)}
     <ul>
-        <li>{$LANG.admin_url}: <a class="underline" href="{$smarty.const.PH7_URL_ROOT}{$smarty.const.PH7_ADMIN_MOD}" target="_blank"><strong class="text-info">{$smarty.const.PH7_URL_ROOT}{$smarty.const.PH7_ADMIN_MOD}</strong></a></li>
+        <li>{$LANG.admin_url}: <strong>{$smarty.const.PH7_URL_ROOT|escape}{$smarty.const.PH7_ADMIN_MOD|escape}</strong></li>
         <li>{$LANG.admin_login_email}: <strong class="text-info">{$admin_login_email|escape}</strong></li>
         <li>{$LANG.admin_username}: <strong class="text-info">{$admin_username|escape}</strong></li>
     </ul>
 {/if}
 
-<p class="bold">{$LANG.next_steps}</p>
-
 <form action="{$smarty.const.PH7_URL_SLUG_INSTALL}finish" method="post">
     <input type="hidden" name="action_token" value="{$action_token|escape}" />
     <p>
-        <button class="button" type="submit" name="confirm_remove_install" value="1" onclick="return confirm('{$LANG.confirm_remove_install_folder_auto}')">{$LANG.remove_install_folder_auto}</button><br /><br />
+        <button class="btn btn-primary btn-lg" type="submit" name="confirm_remove_install" value="1" data-confirm="{$LANG.confirm_remove_install_folder_auto|escape}" onclick="return confirm(this.dataset.confirm)">{$LANG.remove_install_folder_auto}</button><br /><br />
         <span class="italic">{$LANG.remove_install_folder}</span>
     </p>
 </form>
+
+<p class="links">
+    <a href="{$smarty.const.PH7_URL_ROOT|escape}{$smarty.const.PH7_ADMIN_MOD|escape}" target="_blank" rel="noopener">{$LANG.go_your_admin_panel}</a>
+    <a href="{$smarty.const.PH7_URL_ROOT|escape}" target="_blank" rel="noopener">{$LANG.go_your_site}</a>
+</p>
 
 {include file="inc/footer.tpl"}
