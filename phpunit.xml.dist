@@ -22,7 +22,6 @@
       <exclude>_tests/Unit/App/System/Module/Error/Controller/HttpControllerTest.php</exclude>
       <exclude>_tests/Unit/App/System/Module/Field/Inc/Classes/FieldTest.php</exclude>
       <exclude>_tests/Unit/Framework/Api/AllowCorsTest.php</exclude>
-      <exclude>_tests/Unit/Framework/Geo/Map/ApiTest.php</exclude>
       <exclude>_tests/Unit/Framework/Video/Api/YoutubeTest.php</exclude>
       <exclude>_tests/Unit/Framework/Video/ProviderFactoryTest.php</exclude>
     </testsuite>
@@ -33,7 +32,6 @@
       <file>_tests/Unit/App/System/Module/Error/Controller/HttpControllerTest.php</file>
       <file>_tests/Unit/App/System/Module/Field/Inc/Classes/FieldTest.php</file>
       <file>_tests/Unit/Framework/Api/AllowCorsTest.php</file>
-      <file>_tests/Unit/Framework/Geo/Map/ApiTest.php</file>
       <file>_tests/Unit/Framework/Video/Api/YoutubeTest.php</file>
       <file>_tests/Unit/Framework/Video/ProviderFactoryTest.php</file>
     </testsuite>
