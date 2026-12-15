@@ -2,7 +2,7 @@
  * Title:           Play Sound
  * Description:     HTML5 Audio with <embed> fallback (this embed tag is in any case necessary for IE7 and 8). | jQuery plugin
  *
- * Author:          Pierre-Henry Soria <ph7software@gmail.com>
+ * Author:          Pierre-Henry Soria <hello@ph7builder.com>
  * Copyright:       (c) 2013-2019, Pierre-Henry Soria. All Rights Reserved.
  * License:         MIT License (http://opensource.org/licenses/mit-license.php)
  * Link:            http://github.com/pH-7/Slim-HTML5-Audio-jQuery-Plugin
