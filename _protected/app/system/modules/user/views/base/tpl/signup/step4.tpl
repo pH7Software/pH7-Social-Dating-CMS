@@ -1,4 +1,7 @@
 <div class="left col-lg-4">
+    {if $is_photo_required}
+        {include 'progressbar.inc.tpl'}
+    {/if}
     {{ $avatarDesign->lightBox() }}
     {{ JoinForm::step4() }}
 </div>

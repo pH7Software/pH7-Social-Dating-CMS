@@ -15735,3 +15735,31 @@ msgstr ""
 #: _protected/app/system/modules/admin123/views/base/tpl/info/launchreadiness.tpl:56
 msgid "I reported a test profile and reviewed the report as an administrator."
 msgstr ""
+
+#: _protected/app/system/modules/user/controllers/SignupController.php:82
+msgid "Who would you like to meet?"
+msgstr ""
+
+#: _protected/app/system/modules/user/controllers/SignupController.php:90
+msgid "Tell people about yourself"
+msgstr ""
+
+#: _protected/app/system/modules/user/controllers/SignupController.php:99
+msgid "Add a profile photo"
+msgstr ""
+
+#: _protected/app/system/modules/user/controllers/SignupController.php:99
+msgid "Add a profile photo (optional)"
+msgstr ""
+
+#: _protected/app/system/modules/user/views/base/tpl/signup/step1.tpl:15
+msgid "You will need a profile photo to finish signing up."
+msgstr ""
+
+#: _protected/app/system/modules/user/views/base/tpl/signup/step1.tpl:17
+msgid "You can skip the photo and add it later."
+msgstr ""
+
+#: _protected/app/system/modules/user/views/base/tpl/progressbar.inc.tpl:3
+msgid "Step %0% of %1%"
+msgstr ""

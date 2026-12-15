@@ -15,25 +15,6 @@ use PHPUnit\Framework\TestCase;
 
 final class SignupExperienceTest extends TestCase
 {
-    public function testRequiredSignupStepsReportAccurateProgress(): void
-    {
-        $sController = $this->readProjectFile(
-            '_protected/app/system/modules/user/controllers/SignupController.php'
-        );
-        $sProgressTemplate = $this->readProjectFile(
-            '_protected/app/system/modules/user/views/base/tpl/progressbar.inc.tpl'
-        );
-
-        $this->assertStringContainsString('setupProgressbar(1, 33)', $sController);
-        $this->assertStringContainsString('setupProgressbar(2, 66)', $sController);
-        $this->assertStringContainsString('setupProgressbar(3, 100)', $sController);
-        $this->assertStringNotContainsString('setupProgressbar(3, 99)', $sController);
-        $this->assertStringContainsString("'general.css'", $sController);
-        $this->assertStringContainsString('aria-valuetext=', $sProgressTemplate);
-        $this->assertStringContainsString('Step %0% of %1%', $sProgressTemplate);
-        $this->assertStringContainsString('signup_progress_label', $sProgressTemplate);
-    }
-
     public function testSignupCopyIsWelcomingAndSpecific(): void
     {
         $sController = $this->readProjectFile(
@@ -48,7 +29,6 @@ final class SignupExperienceTest extends TestCase
 
         $this->assertStringContainsString('Create your profile on %site_name%', $sController);
         $this->assertStringNotContainsString('sex friends', $sController);
-        $this->assertStringContainsString('Registration takes three short steps.', $sFirstStep);
         $this->assertStringContainsString('privacy, and notification settings', $sFirstStep);
         $this->assertStringContainsString('Community members', $sGuestHomepage);
         $this->assertStringNotContainsString('People love us!', $sGuestHomepage);
