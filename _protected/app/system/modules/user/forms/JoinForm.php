@@ -1,9 +1,9 @@
 <?php
+
 /**
  * @author         Pierre-Henry Soria <hello@ph7builder.com>
  * @copyright      (c) 2012-2021, Pierre-Henry Soria. All Rights Reserved.
  * @license        MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
- * @package        PH7 / App / System / Module / User / Form
  */
 
 namespace PH7;
@@ -40,13 +40,13 @@ class JoinForm
 {
     public static function step1()
     {
-        if ((new Session)->exists('mail_step1')) {
+        if ((new Session())->exists('mail_step1')) {
             Header::redirect(Uri::get('user', 'signup', 'step2'));
         }
 
         if (isset($_POST['submit_join_user'])) {
             if (\PFBC\Form::isValid('form_join_user')) {
-                (new JoinFormProcess)->step1();
+                (new JoinFormProcess())->step1();
             }
 
             Header::redirect();
@@ -57,15 +57,44 @@ class JoinForm
         $oForm->addElement(new Hidden('submit_join_user', 'form_join_user'));
         $oForm->addElement(new Token('join'));
 
-        $oForm->addElement(new Textbox(t('Your First Name'), 'first_name', ['placeholder' => t('First Name'), 'id' => 'name_first', 'onblur' => 'CValid(this.value,this.id)', 'required' => 1, 'validation' => new Name]));
+        $oForm->addElement(new Textbox(t('Your First Name'), 'first_name', [
+            'autocomplete' => 'given-name',
+            'placeholder' => t('First Name'),
+            'id' => 'name_first',
+            'onblur' => 'CValid(this.value,this.id)',
+            'required' => 1,
+            'validation' => new Name()
+        ]));
         $oForm->addElement(new HTMLExternal('<span class="input_error name_first"></span>'));
 
-        $oForm->addElement(new \PFBC\Element\Username(t('Your Nickname'), 'username', ['placeholder' => t('Nickname'), 'description' => PH7_URL_ROOT . UserCore::PROFILE_PAGE_PREFIX . '<strong><span class="your-username">' . t('your-nickname') . '</span><span class="username"></span></strong>', 'id' => 'username', 'required' => 1, 'validation' => new Username]));
+        $oForm->addElement(new \PFBC\Element\Username(t('Your Nickname'), 'username', [
+            'autocomplete' => 'nickname',
+            'placeholder' => t('Nickname'),
+            'description' => PH7_URL_ROOT . UserCore::PROFILE_PAGE_PREFIX . '<strong><span class="your-username">' . t('your-nickname') . '</span><span class="username"></span></strong>',
+            'id' => 'username',
+            'required' => 1,
+            'validation' => new Username()
+        ]));
 
-        $oForm->addElement(new Email(t('Your Email'), 'mail', ['placeholder' => t('Email'), 'id' => 'email', 'onblur' => 'CValid(this.value, this.id,\'guest\')', 'required' => 1, 'validation' => new CEmail(CEmail::GUEST_MODE)]));
+        $oForm->addElement(new Email(t('Your Email'), 'mail', [
+            'autocomplete' => 'username',
+            'placeholder' => t('Email'),
+            'id' => 'email',
+            'onblur' => 'CValid(this.value, this.id,\'guest\')',
+            'required' => 1,
+            'validation' => new CEmail(CEmail::GUEST_MODE)
+        ]));
         $oForm->addElement(new HTMLExternal('<span class="input_error email"></span>'));
 
-        $oForm->addElement(new \PFBC\Element\Password(t('Your Password'), 'password', ['placeholder' => t('Password'), 'id' => 'password', 'onkeyup' => 'checkPassword(this.value)', 'onblur' => 'CValid(this.value, this.id)', 'required' => 1, 'validation' => new Password]));
+        $oForm->addElement(new \PFBC\Element\Password(t('Your Password'), 'password', [
+            'autocomplete' => 'new-password',
+            'placeholder' => t('Password'),
+            'id' => 'password',
+            'onkeyup' => 'checkPassword(this.value)',
+            'onblur' => 'CValid(this.value, this.id)',
+            'required' => 1,
+            'validation' => new Password()
+        ]));
         $oForm->addElement(new HTMLExternal('<span class="input_error password"></span>'));
 
         if (DbConfig::getSetting('isCaptchaUserSignup')) {
@@ -85,7 +114,7 @@ class JoinForm
 
     public static function step2()
     {
-        $oSession = new Session;
+        $oSession = new Session();
         self::restoreSignupSessionState($oSession, 'step2');
         if (!$oSession->exists('mail_step1')) {
             Header::redirect(Uri::get('user', 'signup', 'step1'));
@@ -96,7 +125,7 @@ class JoinForm
 
         if (isset($_POST['submit_join_user2'])) {
             if (\PFBC\Form::isValid('form_join_user2')) {
-                (new JoinFormProcess)->step2();
+                (new JoinFormProcess())->step2();
             }
 
             Header::redirect();
@@ -189,7 +218,7 @@ class JoinForm
 
     public static function step3()
     {
-        $oSession = new Session;
+        $oSession = new Session();
         self::restoreSignupSessionState($oSession, 'step3');
         if (!$oSession->exists('mail_step2')) {
             Header::redirect(Uri::get('user', 'signup', 'step2'));
@@ -200,7 +229,7 @@ class JoinForm
 
         if (isset($_POST['submit_join_user3'])) {
             if (\PFBC\Form::isValid('form_join_user3')) {
-                (new JoinFormProcess)->step3();
+                (new JoinFormProcess())->step3();
             }
 
             Header::redirect();
@@ -235,7 +264,7 @@ class JoinForm
 
     public static function step4()
     {
-        $oSession = new Session;
+        $oSession = new Session();
         self::restoreSignupSessionState($oSession, 'step4');
         if (!$oSession->exists('mail_step3')) {
             Header::redirect(Uri::get('user', 'signup', 'step3'));
@@ -246,7 +275,7 @@ class JoinForm
 
         if (isset($_POST['submit_join_user4'])) {
             if (\PFBC\Form::isValid('form_join_user4')) {
-                (new JoinFormProcess)->step4();
+                (new JoinFormProcess())->step4();
             }
 
             Header::redirect();
@@ -290,7 +319,7 @@ class JoinForm
                         'id' => 'birth_date',
                         'description' => t('Please specify your date of birth using the calendar.'),
                         'onblur' => 'CValid(this.value, this.id)',
-                        'validation' => new BirthDate,
+                        'validation' => new BirthDate(),
                         'required' => 1
                     ]
                 )
@@ -325,7 +354,7 @@ class JoinForm
             return;
         }
 
-        $oHttpRequest = new Http;
+        $oHttpRequest = new Http();
         $iProfileId = $oHttpRequest->get(Registration::SIGNUP_RECOVERY_PROFILE_ID_PARAM, 'int');
         $sRecoveryToken = (string)$oHttpRequest->get(Registration::SIGNUP_RECOVERY_TOKEN_PARAM);
 
@@ -333,7 +362,7 @@ class JoinForm
             return;
         }
 
-        $oUserModel = new UserCoreModel;
+        $oUserModel = new UserCoreModel();
         $oProfile = $oUserModel->readProfile($iProfileId, DbTableName::MEMBER);
         if (empty($oProfile) || empty($oProfile->hashValidation)) {
             return;

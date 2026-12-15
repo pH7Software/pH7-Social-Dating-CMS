@@ -1,9 +1,9 @@
 <?php
+
 /**
  * @author         Pierre-Henry Soria <hello@ph7builder.com>
  * @copyright      (c) 2012-2019, Pierre-Henry Soria. All Rights Reserved.
  * @license        MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
- * @package        PH7 / App / System / Module / User / Form
  */
 
 namespace PH7;
@@ -32,11 +32,21 @@ class LoginSplashForm
         }
 
         $oForm = new \PFBC\Form('form_login_user');
-        $oForm->configure(['view' => new Horizontal, 'action' => Uri::get('user', 'main', 'login')]);
+        $oForm->configure(['view' => new Horizontal(), 'action' => Uri::get('user', 'main', 'login')]);
         $oForm->addElement(new Hidden('submit_login_user', 'form_login_user'));
         $oForm->addElement(new Token('login'));
-        $oForm->addElement(new Email('', 'mail', ['placeholder' => t('Your Email'), 'style' => 'width:190px', 'required' => 1], false));
-        $oForm->addElement(new Password('', 'password', ['placeholder' => t('Your Password'), 'style' => 'width:190px', 'required' => 1]));
+        $oForm->addElement(new Email('', 'mail', [
+            'autocomplete' => 'username',
+            'placeholder' => t('Your Email'),
+            'style' => 'width:190px',
+            'required' => 1
+        ], false));
+        $oForm->addElement(new Password('', 'password', [
+            'autocomplete' => 'current-password',
+            'placeholder' => t('Your Password'),
+            'style' => 'width:190px',
+            'required' => 1
+        ]));
         $oForm->addElement(new Button(t('Login'), 'submit', ['icon' => 'key']));
         $oForm->addElement(new HTMLExternal('<div class="col-md-4 bt_login_remember">'));
         $oForm->addElement(new Checkbox('', RememberMeCore::CHECKBOX_FIELD_NAME, [1 => t('Stay signed in')]));

@@ -1,9 +1,9 @@
 <?php
+
 /**
  * @author         Pierre-Henry Soria <hello@ph7builder.com>
  * @copyright      (c) 2012-2019, Pierre-Henry Soria. All Rights Reserved.
  * @license        MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
- * @package        PH7 / App / System / Module / User / Form
  */
 
 declare(strict_types=1);
@@ -23,7 +23,7 @@ use PH7\Framework\Url\Header;
 
 class LoginForm implements Authenticable
 {
-    const CAPTCHA_NUMBER_ATTEMPTS = 3;
+    public const CAPTCHA_NUMBER_ATTEMPTS = 3;
 
     public static function display(): void
     {
@@ -41,9 +41,17 @@ class LoginForm implements Authenticable
         $oForm->configure(['action' => '']);
         $oForm->addElement(new Hidden('submit_login_user', 'form_login_user'));
         $oForm->addElement(new Token('login'));
-        $oForm->addElement(new Email(t('Your Email:'), 'mail', ['id' => 'email_login', 'onblur' => 'CValid(this.value, this.id,\'user\')', 'required' => 1]));
+        $oForm->addElement(new Email(t('Your Email:'), 'mail', [
+            'autocomplete' => 'username',
+            'id' => 'email_login',
+            'onblur' => 'CValid(this.value, this.id,\'user\')',
+            'required' => 1
+        ]));
         $oForm->addElement(new HTMLExternal('<span class="input_error email_login"></span>'));
-        $oForm->addElement(new Password(t('Your Password:'), 'password', ['required' => 1]));
+        $oForm->addElement(new Password(t('Your Password:'), 'password', [
+            'autocomplete' => 'current-password',
+            'required' => 1
+        ]));
         $oForm->addElement(new Checkbox('', RememberMeCore::CHECKBOX_FIELD_NAME, [1 => t('Stay signed in (for up to %0% days)', RememberMeCore::getRememberDurationInDays())]));
 
         if (static::isCaptchaEligible()) {
@@ -56,21 +64,15 @@ class LoginForm implements Authenticable
         $oForm->render();
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public static function isCaptchaEligible(): bool
     {
-        return (new Session)->get('captcha_user_enabled') > self::CAPTCHA_NUMBER_ATTEMPTS;
+        return (new Session())->get('captcha_user_enabled') > self::CAPTCHA_NUMBER_ATTEMPTS;
     }
 
-    /**
-     * {@inheritDoc}
-     */
     public static function clearCurrentSessions(): void
     {
         if (AffiliateCore::auth() || AdminCore::auth()) {
-            (new Session)->destroy();
+            (new Session())->destroy();
         }
     }
 }
