@@ -1,9 +1,9 @@
 <?php
+
 /**
  * @author         Pierre-Henry Soria <hello@ph7builder.com>
  * @copyright      (c) 2012-2023, Pierre-Henry Soria. All Rights Reserved.
  * @license        MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
- * @package        PH7 / App / System / Module / Report / Form
  */
 
 declare(strict_types=1);
@@ -26,7 +26,7 @@ class ReportForm
 {
     public static function display(): void
     {
-        $oHttpRequest = new Http;
+        $oHttpRequest = new Http();
 
         if ($oHttpRequest->postExists('submit_report')) {
             if (\PFBC\Form::isValid('form_report')) {
@@ -60,17 +60,17 @@ class ReportForm
             new Hidden(
                 'url',
                 $oHttpRequest->get('url'),
-                ['validation' => new Url]
+                ['validation' => new Url()]
             )
         );
         $oForm->addElement(
             new HTMLExternal(
-                '<h3 class="center">' . t('Do your want to report this?') . '</h4>'
+                '<h3 class="center">' . t('What are you reporting?') . '</h3>'
             )
         );
         $oForm->addElement(
             new Select(
-                t('Type the Content'),
+                t('Content type'),
                 'type',
                 [
                     'user' => t('Profile'),
@@ -93,14 +93,14 @@ class ReportForm
                 t('Comment:'),
                 'desc',
                 [
-                    'description' => t('Tell us why you want to report this content (scam, illegal content, adult content, etc.). Help us to eliminate scams, fake profiles, spam ... Thank you'),
+                    'description' => t('Describe what happened so a moderator can review it. Leave out private contact details.'),
                     'required' => 1
                 ]
             )
         );
         $oForm->addElement(
             new Button(
-                t('Report It'),
+                t('Submit report'),
                 'submit',
                 ['icon' => 'check']
             )

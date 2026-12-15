@@ -6955,11 +6955,11 @@ msgid "Report Abuse/Content"
 msgstr ""
 
 #: _protected/app/system/modules/report/forms/ReportForm.php:36
-msgid "Do your want to report this?"
+msgid "What are you reporting?"
 msgstr ""
 
 #: _protected/app/system/modules/report/forms/ReportForm.php:37
-msgid "Type the Content"
+msgid "Content type"
 msgstr ""
 
 #: _protected/app/system/modules/report/forms/ReportForm.php:37
@@ -7056,23 +7056,23 @@ msgid "Comment:"
 msgstr ""
 
 #: _protected/app/system/modules/report/forms/ReportForm.php:38
-msgid "Tell us why you want to report this content (scam, illegal content, adult content, etc.). Help us to eliminate scams, fake profiles, spam ... Thank you"
+msgid "Describe what happened so a moderator can review it. Leave out private contact details."
 msgstr ""
 
 #: _protected/app/system/modules/report/forms/ReportForm.php:39
-msgid "Report It"
+msgid "Submit report"
 msgstr ""
 
 #: _protected/app/system/modules/report/forms/processing/ReportFormProcess.php:36
-msgid "You have already reported abuse about this profile."
+msgid "You already submitted a report."
 msgstr ""
 
 #: _protected/app/system/modules/report/forms/processing/ReportFormProcess.php:38
-msgid "Unable to report abuse."
+msgid "We could not submit your report. Please try again."
 msgstr ""
 
 #: _protected/app/system/modules/report/forms/processing/ReportFormProcess.php:40
-msgid "You have successfully reported abuse about this profile."
+msgid "Your report has been submitted for review."
 msgstr ""
 
 #: _protected/app/system/modules/report/inc/class/Report.php:80
@@ -7080,11 +7080,11 @@ msgid "Reporter:"
 msgstr ""
 
 #: _protected/app/system/modules/report/inc/class/Report.php:81
-msgid "Spammer:"
+msgid "Reported member:"
 msgstr ""
 
 #: _protected/app/system/modules/report/inc/class/Report.php:82
-msgid "Contant Type:"
+msgid "Content Type:"
 msgstr ""
 
 #: _protected/app/system/modules/report/inc/class/Report.php:83
@@ -15349,10 +15349,6 @@ msgstr ""
 
 #: _protected/app/system/modules/report/views/base/tpl/admin/report.tpl:17
 msgid "URL Unavailable"
-msgstr ""
-
-#: _protected/app/system/modules/report/views/base/tpl/admin/report.tpl:21
-msgid "Description of report"
 msgstr ""
 
 #: _protected/app/system/modules/report/views/base/tpl/admin/report.tpl:28

@@ -95,7 +95,7 @@ class Report
 
         $this->oView->content =
             t('Reporter:') . ' <b><a href="' . $sReporterProfileUrl . '">' . $sReporterUsername . '</a></b><br /><br /> ' .
-            t('Spammer:') . ' <b><a href="' . $sSpammerProfileUrl . '">' . $sSpammerUsername . '</a></b><br /><br /> ' .
+            t('Reported member:') . ' <b><a href="' . $sSpammerProfileUrl . '">' . $sSpammerUsername . '</a></b><br /><br /> ' .
             t('Content Type:') . ' <b>' . $sContentType . '</b><br /><br /> ' .
             t('URL:') . ' <b>' . $sReportUrl . '</b><br /><br /> ' .
             t('Description of report:') . ' <b>' . $sDescription . '</b><br /><br /> ' .

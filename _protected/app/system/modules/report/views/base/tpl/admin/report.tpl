@@ -4,7 +4,7 @@
             <span class="bold">{lang 'Reporter:'}</span> {{ $avatarDesign->get($oUserModel->getUsername($report->reporterId), $oUserModel->getFirstName($report->reporterId) ,null, 64) }}
         </p>
         <p>
-            <span class="bold">{lang 'Spammer:'}</span> {{ $avatarDesign->get($oUserModel->getUsername($report->spammerId), $oUserModel->getFirstName($report->spammerId) ,null, 64) }}
+            <span class="bold">{lang 'Reported member:'}</span> {{ $avatarDesign->get($oUserModel->getUsername($report->spammerId), $oUserModel->getFirstName($report->spammerId) ,null, 64) }}
         </p>
         <p>
             <span class="bold">{lang 'Content Type:'}</span> <span class="italic">{% escape($report->contentType) %}</span>
@@ -18,10 +18,10 @@
             {/if}
         </p>
         <p>
-            <span class="bold">{lang 'Description of report'}</span> <span class="italic">{% nl2br(escape($report->description)) %}</span>
+            <span class="bold">{lang 'Description of report:'}</span> <span class="italic">{% nl2br(escape($report->description)) %}</span>
         </p>
         <p>
-            <span class="bold">{lang 'Date:'}</span><span class="italic">{% $dateTime->get($report->dateTime)->dateTime() %}</span>
+            <span class="bold">{lang 'Date:'}</span> <span class="italic">{% $dateTime->get($report->dateTime)->dateTime() %}</span>
         </p>
         <p>&nbsp;</p>
         <div class="btn btn-default btn-md inline">

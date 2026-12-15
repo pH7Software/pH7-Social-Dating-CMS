@@ -22,7 +22,7 @@ class ReportFormProcess extends Form
         $mNeedle = strstr($sUrl, '?', true);
         $mContentType = $this->httpRequest->post('type');
         if (!Report::isValidContentType($mContentType)) {
-            \PFBC\Form::setError('form_report', t('Unable to report abuse.'));
+            \PFBC\Form::setError('form_report', t('We could not submit your report. Please try again.'));
 
             return;
         }
@@ -41,11 +41,11 @@ class ReportFormProcess extends Form
         unset($aData);
 
         if ($mReport === 'already_reported') {
-            \PFBC\Form::setError('form_report', t('You have already reported abuse about this profile.'));
+            \PFBC\Form::setError('form_report', t('You already submitted a report.'));
         } elseif (!$mReport) {
-            \PFBC\Form::setError('form_report', t('Unable to report abuse.'));
+            \PFBC\Form::setError('form_report', t('We could not submit your report. Please try again.'));
         } else {
-            \PFBC\Form::setSuccess('form_report', t('You have successfully reported abuse about this profile.'));
+            \PFBC\Form::setSuccess('form_report', t('Your report has been submitted for review.'));
         }
     }
 
