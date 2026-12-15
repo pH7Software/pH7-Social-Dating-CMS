@@ -15763,3 +15763,11 @@ msgstr ""
 #: _protected/app/system/modules/user/views/base/tpl/progressbar.inc.tpl:3
 msgid "Step %0% of %1%"
 msgstr ""
+
+#: _protected/app/system/modules/user/views/base/tpl/main/switch_account.inc.tpl:2
+msgid "To sign in as a member and keep your current session, open this site in a private window."
+msgstr ""
+
+#: _protected/app/system/modules/user/views/base/tpl/main/switch_account.inc.tpl:5
+msgid "Sign out and continue here"
+msgstr ""
