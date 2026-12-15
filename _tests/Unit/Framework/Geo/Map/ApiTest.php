@@ -12,6 +12,7 @@ namespace PH7\Test\Unit\Framework\Geo\Map;
 
 use ErrorException;
 use PH7\Framework\Geo\Map\Api as ApiMap;
+use PH7\Framework\Registry\Registry;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
@@ -109,6 +110,36 @@ class ApiTest extends TestCase
             $this->assertIsString($sContent);
             $this->assertStringContainsString('geocodeCenter(' . $sEncodedCenter . ');', $sContent);
             $this->assertStringNotContainsString('geocodeCenter("' . $sCenter . '");', $sContent);
+        }
+    }
+
+    public function testTranslatedMapErrorIsEncodedForJavaScript(): void
+    {
+        $oRegistry = Registry::getInstance();
+        $mPreviousLanguage = $oRegistry->lang;
+        $sTranslation = '");alert(document.domain);//</script>';
+        $oRegistry->lang = [
+            'Oops! Google Maps was not successful for the following reason:' => $sTranslation
+        ];
+
+        try {
+            $oMap = new ApiMap;
+            $oMap->setKey(self::API_KEY);
+            $oMap->generate();
+
+            $oContent = new ReflectionProperty(ApiMap::class, 'content');
+            $sContent = $oContent->getValue($oMap);
+            $sEncodedTranslation = json_encode($sTranslation, self::JAVASCRIPT_JSON_FLAGS);
+            $this->assertStringContainsString(
+                'console.error(' . $sEncodedTranslation . ' + status);',
+                $sContent
+            );
+            $this->assertStringNotContainsString(
+                'console.error("' . $sTranslation . '" + status);',
+                $sContent
+            );
+        } finally {
+            $oRegistry->lang = $mPreviousLanguage;
         }
     }
 

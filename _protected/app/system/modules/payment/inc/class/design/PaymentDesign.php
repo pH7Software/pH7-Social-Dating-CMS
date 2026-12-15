@@ -17,6 +17,13 @@ class PaymentDesign extends Framework\Core\Core
 {
     public const MAX_STRING_FIELD_LENGTH = 127;
 
+    public static function membershipTerms(int $iDays): string
+    {
+        return $iDays > 0
+            ? nt('One-time payment for %n% day', 'One-time payment for %n% days', $iDays)
+            : t('One-time payment with no expiry');
+    }
+
     /**
      * @return void
      */

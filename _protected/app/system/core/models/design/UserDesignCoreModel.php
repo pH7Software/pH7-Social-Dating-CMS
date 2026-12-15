@@ -71,7 +71,7 @@ class UserDesignCoreModel extends Design
 
         foreach ($oUserGeo as $oRow) {
             $sFirstName = $this->oStr->upperFirst($oRow->firstName);
-            $sCity = $this->oStr->upperFirst($oRow->city);
+            $sCity = $this->oStr->escape($this->oStr->upperFirst($oRow->city));
 
             echo '<div class="carouselTooltip vs_marg pic thumb"><p><strong>';
 
@@ -111,7 +111,7 @@ class UserDesignCoreModel extends Design
 
         foreach ($oUsers as $oUser) {
             $sFirstName = $this->oStr->upperFirst($oUser->firstName);
-            $sCity = $this->oStr->upperFirst($oUser->city);
+            $sCity = $this->oStr->escape($this->oStr->upperFirst($oUser->city));
 
             echo '<div class="carouselTooltip"><p><strong>';
 
@@ -152,10 +152,11 @@ class UserDesignCoreModel extends Design
         foreach ($oUsers as $oUser) {
             $sFirstName = $this->oStr->upperFirst($oUser->firstName);
             $sTitleInfo = t('Meet %0% on %site_name%', $oUser->username);
+            $sEscapedTitleInfo = $this->oStr->escapeAttribute($sTitleInfo);
 
             echo '<li>';
             echo '<a rel="nofollow" href="', $this->oUser->getProfileSignupLink($oUser->username, $sFirstName, $oUser->sex), '">';
-            echo '<img src="', $this->getUserAvatar($oUser->username, $oUser->sex, self::PROFILE_BLOCK_AVATAR_SIZE), '" alt="', $sTitleInfo, '" title="', $sTitleInfo, '" loading="lazy" decoding="async" />';
+            echo '<img src="', $this->getUserAvatar($oUser->username, $oUser->sex, self::PROFILE_BLOCK_AVATAR_SIZE), '" alt="', $sEscapedTitleInfo, '" title="', $sEscapedTitleInfo, '" loading="lazy" decoding="async" />';
             echo '</a>';
             echo '</li>';
         }

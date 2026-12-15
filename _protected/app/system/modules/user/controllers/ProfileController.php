@@ -97,8 +97,8 @@ class ProfileController extends ProfileBaseController
                 t($oUser->sex),
                 $aData['age'],
                 t($aData['country']),
-                $aData['city'],
-                $aData['state']
+                $this->str->escape($aData['city']),
+                $this->str->escape($aData['state'])
             );
 
             $this->imageToSocialMetaTags($oUser);

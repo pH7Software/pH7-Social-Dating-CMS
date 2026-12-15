@@ -36,7 +36,7 @@
             <div class="panel-heading">
                 <h2 class="panel-title" id="launch-manual-title">{lang 'Checks to confirm yourself'}</h2>
             </div>
-            <div class="panel-body" data-launch-readiness="{% $str->escapeAttribute($design->url(PH7_ADMIN_MOD, 'main', 'index')) %}">
+            <div class="panel-body" data-launch-readiness="{% $str->escapeAttribute(\PH7\Framework\Mvc\Router\Uri::get(PH7_ADMIN_MOD, 'main', 'index')) %}">
                 <p id="launch-manual-help">{lang 'Use two test accounts in separate browser sessions. Restore backups in a separate environment. These reminders are saved in this browser when storage is available.'}</p>
                 <ul class="list-unstyled">
                     <li class="checkbox">
@@ -49,7 +49,9 @@
                     {if $is_mail_enabled}
                         <li class="checkbox">
                             <label><input type="checkbox" value="messaging" aria-describedby="launch-manual-help" /> {lang 'I sent a private message and read it from the other account.'}</label>
-                            <div><a href="{{ $design->url('payment', 'admin', 'membershiplist') }}">{lang 'Memberships List'}</a></div>
+                            {if $is_payment_enabled}
+                                <div><a href="{{ $design->url('payment', 'admin', 'membershiplist') }}">{lang 'Memberships List'}</a></div>
+                            {/if}
                         </li>
                     {/if}
                     <li class="checkbox">
@@ -70,6 +72,22 @@
                     </li>
                 </ul>
             </div>
+            {if $is_payment_enabled}
+                <div class="panel-footer">
+                    <strong>{lang 'Paid memberships (optional)'}</strong>
+                    {if !$has_paid_plan}
+                        <p>{lang 'To sell memberships, enable a plan with a price above zero.'}</p>
+                    {elseif !$has_payment_gateway}
+                        <p>{lang 'Members cannot buy a plan until you configure a payment gateway.'}</p>
+                    {elseif $is_payment_sandbox}
+                        <p>{lang 'Sandbox mode is on. Test a purchase and check that the member gets access before switching to live payments.'}</p>
+                    {else}
+                        <p>{lang 'Live mode is on. Confirm that a test purchase granted access in your staging site.'}</p>
+                    {/if}
+                    <a href="{{ $design->url('payment', 'admin', 'membershiplist') }}">{lang 'Memberships List'}</a> ·
+                    <a href="{{ $design->url('payment', 'admin', 'config') }}">{lang 'Configure Payment Gateways'}</a>
+                </div>
+            {/if}
             <div class="panel-footer">
                 <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/20.x/docs/LAUNCH_CHECKLIST.md">{lang 'Read the full launch checklist'}</a>
             </div>

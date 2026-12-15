@@ -118,16 +118,7 @@ final class ReleaseDeploymentTest extends TestCase
     {
         $sReadme = $this->readFile('README.md');
         $sQuickStart = $this->readFile('docs/QUICK_START.md');
-        $this->assertSame(
-            1,
-            preg_match(
-                '#releases/download/v([0-9]+\.[0-9]+\.[0-9]+)/pH7Builder-v\1\.zip#',
-                $sQuickStart,
-                $aStableVersion
-            )
-        );
-
-        $sVersion = $aStableVersion[1];
+        $sVersion = Version::KERNEL_VERSION;
         $sReleaseUrl = "releases/download/v{$sVersion}/pH7Builder-v{$sVersion}.zip";
         $this->assertStringContainsString('[Quick Start](docs/QUICK_START.md)', $sReadme);
         $this->assertStringContainsString("This guide covers pH7Builder {$sVersion}", $sQuickStart);

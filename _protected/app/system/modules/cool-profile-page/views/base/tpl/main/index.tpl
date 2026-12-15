@@ -92,8 +92,8 @@
                     <p>
                         <span class="bold">{lang 'City/Town:'}</span>
                         <span class="italic">
-                            <a itemprop="homeLocation" href="{{ $design->url('user','browse','index', '?country='.$country_code.'&city='.$city) }}">
-                                {city}
+                            <a itemprop="homeLocation" href="{{ $design->url('user','browse','index', '?country='.$country_code.'&city='.rawurlencode((string)$city)) }}">
+                                {% $str->escape($city) %}
                             </a>
                         </span>
                     </p>
@@ -101,8 +101,8 @@
                     <p>
                         <span class="bold">{lang 'State/Province:'}</span>
                         <span class="italic">
-                            <a href="{{ $design->url('user','browse','index', '?country='.$country_code.'&state='.$state) }}">
-                                {state}
+                            <a href="{{ $design->url('user','browse','index', '?country='.$country_code.'&state='.rawurlencode((string)$state)) }}">
+                                {% $str->escape($state) %}
                             </a>
                         </span>
                     </p>

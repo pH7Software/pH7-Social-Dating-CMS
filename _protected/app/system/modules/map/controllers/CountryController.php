@@ -87,12 +87,14 @@ class CountryController extends Controller
      */
     private function setMetaTags(int $iTotalUsers): void
     {
+        $sSafeCountry = $this->str->escape($this->registry->country);
+        $sSafeCity = $this->str->escape($this->registry->city);
         $this->view->page_title = t('Free online dating in %0% %1%, meet people, find friends. Single men & women in %2% %3%', $this->registry->country, $this->registry->city, $this->registry->country, $this->registry->city);
         $this->view->meta_description = t('Free online dating in %0% with single women & men. Personals, meet people & find friends in %1% on internet dating site. Find sweet love or sex dating and flirt in %2%, %3% with %site_name%', $this->registry->country, $this->registry->country, $this->registry->country, $this->registry->city);
         $this->view->meta_keywords = t('meeting woman, meeting man, %0%, %1%, meet people, networking, friends, communicate, meet online, online community, clubs, announces meeting, free dating, dating, %2% dating, communication, matrimonial meeting, sharing photos, flirt, finding friends, classifieds, personals, online, social networking', $this->registry->country, $this->registry->city, $this->registry->country);
-        $this->view->h1_title = t('Meet new people in %0% %1%', '<span class="pH1">' . $this->registry->country . '</span>', '<span class="pH1">' . $this->registry->city . '</span>');
+        $this->view->h1_title = t('Meet new people in %0% %1%', '<span class="pH1">' . $sSafeCountry . '</span>', '<span class="pH1">' . $sSafeCity . '</span>');
         $sMemberTxt = nt('%n% member lives', '%n% members live', $iTotalUsers);
-        $this->view->h3_title = t('%0% near %1% %2%', $sMemberTxt, $this->registry->country, $this->registry->city);
+        $this->view->h3_title = t('%0% near %1% %2%', $sMemberTxt, $sSafeCountry, $sSafeCity);
     }
 
     /**
@@ -128,7 +130,7 @@ class CountryController extends Controller
         return str_replace(
             '-',
             ' ',
-            substr($this->str->upperFirst($sCountry), 0, Map::MAX_COUNTRY_LENGTH)
+            mb_substr($this->str->escape($this->str->upperFirst($sCountry), true), 0, Map::MAX_COUNTRY_LENGTH)
         );
     }
 
@@ -140,7 +142,7 @@ class CountryController extends Controller
         return str_replace(
             '-',
             ' ',
-            substr($this->str->upperFirst($sCity), 0, Map::MAX_CITY_LENGTH)
+            mb_substr($this->str->escape($this->str->upperFirst($sCity), true), 0, Map::MAX_CITY_LENGTH)
         );
     }
 

@@ -20,13 +20,18 @@ use PH7\Framework\Url\Header;
 
 class AddFakeProfilesForm
 {
-    private const RANGE_AMOUNT_PROFILE = [
+    private const ALLOWED_PROFILE_AMOUNTS = [
         1,
         5,
         10,
         15,
         25
     ];
+
+    public static function isValidAmount(int $iAmount): bool
+    {
+        return in_array($iAmount, self::ALLOWED_PROFILE_AMOUNTS, true);
+    }
 
     public static function display(): void
     {
@@ -46,9 +51,11 @@ class AddFakeProfilesForm
             new Select(
                 t('Number of Profile:'),
                 'num',
-                self::RANGE_AMOUNT_PROFILE,
+                self::ALLOWED_PROFILE_AMOUNTS,
                 [
-                    'description' => t('Number of fake profiles to add in the same time. Choosing 15 or 25 profiles might take a few minutes.'),
+                    'description' => t(
+                        'Requires outbound HTTPS access to RandomUser.me. Generating 15 or 25 profiles might take a few minutes.'
+                    ),
                     'required' => 1
                 ]
             )

@@ -3,6 +3,22 @@
 Automatic in-place upgrades are currently unavailable. Upgrade a staging copy
 manually, verify it, and only then repeat the reviewed procedure in production.
 
+## 20.1.0 from 20.0.x
+
+There is no database migration. The schema stays at `1.6.7`. Back up the
+database, configuration, uploaded files and customisations together. Restore
+that backup on staging before deploying the [20.1.0 package](RELEASE_NOTES_20.1.0.md).
+Keep the installer blocked or removed on existing sites.
+
+Clear the application and template caches. If you override the signup,
+profile, HotOrNot or payment templates, compare them with the packaged versions.
+Test signup, messaging and reporting with two accounts, then open **Launch
+readiness** in the admin panel. If you sell memberships, verify a sandbox
+purchase and the resulting access on staging.
+
+API clients should read `status`, `profile_id` and `email` from a successful
+member login. Additional request fields are no longer echoed in the response.
+
 ## 20.0.2 maintenance and security patch
 
 pH7Builder 20.0.2 restores optional module installation and removal and updates

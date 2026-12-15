@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/static/css/bootstrap.css">
 <link rel="stylesheet" href="/templates/themes/base/css/common.css">
 <link rel="stylesheet" href="/templates/themes/base/css/style.css">
+<link rel="stylesheet" href="/templates/system/modules/hotornot/themes/base/css/style.css">
 </head>
 <body>
 <main class="container">
@@ -15,7 +16,12 @@
 
     <section aria-labelledby="hotornot_heading">
         <h2 id="hotornot_heading">Profile decisions</h2>
-        <div id="hotornot_fixture"></div>
+        <div id="hotornot_fixture">
+            <div id="hotornot_profile_card" class="hon_profile_card" data-skip-label="Not Interested" data-interested-label="Interested">
+                <a href="#profile"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='420'%3E%3Crect width='100%25' height='100%25' fill='%23d9e6ee'/%3E%3C/svg%3E" width="320" height="420" alt="Example profile"></a>
+            </div>
+            <div id="hotornot_actions_fixture"></div>
+        </div>
         <input id="hotornot_input" type="text" value="Editing must keep arrow keys">
         <div id="hotornot_editable" contenteditable="true">Editable content</div>
     </section>
@@ -74,10 +80,28 @@
         return oEvent;
     }
 
+    function swipeProfile(iDistance, iPointerId, iVertical = 0, sEnd = 'pointerup') {
+        const oCard = document.getElementById('hotornot_profile_card');
+        const aOptions = {
+            bubbles: true,
+            cancelable: true,
+            isPrimary: true,
+            pointerId: iPointerId,
+            pointerType: 'touch',
+            button: 0,
+            clientY: 100
+        };
+
+        oCard.dispatchEvent(new PointerEvent('pointerdown', Object.assign({clientX: 160}, aOptions)));
+        aOptions.clientY += iVertical;
+        oCard.dispatchEvent(new PointerEvent('pointermove', Object.assign({clientX: 160 + iDistance}, aOptions)));
+        oCard.dispatchEvent(new PointerEvent(sEnd, Object.assign({clientX: 160 + iDistance}, aOptions)));
+    }
+
     async function checkProfileDecisions() {
         await loadTemplate(
             '/_protected/app/system/modules/hotornot/views/base/tpl/main/yes_no_buttons.inc.tpl',
-            'hotornot_fixture'
+            'hotornot_actions_fixture'
         );
         await loadScript('/templates/system/modules/hotornot/themes/base/js/script.js');
 
@@ -119,6 +143,23 @@
 
         pressKey(document.body, 'ArrowRight', {ctrlKey: true});
         assert(sDecision === '', 'Modified arrow keys must remain available to the browser.');
+
+        sDecision = '';
+        swipeProfile(-140, 1);
+        assert(sDecision === 'skip', 'A left swipe must choose Not Interested.');
+
+        sDecision = '';
+        swipeProfile(140, 2);
+        assert(sDecision === 'interested', 'A right swipe must choose Interested.');
+
+        sDecision = '';
+        swipeProfile(30, 3);
+        assert(sDecision === '', 'A short drag must not make a profile decision.');
+        swipeProfile(140, 4, 190);
+        assert(sDecision === '', 'Scrolling vertically must not choose a profile.');
+        swipeProfile(-140, 5, 0, 'pointercancel');
+        assert(sDecision === '', 'A cancelled swipe must not choose a profile.');
+        assert(!document.querySelector('.hon_swipe_dragging'), 'Release the card after cancellation.');
     }
 
     async function checkSplashVideoPreferences() {

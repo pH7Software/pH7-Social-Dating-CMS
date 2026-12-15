@@ -176,7 +176,11 @@ class UserController extends MainController
                 $oUserData = $this->oUserModel->readProfile($iId);
                 $this->oUser->setAuth($oUserData, $this->oUserModel, $this->session, new SecurityModel());
 
-                $this->oRest->response($this->set($aData));
+                $this->oRest->response($this->set([
+                    'status' => 'success',
+                    'profile_id' => (int)$iId,
+                    'email' => $oUserData->email
+                ]));
             } else {
                 $aResults = [
                     'status' => 'failed',

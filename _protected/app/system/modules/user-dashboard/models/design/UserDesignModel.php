@@ -25,10 +25,11 @@ class UserDesignModel extends UserDesignCoreModel
                 $sFirstName = $this->oStr->upperFirst($oRow->firstName);
                 $sCity = $this->oStr->upperFirst($oRow->city);
                 $sTitleInfo = t('Meet %0%, from %1%', $oRow->username, $sCity);
+                $sEscapedTitleInfo = $this->oStr->escapeAttribute($sTitleInfo);
 
                 echo '<li>
                     <a href="', $this->oUser->getProfileSignupLink($oRow->username, $sFirstName, $oRow->sex), '">
-                        <img src="', $this->getUserAvatar($oRow->username, $oRow->sex, $iSize), '" alt="', $sTitleInfo, '" title="', $sTitleInfo, '" width="', $iSize, '" height="', $iSize, '" loading="lazy" decoding="async" class="avatar" />
+                        <img src="', $this->getUserAvatar($oRow->username, $oRow->sex, $iSize), '" alt="', $sEscapedTitleInfo, '" title="', $sEscapedTitleInfo, '" width="', $iSize, '" height="', $iSize, '" loading="lazy" decoding="async" class="avatar" />
                     </a>
                 </li>';
             }
