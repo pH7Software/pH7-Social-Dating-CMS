@@ -15723,3 +15723,19 @@ msgstr ""
 #: _protected/app/system/modules/user/forms/EditForm.php:68
 msgid "For security reasons and to avoid spam, you cannot change your email address. If it has changed, you will need to <a href=\"%0%\">delete</a> your account and create a new one."
 msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/info/launchreadiness.tpl:40
+msgid "Use two test accounts in separate browser sessions. Restore backups in a separate environment. These reminders are saved in this browser when storage is available."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/info/launchreadiness.tpl:43
+msgid "I signed up as a member and found a second test profile."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/info/launchreadiness.tpl:51
+msgid "I sent a private message and read it from the other account."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/info/launchreadiness.tpl:56
+msgid "I reported a test profile and reviewed the report as an administrator."
+msgstr ""

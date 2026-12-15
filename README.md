@@ -1,6 +1,24 @@
 # pH7Builder — Open-Source Dating Site & Social Network Builder in PHP
 
-pH7Builder (formerly pH7CMS) is a self-hosted, open-source PHP platform for building white-label dating sites, matchmaking communities, and social networks. You keep control of the code, hosting, database, and member data.
+pH7Builder (formerly pH7CMS) is a self-hosted PHP application for dating sites, matchmaking communities and social networks. You can change the source code and choose where your members’ data lives.
+
+**[Try it locally with Docker](#local-evaluation-with-docker)** · [Install on your server](docs/QUICK_START.md) · [See the themes](#product-gallery)
+
+## Why start with pH7Builder?
+
+Say you’re building a dating site for people who love hiking. You probably want
+to spend your time on what makes a good hiking match. You also need to decide
+who can message whom, what happens when someone reports a profile and who
+reviews it.
+
+With pH7Builder, profiles, search, private messages, membership permissions
+and the reports queue already work together. You can try that whole flow
+before writing a line of PHP. Change the rules in the admin panel, then use
+your favourite coding tools to build the parts that make your community yours.
+
+Self-hosting means you’re responsible for updates, backups, email delivery
+and moderation. [Try the member experience](#try-both-sides-of-your-community)
+before you decide.
 
 [![Tests](https://github.com/pH7Software/pH7-Social-Dating-CMS/actions/workflows/test.yml/badge.svg?branch=20.x)](https://github.com/pH7Software/pH7-Social-Dating-CMS/actions/workflows/test.yml)
 [![PHPStan](https://github.com/pH7Software/pH7-Social-Dating-CMS/actions/workflows/phpstan.yml/badge.svg?branch=20.x)](https://github.com/pH7Software/pH7-Social-Dating-CMS/actions/workflows/phpstan.yml)
@@ -8,14 +26,6 @@ pH7Builder (formerly pH7CMS) is a self-hosted, open-source PHP platform for buil
 [![PHP 8.3–8.5](https://img.shields.io/badge/PHP-8.3--8.5-777BB4?logo=php&logoColor=white)](composer.json)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
 [![Latest release](https://img.shields.io/github/v/release/pH7Software/pH7-Social-Dating-CMS)](https://github.com/pH7Software/pH7-Social-Dating-CMS/releases)
-
-**For this source tree:** PHP 8.3 through 8.5, MySQL 8.0+, URL rewriting, and a
-web server. Download the [latest stable release](https://github.com/pH7Software/pH7-Social-Dating-CMS/releases/latest)
-and follow the [Quick Start](docs/QUICK_START.md).
-Composer 2 is needed only for a source checkout; the versioned release ZIP
-includes locked production dependencies. With the server ready, allow about
-**20–30 minutes** for deployment and the guided browser installer. DNS, TLS
-certificate issuance, and mail-provider approval are outside that estimate.
 
 [Quick Start](docs/QUICK_START.md) ·
 [Upgrade Guide](docs/UPGRADING.md) ·
@@ -34,11 +44,9 @@ certificate issuance, and mail-provider approval are outside that estimate.
 
 ## Built for ownership
 
-pH7Builder gives entrepreneurs a self-hosted alternative to rented SaaS
-platforms. Deploy it on infrastructure you choose, adapt the source code to
-your niche, and retain control of the application, database, files, and member
-data. There is no required public “Powered by” link; the MIT license notice
-simply remains with copies or substantial portions of the software.
+You can use your own domain, branding and hosting. There’s no required public
+“Powered by” link. Keep the MIT licence notice with copies or substantial
+portions of the software.
 
 Self-hosting also lets an owner choose energy-conscious infrastructure and
 control how media, caching, and server resources are used. The actual footprint
@@ -120,33 +128,57 @@ version, and database connection before importing the schema.
 
 ### Local evaluation with Docker
 
-This path is for development and evaluation, not a production deployment:
+Use Docker Compose to try the development branch on your own computer.
+Docker supplies PHP, MySQL and the web server. For a public site, follow
+the [production instructions](#production).
 
 ```console
 git clone https://github.com/pH7Software/pH7-Social-Dating-CMS.git
 cd pH7-Social-Dating-CMS
-docker compose up --build -d
+docker compose up --build --wait
 docker compose exec php php _install/create-install-token.php
 ```
 
-Copy the one-time token printed by the second command, then open
-<http://localhost:8080> and enter it. In the installer, use database host `db`,
-database `ph7builder`, username `ph7builder`, password `ph7builder`, and port
-`3306`. The checkout is snapshotted into a Docker volume. To test changed source,
-run `docker compose down -v` before `docker compose up --build -d`; this refreshes
-the snapshot but permanently deletes the local application and database volumes.
+Open <http://localhost:8080> and paste the token printed by the last command.
+Keep the detected folder path. Docker supplies the database settings. Enter
+an address for error reports and leave FFmpeg blank for this trial.
+
+Choose **Generate sample profiles** if you want to explore search on a
+private test site. Pick a preset, save your admin URL, username and sign-in
+email, then remove the installer. The default Docker stack has no outgoing
+mail service. You can still sign in if the welcome email fails.
+
+- **Lost the token?** Run `docker compose exec php php _install/create-install-token.php --rotate` and reload. This invalidates the previous token.
+- **Taking a break?** Run `docker compose stop` and resume with `docker compose start`. Your site and database stay in their volumes.
+- **Testing a fresh checkout?** Compose snapshots the source on first use. Use a different project name with `docker compose -p trial2` for a separate trial and stop the first one to free port 8080. Keep the same project name for all commands in that trial.
+
+### Try both sides of your community
+
+1. **Register one test member** through the public sign-up page. Complete
+   any required approval or activation. In the admin panel, use **User/Admin →
+   Users → Add User** for a second account you control. This keeps the
+   same-IP registration limit in place. Use separate browser sessions or
+   sign out between accounts.
+2. **As the second member**, find the first profile, send a private message
+   and check that the first member receives it. Try blocking the sender and
+   check what they can still do.
+3. **Test moderation** by reporting a test profile. As an administrator,
+   open **User/Admin → Users → Reports** and check that the report points
+   to the right profile.
+4. **As the owner**, open **Launch readiness** in the admin dashboard. Review
+   the server checks and record the steps you tried. Check mail delivery and
+   restore a backup on staging before inviting anyone.
+
+If you’re building from scratch or with an AI app builder, run the same test
+on your prototype. It’s a practical way to see what you’ll need to build and
+maintain yourself.
 
 ### Production
 
-Use the ready-to-run ZIP attached to a tagged
-[release](https://github.com/pH7Software/pH7-Social-Dating-CMS/releases), set
-only the required writable paths, configure the web server, and then open
-`/_install/`. Generate the required installer access token from the deployed
-directory before opening the browser installer.
-
-For the current release ZIP, checksum verification, source checkout, or
-Packagist installation, follow the [Production Quick Start](docs/QUICK_START.md),
-which keeps the release-specific commands in one place.
+Download the **pH7Builder versioned ZIP** and its checksum from the
+[latest stable release](https://github.com/pH7Software/pH7-Social-Dating-CMS/releases/latest).
+The ZIP includes production dependencies. Follow the [Production Quick Start](docs/QUICK_START.md)
+to verify it, set permissions, create your installer token and secure the site.
 
 pH7Builder is also listed on
 [Softaculous](https://www.softaculous.com/apps/socialnetworking/pH7Builder) and
@@ -154,10 +186,6 @@ pH7Builder is also listed on
 catalogues can lag behind GitHub and Packagist, so compare the offered version
 with the [latest GitHub release](https://github.com/pH7Software/pH7-Social-Dating-CMS/releases)
 before installing or upgrading.
-
-The complete copy-paste deployment procedure—including database creation,
-permissions, nginx/Apache notes, HTTPS, cron, mail, payments, and the first test
-signup—is in the [Production Quick Start](docs/QUICK_START.md).
 
 > [!IMPORTANT]
 > Never expose `_protected`, `_repository`, `_tests`, `_tools`, `.git`, or
@@ -167,7 +195,7 @@ signup—is in the [Production Quick Start](docs/QUICK_START.md).
 
 ## From install to launch
 
-After installation, sign in at `/admin123/` and work through these areas:
+Sign in at the admin URL saved during installation (by default `/admin123/`).
 
 1. **Branding:** Settings → General, Meta Tags/Homepage Texts, and your theme.
 2. **Registration:** Settings → Registration; choose activation and moderation

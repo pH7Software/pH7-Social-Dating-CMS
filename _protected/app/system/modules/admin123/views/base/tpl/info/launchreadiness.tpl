@@ -37,8 +37,25 @@
                 <h2 class="panel-title" id="launch-manual-title">{lang 'Checks to confirm yourself'}</h2>
             </div>
             <div class="panel-body" data-launch-readiness="{% $str->escapeAttribute($design->url(PH7_ADMIN_MOD, 'main', 'index')) %}">
-                <p id="launch-manual-help">{lang 'Use a test account and restore backups in a separate environment. Your selections are personal reminders saved in this browser when storage is available.'}</p>
+                <p id="launch-manual-help">{lang 'Use two test accounts in separate browser sessions. Restore backups in a separate environment. These reminders are saved in this browser when storage is available.'}</p>
                 <ul class="list-unstyled">
+                    <li class="checkbox">
+                        <label><input type="checkbox" value="discovery" aria-describedby="launch-manual-help" /> {lang 'I signed up as a member and found a second test profile.'}</label>
+                        <div>
+                            <a href="{{ $design->url(PH7_ADMIN_MOD, 'setting', 'general') }}#p=registration">{lang 'Registration'}</a> ·
+                            <a href="{{ $design->url(PH7_ADMIN_MOD, 'user', 'add') }}">{lang 'Add User'}</a>
+                        </div>
+                    </li>
+                    {if $is_mail_enabled}
+                        <li class="checkbox">
+                            <label><input type="checkbox" value="messaging" aria-describedby="launch-manual-help" /> {lang 'I sent a private message and read it from the other account.'}</label>
+                            <div><a href="{{ $design->url('payment', 'admin', 'membershiplist') }}">{lang 'Memberships List'}</a></div>
+                        </li>
+                    {/if}
+                    <li class="checkbox">
+                        <label><input type="checkbox" value="report" aria-describedby="launch-manual-help" /> {lang 'I reported a test profile and reviewed the report as an administrator.'}</label>
+                        <div><a href="{{ $design->url('report', 'admin', 'index') }}">{lang 'Reports'}</a></div>
+                    </li>
                     <li class="checkbox">
                         <label><input type="checkbox" value="mail" aria-describedby="launch-manual-help" /> {lang 'I received a registration or password reset email.'}</label>
                         <div><a href="{{ $design->url(PH7_ADMIN_MOD, 'setting', 'general') }}#p=email">{lang 'Email settings'}</a></div>
