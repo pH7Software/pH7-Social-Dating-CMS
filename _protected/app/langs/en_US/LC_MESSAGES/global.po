@@ -6559,16 +6559,13 @@ msgstr ""
 msgid "This one cannot be deleted."
 msgstr ""
 
-#: _protected/app/system/modules/payment/controllers/MainController.php:69
-msgid "Choose your package 🤩"
+#: _protected/app/system/modules/payment/controllers/MainController.php:73
+#: _protected/app/system/modules/payment/controllers/MainController.php:93
+msgid "Membership plans"
 msgstr ""
 
-#: _protected/app/system/modules/payment/controllers/MainController.php:80
-msgid "Memberships Plans"
-msgstr ""
-
-#: _protected/app/system/modules/payment/controllers/MainController.php:106
-msgid "Payment Option"
+#: _protected/app/system/modules/payment/controllers/MainController.php:122
+msgid "Review your membership"
 msgstr ""
 
 #: _protected/app/system/modules/payment/controllers/MainController.php:152
@@ -6635,20 +6632,14 @@ msgstr ""
 msgid "Amount: %1%%0%"
 msgstr ""
 
-#: _protected/app/system/modules/payment/views/base/tpl/main/pay.tpl:26
+#: _protected/app/system/modules/payment/views/base/tpl/main/pay.tpl:27
 msgid "Total:"
 msgstr ""
 
 #: _protected/app/system/modules/payment/views/base/tpl/main/membership.tpl:21
-#: _protected/app/system/modules/payment/views/base/tpl/main/pay.tpl:29
+#: _protected/app/system/modules/payment/views/base/tpl/main/pay.tpl:30
 msgid "including %0%% VAT"
 msgstr ""
-
-#: _protected/app/system/modules/payment/controllers/MainController.php:347
-msgid "Membership duration: %n% day"
-msgid_plural "Membership duration: %n% days"
-msgstr[0] ""
-msgstr[1] ""
 
 #: _protected/app/system/modules/payment/controllers/MainController.php:348
 msgid "User Web browser info: %0%"
@@ -15049,23 +15040,15 @@ msgid "If the problem persists, please contact your payment provider or <a href=
 msgstr ""
 
 #: _protected/app/system/modules/payment/views/base/tpl/main/index.tpl:2
-msgid "Want to be a VIP member? 👑"
+msgid "Pay once for your membership. It will not renew automatically."
 msgstr ""
 
-#: _protected/app/system/modules/payment/views/base/tpl/main/index.tpl:3
-msgid "Want to access to many additional features? 😻"
+#: _protected/app/system/modules/payment/views/base/tpl/main/index.tpl:5
+msgid "View membership plans"
 msgstr ""
 
-#: _protected/app/system/modules/payment/views/base/tpl/main/index.tpl:4
-msgid "Want to increase your chances of meeting someone reliable? 🥰"
-msgstr ""
-
-#: _protected/app/system/modules/payment/views/base/tpl/main/index.tpl:7
-msgid "Secure your membership TODAY. Get all premium advantages before anyone else!"
-msgstr ""
-
-#: _protected/app/system/modules/payment/views/base/tpl/main/index.tpl:11
-msgid "Pay the subscription for %site_name%!"
+#: _protected/app/system/modules/payment/inc/class/MembershipCalendar.php:35
+msgid "Membership expires"
 msgstr ""
 
 #: _protected/app/system/modules/payment/views/base/tpl/main/info.tpl:5
@@ -15076,51 +15059,45 @@ msgstr ""
 msgid "Expiration: %0%"
 msgstr ""
 
-#: _protected/app/system/modules/payment/views/base/tpl/main/info.tpl:13
+#: _protected/app/system/modules/payment/views/base/tpl/main/info.tpl:12
+msgid "Download expiry date for your calendar (.ics)"
+msgstr ""
+
+#: _protected/app/system/modules/payment/views/base/tpl/main/info.tpl:20
 msgid "Renew/Upgrade your Membership"
 msgstr ""
 
-#: _protected/app/system/modules/payment/views/base/tpl/main/membership.tpl:6
+#: _protected/app/system/modules/payment/views/base/tpl/main/membership.tpl:7
 msgid "Choose your membership"
 msgstr ""
 
-#: _protected/app/system/modules/payment/views/base/tpl/main/membership.tpl:20
-msgid "per day"
+#: _protected/app/system/modules/payment/inc/class/design/PaymentDesign.php:23
+msgid "One-time payment for %n% day"
+msgid_plural "One-time payment for %n% days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: _protected/app/system/modules/payment/inc/class/design/PaymentDesign.php:24
+msgid "One-time payment with no expiry"
 msgstr ""
 
-#: _protected/app/system/modules/payment/views/base/tpl/main/membership.tpl:22
-msgid "every %0% days"
+#: _protected/app/system/modules/payment/views/base/tpl/main/membership.tpl:33
+msgid "Choose plan"
 msgstr ""
 
-#: _protected/app/system/modules/payment/views/base/tpl/main/membership.tpl:25
-msgid "one-time payment"
-msgstr ""
-
-#: _protected/app/system/modules/payment/views/base/tpl/main/membership.tpl:32
-msgid "Purchase this membership!"
-msgstr ""
-
-#: _protected/app/system/modules/payment/views/base/tpl/main/membership.tpl:32
-msgid "Choose It"
-msgstr ""
-
-#: _protected/app/system/modules/payment/views/base/tpl/main/membership.tpl:40
+#: _protected/app/system/modules/payment/views/base/tpl/main/membership.tpl:42
 msgid "There are no other memberships available for the moment."
 msgstr ""
 
-#: _protected/app/system/modules/payment/views/base/tpl/main/membership.tpl:41
+#: _protected/app/system/modules/payment/views/base/tpl/main/membership.tpl:43
 msgid "Please come back later on 😉"
 msgstr ""
 
-#: _protected/app/system/modules/payment/views/base/tpl/main/pay.tpl:16
+#: _protected/app/system/modules/payment/views/base/tpl/main/pay.tpl:15
 msgid "No Payment System Enabled!"
 msgstr ""
 
-#: _protected/app/system/modules/payment/views/base/tpl/main/pay.tpl:22
-msgid "Purchase your subscription safely!"
-msgstr ""
-
-#: _protected/app/system/modules/payment/views/base/tpl/main/pay.tpl:55
+#: _protected/app/system/modules/payment/views/base/tpl/main/pay.tpl:58
 msgid "Membership requested is not available!"
 msgstr ""
 
@@ -15785,4 +15762,19 @@ msgstr ""
 
 #: _protected/app/system/modules/user/views/base/tpl/main/switch_account.inc.tpl:5
 msgid "Sign out and continue here"
+msgstr ""
+
+msgid "Paid memberships (optional)"
+msgstr ""
+
+msgid "To sell memberships, enable a plan with a price above zero."
+msgstr ""
+
+msgid "Members cannot buy a plan until you configure a payment gateway."
+msgstr ""
+
+msgid "Sandbox mode is on. Test a purchase and check that the member gets access before switching to live payments."
+msgstr ""
+
+msgid "Live mode is on. Confirm that a test purchase granted access in your staging site."
 msgstr ""

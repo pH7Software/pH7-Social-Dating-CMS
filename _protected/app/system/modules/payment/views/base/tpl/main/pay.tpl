@@ -18,9 +18,11 @@
             {{ $oDesign = new PaymentDesign }}
 
             <div class="paypal_logo left">
-                <img src="{url_tpl_mod_img}payment-icon.png" alt="Payment Gateways" title="{lang 'Purchase your subscription safely!'}" />
+                <img src="{url_tpl_mod_img}payment-icon.png" alt="" />
             </div>
 
+            <h3>{% escape($membership->name) %}</h3>
+            <p>{% escape(PaymentDesign::membershipTerms((int)$membership->expirationDays)) %}</p>
             <p class="bold">
                 {lang 'Total:'}
                 {% escape($config->values['module.setting']['currency_sign']) %}{% $total_price %}

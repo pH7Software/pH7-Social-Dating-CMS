@@ -52,12 +52,33 @@ class InfoController extends Controller
         );
         $this->view->launch_checks = $aChecks;
         $this->view->is_mail_enabled = SysMod::isEnabled('mail');
+        $this->view->is_payment_enabled = SysMod::isEnabled('payment');
+        if ($this->view->is_payment_enabled) {
+            $this->assignPaymentChecks();
+        }
 
         $this->design->addJs(
             PH7_LAYOUT . PH7_SYS . PH7_MOD . $this->registry->module . PH7_SH . PH7_TPL . PH7_TPL_MOD_NAME . PH7_SH . PH7_JS,
             'launch-readiness.js'
         );
         $this->output();
+    }
+
+    private function assignPaymentChecks(): void
+    {
+        require_once PH7_PATH_SYS_MOD . 'payment/inc/class/PaymentCheckout.php';
+        require_once PH7_PATH_SYS_MOD . 'payment/inc/class/PaymentGatewayConfig.php';
+
+        $sFile = PH7_PATH_SYS_MOD . 'payment/config/config.ini';
+        $aConfig = is_readable($sFile) ? parse_ini_file($sFile, true, INI_SCANNER_TYPED) : [];
+        $aSettings = $aConfig['module.setting'] ?? [];
+
+        $this->view->has_paid_plan = (bool)array_filter(
+            (new UserCoreModel())->getMemberships(),
+            PaymentCheckout::isPurchasableMembership(...)
+        );
+        $this->view->has_payment_gateway = in_array(true, PaymentGatewayConfig::getAvailability($aSettings), true);
+        $this->view->is_payment_sandbox = (bool)($aSettings['sandbox.enabled'] ?? false);
     }
 
     public function software(): void
