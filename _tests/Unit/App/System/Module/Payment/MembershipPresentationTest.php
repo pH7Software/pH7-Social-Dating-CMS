@@ -15,6 +15,7 @@ use PH7\Framework\Layout\Html\Design;
 use PH7\Framework\Layout\Tpl\Engine\PH7Tpl\Syntax\Curly;
 use PH7\Framework\Mvc\Router\Uri;
 use PH7\Framework\Registry\Registry;
+use PH7\Framework\Str\Str;
 use PH7\MembershipCalendar;
 use PHPUnit\Framework\TestCase;
 
@@ -124,10 +125,37 @@ final class MembershipPresentationTest extends TestCase
         self::assertStringContainsString('SUMMARY:' . $sTitle . '\\,\\;\\nURL:example', str_replace("\r\n ", '', $sEvent));
     }
 
+    public function testLaunchChecklistShowsOnlyTheNextRelevantPaymentStep(): void
+    {
+        $aView = [
+            'launch_checks' => [], 'is_mail_enabled' => true, 'str' => new Str(),
+            'is_payment_enabled' => false, 'has_paid_plan' => false,
+            'has_payment_gateway' => false, 'is_payment_sandbox' => true
+        ];
+        $sTemplate = 'admin123/views/base/tpl/info/launchreadiness.tpl';
+        $sHtml = $this->renderTemplate($sTemplate, $aView);
+        self::assertStringNotContainsString('payment/admin/', $sHtml);
+        self::assertStringContainsString('data-launch-readiness="admin123/main/index/', $sHtml);
+
+        $aView['is_payment_enabled'] = true;
+        self::assertStringContainsString('enable a plan', $this->renderTemplate($sTemplate, $aView));
+        $aView['has_paid_plan'] = true;
+        self::assertStringContainsString('configure a payment gateway', $this->renderTemplate($sTemplate, $aView));
+        $aView['has_payment_gateway'] = true;
+        self::assertStringContainsString('Sandbox mode is on', $this->renderTemplate($sTemplate, $aView));
+        $aView['is_payment_sandbox'] = false;
+        self::assertStringContainsString('Live mode is on', $this->renderTemplate($sTemplate, $aView));
+    }
+
     private function render(string $sView, array $aVariables): string
     {
+        return $this->renderTemplate('payment/views/base/tpl/main/' . $sView . '.tpl', $aVariables);
+    }
+
+    private function renderTemplate(string $sPath, array $aVariables): string
+    {
         $oSyntax = new Curly();
-        $oSyntax->setCode(file_get_contents(PH7_PATH_SYS_MOD . 'payment/views/base/tpl/main/' . $sView . '.tpl'));
+        $oSyntax->setCode(file_get_contents(PH7_PATH_SYS_MOD . $sPath));
         $oSyntax->parse();
         $design = new Design();
         extract($aVariables, EXTR_SKIP);

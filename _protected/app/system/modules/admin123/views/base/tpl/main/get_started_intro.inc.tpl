@@ -61,11 +61,13 @@
               </li>
             {/if}
 
-            <li>
-                <a href="{{ $design->url('payment', 'admin', 'membershiplist') }}">
-                    {lang 'Review membership permissions, prices, and expiry periods'}
-                </a>
-            </li>
+            {if $is_payment_enabled}
+                <li>
+                    <a href="{{ $design->url('payment', 'admin', 'membershiplist') }}">
+                        {lang 'Review membership permissions, prices, and expiry periods'}
+                    </a>
+                </li>
+            {/if}
 
             <li>
                 <a href="{{ $design->url(PH7_ADMIN_MOD, 'setting', 'general') }}#p=automation">

@@ -37,6 +37,7 @@ class MainController extends Controller
         $this->view->is_news_feed = (bool)DbConfig::getSetting('isSoftwareNewsFeed');
         $this->view->software_blog_url = self::SOFTWARE_BLOG_URL;
         $this->view->show_get_started_section = $this->isWebsiteNew();
+        $this->view->is_payment_enabled = SysMod::isEnabled('payment');
         $this->view->is_profile_faker_enabled = SysMod::isEnabled('profile-faker');
         $this->view->launch_needs_attention = HealthReport::hasFailures(
             (new HealthReport(PH7_PATH_ROOT))->collectQuickChecks()

@@ -15748,3 +15748,18 @@ msgstr ""
 #: _protected/app/system/modules/user/views/base/tpl/main/switch_account.inc.tpl:5
 msgid "Sign out and continue here"
 msgstr ""
+
+msgid "Paid memberships (optional)"
+msgstr ""
+
+msgid "To sell memberships, enable a plan with a price above zero."
+msgstr ""
+
+msgid "Members cannot buy a plan until you configure a payment gateway."
+msgstr ""
+
+msgid "Sandbox mode is on. Test a purchase and check that the member gets access before switching to live payments."
+msgstr ""
+
+msgid "Live mode is on. Confirm that a test purchase granted access in your staging site."
+msgstr ""
