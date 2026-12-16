@@ -15814,3 +15814,27 @@ msgstr ""
 #: _protected/app/system/modules/report/views/base/tpl/admin/report.tpl
 msgid "The original message is no longer available."
 msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/info/launchreadiness.tpl
+msgid "Public signup link"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/info/launchreadiness.tpl
+msgid "Test this link in a private browser window before sharing it with new members."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/info/launchreadiness.tpl
+msgid "Copy link"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/info/launchreadiness.tpl
+msgid "Signup link copied."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/info/launchreadiness.tpl
+msgid "Copy the selected link manually."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/info/launchreadiness.tpl
+msgid "Public signup is unavailable while maintenance mode is on."
+msgstr ""

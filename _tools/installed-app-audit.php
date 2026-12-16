@@ -33,7 +33,8 @@ if (!is_string($sOriginalConfig) || !is_string($sCookiePath)) {
 
 $aJourneys = [
     'homepage' => ['path' => '/', 'max_queries' => null, 'marker' => null],
-    'member login' => ['path' => '/login', 'max_queries' => null, 'marker' => null]
+    'member login' => ['path' => '/login', 'max_queries' => null, 'marker' => null],
+    'public signup' => ['path' => '/signup', 'max_queries' => null, 'marker' => 'form_join_user']
 ];
 $aAuthenticatedJourneys = [
     'member discovery' => ['path' => '/meet-people', 'max_queries' => 100, 'marker' => null],
@@ -62,7 +63,7 @@ try {
     }
 
     auditMessageReport($sBaseUrl, $sCookiePath, $sMemberPassword);
-    auditModeratorReport($sBaseUrl);
+    auditAdminJourneys($sBaseUrl);
 
     fwrite(STDOUT, "Installed application performance audit passed.\n");
 } catch (RuntimeException $oException) {
@@ -218,11 +219,11 @@ function auditMessageReport(string $sBaseUrl, string $sCookiePath, string $sMemb
     fwrite(STDOUT, "PASS: received message report, CSRF, repeat submission, and recipient access.\n");
 }
 
-function auditModeratorReport(string $sBaseUrl): void
+function auditAdminJourneys(string $sBaseUrl): void
 {
-    $sAdminCookie = tempnam(sys_get_temp_dir(), 'ph7-report-admin-');
+    $sAdminCookie = tempnam(sys_get_temp_dir(), 'ph7-release-admin-');
     if (!is_string($sAdminCookie)) {
-        fail('Could not initialise the test moderator session.');
+        fail('Could not initialise the test admin session.');
     }
 
     try {
@@ -233,6 +234,14 @@ function auditModeratorReport(string $sBaseUrl): void
         $aFields['username'] = 'releasegate';
         $aFields['password'] = getenv('PH7_RELEASE_ADMIN_PASSWORD') ?: 'Gate-Smoke!72-Blue-Quartz';
         request($sAdminUrl, $sAdminCookie, $aFields);
+
+        $aReadiness = request($sBaseUrl . '/admin123/info/launchreadiness', $sAdminCookie);
+        assertJourneyResponse('launch readiness', $aReadiness, ['marker' => 'Public signup link'], false);
+        $sSignupUrl = htmlXPath($aReadiness['body'])->evaluate('string(//input[@id="launch-signup-url" and @readonly]/@value)');
+        if ($sSignupUrl !== $sBaseUrl . '/signup') {
+            fail('Launch readiness did not show the public signup URL.');
+        }
+        fwrite(STDOUT, "PASS: launch readiness shows the public signup URL.\n");
 
         $aList = request($sBaseUrl . '/report/admin/index', $sAdminCookie);
         $oXPath = htmlXPath($aList['body']);

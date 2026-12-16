@@ -128,7 +128,8 @@ final class MembershipPresentationTest extends TestCase
     public function testLaunchChecklistShowsOnlyTheNextRelevantPaymentStep(): void
     {
         $aView = [
-            'launch_checks' => [], 'is_mail_enabled' => true, 'str' => new Str(),
+            'launch_checks' => [], 'launch_signup_url' => 'https://example.test/signup',
+            'is_mail_enabled' => true, 'str' => new Str(),
             'is_payment_enabled' => false, 'has_paid_plan' => false,
             'has_payment_gateway' => false, 'is_payment_sandbox' => true
         ];
@@ -145,6 +146,17 @@ final class MembershipPresentationTest extends TestCase
         self::assertStringContainsString('Sandbox mode is on', $this->renderTemplate($sTemplate, $aView));
         $aView['is_payment_sandbox'] = false;
         self::assertStringContainsString('Live mode is on', $this->renderTemplate($sTemplate, $aView));
+    }
+
+    public function testLaunchChecklistHidesSignupLinkDuringMaintenance(): void
+    {
+        $sHtml = $this->renderTemplate('admin123/views/base/tpl/info/launchreadiness.tpl', [
+            'launch_checks' => [], 'launch_signup_url' => '', 'str' => new Str(),
+            'is_mail_enabled' => false, 'is_payment_enabled' => false
+        ]);
+
+        self::assertStringContainsString('Public signup is unavailable while maintenance mode is on.', $sHtml);
+        self::assertStringNotContainsString('id="launch-signup-url"', $sHtml);
     }
 
     private function render(string $sView, array $aVariables): string
