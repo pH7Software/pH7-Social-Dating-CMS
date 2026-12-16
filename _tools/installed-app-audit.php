@@ -61,6 +61,9 @@ try {
         auditPage($sName, $sBaseUrl, $sCookiePath, $aJourney, true);
     }
 
+    auditMessageReport($sBaseUrl, $sCookiePath, $sMemberPassword);
+    auditModeratorReport($sBaseUrl);
+
     fwrite(STDOUT, "Installed application performance audit passed.\n");
 } catch (RuntimeException $oException) {
     fwrite(STDERR, $oException->getMessage() . PHP_EOL);
@@ -144,11 +147,16 @@ function assertJourneyResponse(
     }
 }
 
-function signIn(string $sBaseUrl, string $sCookiePath, string $sMemberPassword): void
+function signIn(
+    string $sBaseUrl,
+    string $sCookiePath,
+    string $sMemberPassword,
+    string $sEmail = MEMBER_EMAIL
+): void
 {
     $aLoginPage = request($sBaseUrl . '/login', $sCookiePath);
-    $aFields = hiddenFormFields($aLoginPage['body'], 'submit_login_user');
-    $aFields['mail'] = MEMBER_EMAIL;
+    $aFields = hiddenFormFields($aLoginPage['body'], '//input[@name="submit_login_user"]/ancestor::form[1]');
+    $aFields['mail'] = $sEmail;
     $aFields['password'] = $sMemberPassword;
 
     $aLoginResponse = request($sBaseUrl . '/login', $sCookiePath, $aFields);
@@ -157,7 +165,101 @@ function signIn(string $sBaseUrl, string $sCookiePath, string $sMemberPassword):
     }
 }
 
-function hiddenFormFields(string $sHtml, string $sSubmitField): array
+function auditMessageReport(string $sBaseUrl, string $sCookiePath, string $sMemberPassword): void
+{
+    $aInbox = request($sBaseUrl . '/mail', $sCookiePath);
+    $sMessageUrl = htmlXPath($aInbox['body'])->evaluate(
+        'string(//a[div[@class="subject" and normalize-space()="Report fixture"]]/@href)'
+    );
+    if (!is_string($sMessageUrl) || !str_starts_with($sMessageUrl, $sBaseUrl . '/')) {
+        fail('The installed inbox did not show the report fixture.');
+    }
+
+    $aMessage = request($sMessageUrl, $sCookiePath);
+    $sReportUrl = htmlXPath($aMessage['body'])->evaluate('string(//a[normalize-space()="Report message"]/@href)');
+    if (!is_string($sReportUrl) || !str_starts_with($sReportUrl, $sBaseUrl . '/')) {
+        fail('The received message did not link to its report form.');
+    }
+
+    $aRejected = request($sReportUrl, $sCookiePath, ['description' => 'Missing security token']);
+    if (!str_contains($aRejected['body'], 'security token does not exist')) {
+        fail('The report form accepted a submission without a security token.');
+    }
+
+    $aPage = request($sReportUrl, $sCookiePath);
+    foreach (['Your report has been submitted for review.', 'You already submitted a report.'] as $sExpected) {
+        $aFields = hiddenFormFields($aPage['body'], '//form[@id="report-message-form"]');
+        $aFields['description'] = 'Please review this test message.';
+        $aResult = request($sReportUrl, $sCookiePath, $aFields);
+        if ($aResult['status'] !== 200 || !str_contains($aResult['body'], $sExpected)) {
+            fail('The message report did not return its expected result.');
+        }
+        $aPage = request($sReportUrl, $sCookiePath);
+    }
+
+    $sSenderCookie = tempnam(sys_get_temp_dir(), 'ph7-report-sender-');
+    if (!is_string($sSenderCookie)) {
+        fail('Could not initialise the test sender session.');
+    }
+
+    try {
+        signIn($sBaseUrl, $sSenderCookie, $sMemberPassword, 'release-profile@ph7builder.test');
+        // Confirm this is the authenticated sender, rather than a guest rejected by the login gate.
+        $aPage = request($sBaseUrl . '/user/account/index', $sSenderCookie);
+        assertJourneyResponse('report fixture sender', $aPage, ['marker' => 'release-profile'], true);
+        $aDenied = request($sReportUrl, $sSenderCookie);
+        if ($aDenied['status'] !== 404 || str_contains($aDenied['body'], 'id="report-message-form"')) {
+            fail('A sender could open the recipient’s message report form.');
+        }
+    } finally {
+        @unlink($sSenderCookie);
+    }
+
+    fwrite(STDOUT, "PASS: received message report, CSRF, repeat submission, and recipient access.\n");
+}
+
+function auditModeratorReport(string $sBaseUrl): void
+{
+    $sAdminCookie = tempnam(sys_get_temp_dir(), 'ph7-report-admin-');
+    if (!is_string($sAdminCookie)) {
+        fail('Could not initialise the test moderator session.');
+    }
+
+    try {
+        $sAdminUrl = $sBaseUrl . '/admin123/main/login';
+        $aPage = request($sAdminUrl, $sAdminCookie);
+        $aFields = hiddenFormFields($aPage['body'], '//input[@name="submit_admin_login"]/ancestor::form[1]');
+        $aFields['mail'] = 'login@ph7builder.test';
+        $aFields['username'] = 'releasegate';
+        $aFields['password'] = getenv('PH7_RELEASE_ADMIN_PASSWORD') ?: 'Gate-Smoke!72-Blue-Quartz';
+        request($sAdminUrl, $sAdminCookie, $aFields);
+
+        $aList = request($sBaseUrl . '/report/admin/index', $sAdminCookie);
+        $oXPath = htmlXPath($aList['body']);
+        $sReportLink = '//a[normalize-space()="View Report"]';
+        $sReportUrl = $oXPath->evaluate('string(' . $sReportLink . '/@href)');
+        if ($oXPath->evaluate('count(' . $sReportLink . ')') !== 1.0
+            || !is_string($sReportUrl)
+            || !str_starts_with($sReportUrl, $sBaseUrl . '/')
+        ) {
+            fail('The moderator queue did not contain exactly one message report.');
+        }
+
+        $aReport = request($sReportUrl, $sAdminCookie);
+        assertJourneyResponse('moderator message report', $aReport, ['marker' => 'Reported message'], false);
+        if (!str_contains($aReport['body'], 'Please review this test message.')
+            || !str_contains($aReport['body'], 'A private test message.')
+        ) {
+            fail('The moderator report did not show the reason and the selected message.');
+        }
+    } finally {
+        @unlink($sAdminCookie);
+    }
+
+    fwrite(STDOUT, "PASS: the moderator queue shows the single report and its message.\n");
+}
+
+function htmlXPath(string $sHtml): DOMXPath
 {
     $oDocument = new DOMDocument();
     $bPreviousErrorMode = libxml_use_internal_errors(true);
@@ -165,18 +267,17 @@ function hiddenFormFields(string $sHtml, string $sSubmitField): array
     libxml_clear_errors();
     libxml_use_internal_errors($bPreviousErrorMode);
     if (!$bLoaded) {
-        fail('The installed application audit could not parse the sign-in form.');
+        fail('The installed application audit could not parse the page.');
     }
 
-    $oXPath = new DOMXPath($oDocument);
-    $oInputs = $oXPath->query(
-        sprintf(
-            '//input[@name="%s"]/ancestor::form[1]//input[@type="hidden" and @name]',
-            $sSubmitField
-        )
-    );
+    return new DOMXPath($oDocument);
+}
+
+function hiddenFormFields(string $sHtml, string $sFormXPath): array
+{
+    $oInputs = htmlXPath($sHtml)->query($sFormXPath . '//input[@type="hidden" and @name]');
     if ($oInputs === false || $oInputs->length === 0) {
-        fail('The installed application sign-in form has no hidden security fields.');
+        fail('The installed application form has no hidden security fields.');
     }
 
     $aFields = [];

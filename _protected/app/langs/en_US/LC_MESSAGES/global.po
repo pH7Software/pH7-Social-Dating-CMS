@@ -15782,3 +15782,35 @@ msgstr ""
 
 msgid "Live mode is on. Confirm that a test purchase granted access in your staging site."
 msgstr ""
+
+#: _protected/app/system/modules/mail/views/base/tpl/main/msg.inc.tpl _protected/app/system/modules/report/controllers/MainController.php
+msgid "Report message"
+msgstr ""
+
+#: _protected/app/system/modules/report/views/base/tpl/main/message.tpl
+msgid "A moderator can review this message and your reason. Leave out private contact details."
+msgstr ""
+
+#: _protected/app/system/modules/report/views/base/tpl/main/message.tpl
+msgid "Reason for reporting"
+msgstr ""
+
+#: _protected/app/system/modules/report/views/base/tpl/main/message.tpl
+msgid "Back to inbox"
+msgstr ""
+
+#: _protected/app/system/modules/report/controllers/MainController.php
+msgid "Enter a reason using at most %0% characters."
+msgstr ""
+
+#: _protected/app/system/modules/report/inc/class/Report.php
+msgid "A member reported a private message. Sign in and open Reports to review it."
+msgstr ""
+
+#: _protected/app/system/modules/report/views/base/tpl/admin/report.tpl
+msgid "Reported message"
+msgstr ""
+
+#: _protected/app/system/modules/report/views/base/tpl/admin/report.tpl
+msgid "The original message is no longer available."
+msgstr ""

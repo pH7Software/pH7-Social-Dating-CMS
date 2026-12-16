@@ -192,6 +192,18 @@ try {
         ]
     );
 
+    $oMessageInsert = $oDatabase->prepare(sprintf(
+        'INSERT INTO %smessages (sender, recipient, title, message, sendDate)
+            VALUES (:sender, :recipient, :title, :message, CURRENT_TIMESTAMP)',
+        $sDatabasePrefix
+    ));
+    $oMessageInsert->execute([
+        'sender' => (int)$aMemberIds[1],
+        'recipient' => (int)$aMemberIds[0],
+        'title' => 'Report fixture',
+        'message' => 'A private test message.'
+    ]);
+
     fwrite(STDOUT, "Fresh installation smoke check passed.\n");
 } finally {
     @unlink($sCookiePath);

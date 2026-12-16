@@ -11,8 +11,10 @@ declare(strict_types=1);
 namespace PH7\Test\Unit\App\System\Module\Report;
 
 require_once PH7_PATH_SYS_MOD . 'report/inc/class/Report.php';
+require_once PH7_PATH_SYS_MOD . 'report/models/ReportModel.php';
 
 use PH7\Report;
+use PH7\ReportModel;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -40,6 +42,29 @@ final class ReportInputBoundaryTest extends TestCase
         $this->assertStringContainsString('$sContentType = escape((string)$aData[\'type\'])', $sSource);
         $this->assertStringContainsString('$sReportUrl = escape((string)$aData[\'url\'])', $sSource);
         $this->assertStringContainsString('$sDescription = escape((string)$aData[\'desc\'])', $sSource);
+    }
+
+    public function testOnlyAValidPrivateMessageReferenceResolvesToAMessage(): void
+    {
+        self::assertSame(42, ReportModel::getReferencedMessageId('urn:ph7:private-message:42'));
+        self::assertSame(4294967295, ReportModel::getReferencedMessageId('urn:ph7:private-message:4294967295'));
+
+        foreach ([
+            'https://example.com/mail/42',
+            'urn:ph7:private-message:0',
+            'urn:ph7:private-message:4294967296',
+            'urn:ph7:private-message:42?another=value'
+        ] as $sReference) {
+            self::assertNull(ReportModel::getReferencedMessageId($sReference));
+        }
+    }
+
+    public function testMessageReasonFitsTheExistingReportColumn(): void
+    {
+        self::assertTrue(Report::isValidMessageDescription(str_repeat('é', 191)));
+        self::assertFalse(Report::isValidMessageDescription(str_repeat('é', 192)));
+        self::assertFalse(Report::isValidMessageDescription(" \t\n"));
+        self::assertFalse(Report::isValidMessageDescription("\xff"));
     }
 
     public static function validContentTypeProvider(): iterable
