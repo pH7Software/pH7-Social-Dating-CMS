@@ -266,9 +266,7 @@ theme and enabled configuration.
 - [Official website](https://ph7builder.com)
 - [Release guides](docs/)
 - [Data migration from supported platforms](docs/DATA_MIGRATION.md)
-- [Legacy how-to documentation](https://ph7builder.com/doc/) — useful for
-  older customization topics; prefer the release guides for installation,
-  upgrades, and security-sensitive instructions.
+- [Official documentation](https://ph7builder.com/doc/) for installation, upgrades, extensions and AI-assisted customization.
 - [Issue tracker](https://github.com/pH7Software/pH7-Social-Dating-CMS/issues)
 - [Discussions](https://github.com/pH7Software/pH7-Social-Dating-CMS/discussions)
 - [Security policy](SECURITY.md)
