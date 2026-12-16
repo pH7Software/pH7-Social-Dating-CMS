@@ -115,9 +115,9 @@ compatibility with another UNA release or a customised schema.
 
 Do not claim support for another source platform or version until its schema,
 field mapping, privacy constraints, failure recovery, and destination behaviour
-have representative automated tests. Commercial platforms such as SkaDate and
-Dating Pro require a lawfully obtained, version-specific fixture before an
-adapter can be designed or advertised.
+have representative automated tests. Commercial source platforms require a
+lawfully obtained, version-specific fixture before an adapter can be designed
+or advertised.
 
 ## Commercial boundary
 

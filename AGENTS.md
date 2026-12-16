@@ -14,6 +14,10 @@ the repository.
 pH7Builder 20.x supports PHP 8.3 through 8.5. It is a modular MVC application
 built on the project-specific pH7Framework and PH7Tpl template engine.
 
+Keep product documentation focused on pH7Builder. Name a competing product
+only where users need to identify a supported source in the migration tools
+or their instructions.
+
 ## Task-specific workflow
 
 - Use `$ph7builder-installation` for a local evaluation, published release

@@ -16,7 +16,6 @@ the subscription domain described below exists.
   configuration has been validated.
 - The legacy Stripe and 2Checkout flows remain unavailable until they are
   migrated to their providers' current APIs and verified end to end.
-- The deprecated Braintree Drop-in checkout was removed in pH7Builder 20.0.0.
 - The CCBill integration is incomplete and must not be used in production.
 
 New direct gateways should implement the existing one-time payment behaviour
@@ -24,22 +23,11 @@ without changing established PayPal checkout or membership fulfilment.
 
 ## Subscription platform decision
 
-Chargebee is a subscription management and billing orchestration platform, not
-a direct replacement for Braintree. It can provide hosted checkout, recurring
-billing, invoices, retries, cancellation flows, and access to multiple payment
-gateways. Those capabilities are useful only when pH7Builder can represent and
-reconcile the complete subscription lifecycle.
-
-Adding Chargebee to the current gateway selector would create a misleading
-partial integration: checkout could succeed while renewals, failed payments,
-refunds, plan changes, cancellations, and delayed or duplicated webhook events
-could leave membership access out of sync. It would also add platform fees and
-operational configuration without demonstrated operator demand.
-
-For those reasons, Chargebee is intentionally not bundled at this stage. It
-should be reconsidered only when recurring billing is a confirmed product
-requirement and the provider-neutral subscription model below has been
-implemented.
+Recurring billing needs a confirmed operator requirement. Before offering a
+subscription checkout, pH7Builder needs to keep membership access in sync
+through renewals, failed payments, refunds, plan changes, and cancellations.
+The integration also needs to handle delayed or duplicated events and account
+for platform fees and operator setup.
 
 ## Required subscription foundation
 
