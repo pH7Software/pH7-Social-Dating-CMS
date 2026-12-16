@@ -14,6 +14,7 @@ require PH7_ROOT_PROJECT . PH7_PROTECTED_DIR_NAME . 'vendor/autoload.php';
 use PH7\Cli\Command\GitHubIssuesResolveCommand;
 use PH7\Cli\Command\HealthReportCommand;
 use PH7\Cli\Command\InstallerCommand;
+use PH7\Cli\Command\ModuleStageCommand;
 use PH7\Cli\Command\UnaMigrationExportCommand;
 use Symfony\Component\Console\Application;
 
@@ -22,6 +23,7 @@ $application = new Application();
 $application->add(new InstallerCommand());
 $application->add(new GitHubIssuesResolveCommand());
 $application->add(new HealthReportCommand());
+$application->add(new ModuleStageCommand());
 $application->add(new UnaMigrationExportCommand());
 
 $application->run();
