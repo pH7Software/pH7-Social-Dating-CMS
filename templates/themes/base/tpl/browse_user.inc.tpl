@@ -12,7 +12,7 @@
             <h3>{lang 'No members match your search (yet!)'}</h3>
             <p>{lang 'Try widening the age range, choosing a bigger city, or clearing some filters in the Quick Search.'}</p>
             {if !$is_user_auth}
-                <a class="btn btn-primary" href="{{ $design->url('user', 'signup', 'step1') }}">{lang 'Be the first — join for free!'}</a>
+                <a class="btn btn-primary" href="{{ $design->url('user', 'signup', 'step1') }}">{lang 'Join for free!'}</a>
             {/if}
         </div>
     {else}

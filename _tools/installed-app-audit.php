@@ -52,6 +52,7 @@ try {
         auditPage($sName, $sBaseUrl, $sCookiePath, $aJourney);
     }
 
+    auditEmptyMemberSearch($sBaseUrl, $sCookiePath);
     signIn($sBaseUrl, $sCookiePath, $sMemberPassword);
 
     foreach ($aAuthenticatedJourneys as $sName => $aJourney) {
@@ -217,6 +218,20 @@ function auditMessageReport(string $sBaseUrl, string $sCookiePath, string $sMemb
     }
 
     fwrite(STDOUT, "PASS: received message report, CSRF, repeat submission, and recipient access.\n");
+}
+
+function auditEmptyMemberSearch(string $sBaseUrl, string $sCookiePath): void
+{
+    $sCity = 'ReleaseGateNoSuchCity';
+    $aResponse = request($sBaseUrl . '/meet-people?submit_search=form_search&city=' . $sCity, $sCookiePath);
+    assertJourneyResponse('empty member search', $aResponse, ['marker' => 'No members match your search'], false);
+
+    $sRenderedCity = htmlXPath($aResponse['body'])->evaluate('string(//input[@id="str_city"]/@value)');
+    if ($sRenderedCity !== $sCity) {
+        fail('An empty member search did not keep the city in the search form.');
+    }
+
+    fwrite(STDOUT, "PASS: an empty member search keeps its filters available to edit.\n");
 }
 
 function auditAdminJourneys(string $sBaseUrl): void
