@@ -24,4 +24,22 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     });
+
+    const copy = panel.querySelector('#launch-copy-signup');
+    if (copy && navigator.clipboard?.writeText) {
+        const field = panel.querySelector('#launch-signup-url');
+        const status = panel.querySelector('#launch-signup-status');
+        copy.classList.remove('hidden');
+        copy.querySelector('button').addEventListener('click', async function () {
+            status.textContent = '';
+            try {
+                await navigator.clipboard.writeText(field.value);
+                status.textContent = status.dataset.copied;
+            } catch {
+                field.focus();
+                field.select();
+                status.textContent = status.dataset.copyFailed;
+            }
+        });
+    }
 });

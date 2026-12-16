@@ -12,6 +12,7 @@ namespace PH7;
 
 use PH7\Cli\Health\HealthReport;
 use PH7\Framework\Module\Various as SysMod;
+use PH7\Framework\Mvc\Model\DbConfig;
 use PH7\Framework\Mvc\Router\Uri;
 use PH7\Framework\Security\Version;
 use PH7\Framework\Url\Header;
@@ -51,6 +52,9 @@ class InfoController extends Controller
             static fn (array $aFirst, array $aSecond): int => $aStatusOrder[$aFirst['status']] <=> $aStatusOrder[$aSecond['status']]
         );
         $this->view->launch_checks = $aChecks;
+        $this->view->launch_signup_url = DbConfig::getSetting('siteStatus') === DbConfig::MAINTENANCE_SITE
+            ? ''
+            : Uri::get('user', 'signup', 'step1');
         $this->view->is_mail_enabled = SysMod::isEnabled('mail');
         $this->view->is_payment_enabled = SysMod::isEnabled('payment');
         if ($this->view->is_payment_enabled) {
@@ -61,6 +65,16 @@ class InfoController extends Controller
             PH7_LAYOUT . PH7_SYS . PH7_MOD . $this->registry->module . PH7_SH . PH7_TPL . PH7_TPL_MOD_NAME . PH7_SH . PH7_JS,
             'launch-readiness.js'
         );
+        $this->output();
+    }
+
+    public function software(): void
+    {
+        $this->sTitle = t('%software_name% Information');
+        $this->view->page_title = $this->sTitle;
+        $this->view->h1_title = $this->sTitle;
+        $this->view->release_date = $this->dateTime->get(Version::KERNEL_RELEASE_DATE)->date();
+
         $this->output();
     }
 
@@ -79,15 +93,5 @@ class InfoController extends Controller
         );
         $this->view->has_payment_gateway = in_array(true, PaymentGatewayConfig::getAvailability($aSettings), true);
         $this->view->is_payment_sandbox = (bool)($aSettings['sandbox.enabled'] ?? false);
-    }
-
-    public function software(): void
-    {
-        $this->sTitle = t('%software_name% Information');
-        $this->view->page_title = $this->sTitle;
-        $this->view->h1_title = $this->sTitle;
-        $this->view->release_date = $this->dateTime->get(Version::KERNEL_RELEASE_DATE)->date();
-
-        $this->output();
     }
 }

@@ -131,8 +131,8 @@ you serve.
 
 ## Final go-live test
 
-- [ ] Create a brand-new member in a private browser using a real external
-      mailbox.
+- [ ] Copy the public signup link from **Launch readiness**. Open it in a
+      private browser window and create a member with a real external mailbox.
 - [ ] Activate the account, complete the profile, upload media, search, send a
       message, block/report another test account, and reset the password.
 - [ ] Complete the expected free or paid membership journey.

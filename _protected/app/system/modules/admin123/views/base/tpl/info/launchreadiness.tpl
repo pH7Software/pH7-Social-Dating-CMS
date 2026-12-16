@@ -38,6 +38,25 @@
             </div>
             <div class="panel-body" data-launch-readiness="{% $str->escapeAttribute(\PH7\Framework\Mvc\Router\Uri::get(PH7_ADMIN_MOD, 'main', 'index')) %}">
                 <p id="launch-manual-help">{lang 'Use two test accounts in separate browser sessions. Restore backups in a separate environment. These reminders are saved in this browser when storage is available.'}</p>
+                {if $launch_signup_url}
+                    <div class="form-group">
+                        <label for="launch-signup-url">{lang 'Public signup link'}</label>
+                        <p id="launch-signup-help">{lang 'Test this link in a private browser window before sharing it with new members.'}</p>
+                        <div class="input-group">
+                            <input type="text" id="launch-signup-url" class="form-control" value="{% $str->escapeAttribute($launch_signup_url) %}" aria-describedby="launch-signup-help" dir="ltr" readonly />
+                            <span class="input-group-btn hidden" id="launch-copy-signup">
+                                <button type="button" class="btn btn-default">{lang 'Copy link'}</button>
+                            </span>
+                        </div>
+                        <div id="launch-signup-status" role="status"
+                             data-copied="{% $str->escapeAttribute(t('Signup link copied.')) %}"
+                             data-copy-failed="{% $str->escapeAttribute(t('Copy the selected link manually.')) %}"></div>
+                    </div>
+                {else}
+                    <p>{lang 'Public signup is unavailable while maintenance mode is on.'}
+                        <a href="{{ $design->url(PH7_ADMIN_MOD, 'setting', 'general') }}#p=general">{lang 'General Settings'}</a>
+                    </p>
+                {/if}
                 <ul class="list-unstyled">
                     <li class="checkbox">
                         <label><input type="checkbox" value="discovery" aria-describedby="launch-manual-help" /> {lang 'I signed up as a member and found a second test profile.'}</label>
