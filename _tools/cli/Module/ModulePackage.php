@@ -19,9 +19,8 @@ final class ModulePackage
         if (!is_file($sArchive) || !is_readable($sArchive) || filesize($sArchive) > self::MAX_ARCHIVE_BYTES) {
             throw new \RuntimeException('Choose a readable ZIP package of up to 25 MiB.');
         }
-        if (!preg_match('/\A[0-9a-f]{64}\z/i', $sSha256)
-            || !hash_equals(strtolower($sSha256), (string)hash_file('sha256', $sArchive))) {
-            throw new \RuntimeException('The SHA-256 does not match the downloaded package.');
+        if (!preg_match('/\A[0-9a-f]{64}\z/i', $sSha256)) {
+            throw new \RuntimeException('Provide the 64-character SHA-256 from the trusted download.');
         }
 
         $sRepository = $this->sProjectRoot . '/_repository/module';
@@ -29,19 +28,29 @@ final class ModulePackage
             throw new \RuntimeException('Run this command from a standard pH7Builder installation.');
         }
 
-        $oZip = new \ZipArchive();
-        if ($oZip->open($sArchive, \ZipArchive::RDONLY | \ZipArchive::CHECKCONS) !== true) {
-            throw new \RuntimeException('The file is not a valid ZIP package.');
-        }
         $sStage = $this->sProjectRoot . '/_repository/.module-stage-' . bin2hex(random_bytes(12));
+        if (!mkdir($sStage, 0700)) {
+            throw new \RuntimeException('Could not prepare the module staging directory.');
+        }
+
+        $oZip = new \ZipArchive();
+        $bZipOpen = false;
         try {
+            // Hash and extract the same private snapshot, even if the original download changes.
+            $sSnapshot = $sStage . '/package.zip';
+            $iBytes = $this->copyStream(fopen($sArchive, 'rb'), $sSnapshot, self::MAX_ARCHIVE_BYTES + 1);
+            if ($iBytes > self::MAX_ARCHIVE_BYTES
+                || !hash_equals(strtolower($sSha256), (string)hash_file('sha256', $sSnapshot))) {
+                throw new \RuntimeException('The SHA-256 does not match the downloaded package, or it exceeds 25 MiB.');
+            }
+
+            $bZipOpen = $oZip->open($sSnapshot, \ZipArchive::RDONLY | \ZipArchive::CHECKCONS) === true;
+            if (!$bZipOpen) {
+                throw new \RuntimeException('The file is not a valid ZIP package.');
+            }
             $sModule = $this->validate($oZip);
             $sTarget = $sRepository . '/' . $sModule;
             $this->requireAvailable($sModule, $sTarget);
-            if (!mkdir($sStage, 0700)) {
-                throw new \RuntimeException('Could not prepare the module staging directory.');
-            }
-
             for ($i = 0; $i < $oZip->numFiles; ++$i) {
                 $this->extractEntry($oZip, $i, $sStage);
             }
@@ -58,7 +67,9 @@ final class ModulePackage
 
             return $sModule;
         } finally {
-            $oZip->close();
+            if ($bZipOpen) {
+                $oZip->close();
+            }
             if (is_dir($sStage)) {
                 $this->removeStage($sStage);
             }
@@ -155,19 +166,30 @@ final class ModulePackage
             return;
         }
 
-        $rInput = $oZip->getStreamIndex($iIndex);
+        $iBytes = $this->copyStream($oZip->getStreamIndex($iIndex), $sPath, $aEntry['size'] + 1);
+        if ($iBytes !== $aEntry['size']) {
+            throw new \RuntimeException('The ZIP entry size is invalid.');
+        }
+    }
+
+    /** @param resource|false $rInput */
+    private function copyStream($rInput, string $sPath, int $iLimit): int
+    {
         if ($rInput === false) {
-            throw new \RuntimeException('Could not read a ZIP entry.');
+            throw new \RuntimeException('Could not read the package or a ZIP entry.');
         }
         try {
             $rOutput = fopen($sPath, 'xb');
             if ($rOutput === false) {
-                throw new \RuntimeException('Could not create a module file.');
+                throw new \RuntimeException('Could not create a staging file.');
             }
             try {
-                if (stream_copy_to_stream($rInput, $rOutput, $aEntry['size'] + 1) !== $aEntry['size']) {
-                    throw new \RuntimeException('The ZIP entry size is invalid.');
+                $iBytes = stream_copy_to_stream($rInput, $rOutput, $iLimit);
+                if ($iBytes === false) {
+                    throw new \RuntimeException('Could not copy the package or a ZIP entry.');
                 }
+
+                return $iBytes;
             } finally {
                 fclose($rOutput);
             }
