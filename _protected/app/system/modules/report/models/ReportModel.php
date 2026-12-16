@@ -17,22 +17,7 @@ use PH7\Framework\Mvc\Model\Engine\Db;
 
 class ReportModel extends ReportCoreModel
 {
-    private const MESSAGE_REFERENCE_PREFIX = 'urn:ph7:private-message:';
-
-    public static function getReferencedMessageId(string $sReference): ?int
-    {
-        if (!str_starts_with($sReference, self::MESSAGE_REFERENCE_PREFIX)) {
-            return null;
-        }
-
-        $mId = filter_var(
-            substr($sReference, strlen(self::MESSAGE_REFERENCE_PREFIX)),
-            FILTER_VALIDATE_INT,
-            ['options' => ['min_range' => 1, 'max_range' => 4294967295]]
-        );
-
-        return $mId === false ? null : $mId;
-    }
+    public const ALREADY_REPORTED = 'already_reported';
 
     public function getMessageForReport(int $iReporterId, int $iMessageId): ?\stdClass
     {
@@ -54,7 +39,7 @@ class ReportModel extends ReportCoreModel
             $mStatus = $this->add([
                 'reporter_id' => $iReporterId,
                 'spammer_id' => (int)$oMessage->sender,
-                'url' => self::MESSAGE_REFERENCE_PREFIX . $iMessageId,
+                'url' => MessageReportReference::fromMessageId($iMessageId),
                 'type' => 'mail',
                 'desc' => $sDescription,
                 'date' => $sDate
@@ -70,8 +55,6 @@ class ReportModel extends ReportCoreModel
     }
 
     /**
-     * @param array $aData
-     *
      * @return bool|string
      */
     public function add(array $aData)
@@ -86,21 +69,20 @@ class ReportModel extends ReportCoreModel
         $rStmt->execute();
 
         if ($rStmt->fetchColumn() > 0) {
-            return 'already_reported';
-        } else {
-            $rStmt = Db::getInstance()->prepare('INSERT INTO' . Db::prefix(DbTableName::REPORT) .
-                '(reporterId, spammerId, url, contentType, description, dateTime)
+            return self::ALREADY_REPORTED;
+        }
+        $rStmt = Db::getInstance()->prepare('INSERT INTO' . Db::prefix(DbTableName::REPORT) .
+            '(reporterId, spammerId, url, contentType, description, dateTime)
             VALUES (:reporterId, :spammerId, :url, :type, :desc, :time)');
 
-            $rStmt->bindValue(':reporterId', $aData['reporter_id'], PDO::PARAM_INT);
-            $rStmt->bindValue(':spammerId', $aData['spammer_id'], PDO::PARAM_INT);
-            $rStmt->bindValue(':url', $aData['url'], PDO::PARAM_STR);
-            $rStmt->bindValue(':type', $aData['type'], PDO::PARAM_STR);
-            $rStmt->bindValue(':desc', $aData['desc'], PDO::PARAM_STR);
-            $rStmt->bindValue(':time', $aData['date'], PDO::PARAM_STR);
+        $rStmt->bindValue(':reporterId', $aData['reporter_id'], PDO::PARAM_INT);
+        $rStmt->bindValue(':spammerId', $aData['spammer_id'], PDO::PARAM_INT);
+        $rStmt->bindValue(':url', $aData['url'], PDO::PARAM_STR);
+        $rStmt->bindValue(':type', $aData['type'], PDO::PARAM_STR);
+        $rStmt->bindValue(':desc', $aData['desc'], PDO::PARAM_STR);
+        $rStmt->bindValue(':time', $aData['date'], PDO::PARAM_STR);
 
-            return $rStmt->execute();
-        }
+        return $rStmt->execute();
     }
 
     /**

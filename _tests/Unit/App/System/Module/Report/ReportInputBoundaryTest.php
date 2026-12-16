@@ -10,11 +10,11 @@ declare(strict_types=1);
 
 namespace PH7\Test\Unit\App\System\Module\Report;
 
+require_once PH7_PATH_SYS_MOD . 'report/inc/class/MessageReportReference.php';
 require_once PH7_PATH_SYS_MOD . 'report/inc/class/Report.php';
-require_once PH7_PATH_SYS_MOD . 'report/models/ReportModel.php';
 
+use PH7\MessageReportReference;
 use PH7\Report;
-use PH7\ReportModel;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -46,8 +46,8 @@ final class ReportInputBoundaryTest extends TestCase
 
     public function testOnlyAValidPrivateMessageReferenceResolvesToAMessage(): void
     {
-        self::assertSame(42, ReportModel::getReferencedMessageId('urn:ph7:private-message:42'));
-        self::assertSame(4294967295, ReportModel::getReferencedMessageId('urn:ph7:private-message:4294967295'));
+        self::assertSame(42, MessageReportReference::getMessageId('urn:ph7:private-message:42'));
+        self::assertSame(4_294_967_295, MessageReportReference::getMessageId('urn:ph7:private-message:4294967295'));
 
         foreach ([
             'https://example.com/mail/42',
@@ -55,7 +55,7 @@ final class ReportInputBoundaryTest extends TestCase
             'urn:ph7:private-message:4294967296',
             'urn:ph7:private-message:42?another=value'
         ] as $sReference) {
-            self::assertNull(ReportModel::getReferencedMessageId($sReference));
+            self::assertNull(MessageReportReference::getMessageId($sReference));
         }
     }
 
@@ -65,6 +65,18 @@ final class ReportInputBoundaryTest extends TestCase
         self::assertFalse(Report::isValidMessageDescription(str_repeat('é', 192)));
         self::assertFalse(Report::isValidMessageDescription(" \t\n"));
         self::assertFalse(Report::isValidMessageDescription("\xff"));
+    }
+
+    public function testRouteAndStoredReferenceUseTheSameMessageIdRange(): void
+    {
+        self::assertSame(1, MessageReportReference::parseMessageId('1'));
+        self::assertSame(4_294_967_295, MessageReportReference::parseMessageId('4294967295'));
+        self::assertNull(MessageReportReference::parseMessageId('0'));
+        self::assertNull(MessageReportReference::parseMessageId('4294967296'));
+        self::assertSame(
+            4_294_967_295,
+            MessageReportReference::getMessageId(MessageReportReference::fromMessageId(4_294_967_295))
+        );
     }
 
     public static function validContentTypeProvider(): iterable
