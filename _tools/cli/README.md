@@ -27,6 +27,25 @@ mail-transport configuration, and old cache files. It does not send email, run
 cron, alter configuration, or change the database. External delivery,
 schedulers, backups, and providers still require the launch checklist.
 
+## Prepare a module for installation
+
+From an installed pH7Builder project, run as the site deployment user:
+
+```console
+php _tools/cli/ph7cms module:stage /path/to/downloaded-module.zip SHA256_FROM_RECEIPT
+```
+
+Use the actual SHA-256 shown on the trusted download's receipt or release page.
+The command verifies the ZIP and places its single module folder in
+`_repository/module/`. Then open your admin panel, select Modules and install
+the module. Check the product's supported core and PHP versions first and
+back up the site's files and database.
+
+Existing installed or staged modules are left in place. Follow the product's
+update instructions for those modules. If you use a hosting file manager,
+extract the ZIP and upload the contained module folder to the same repository
+directory. Only install modules from sources you trust.
+
 ## Data migration
 
 The CLI can validate UNA 14.0.0's public account and Persons schema, then
