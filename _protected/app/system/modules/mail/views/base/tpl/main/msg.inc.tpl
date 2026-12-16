@@ -27,6 +27,10 @@
     </dl>
 
     <div><a href="{{ $design->url('mail','main','compose',"$username_sender,$subject") }}">{lang 'Reply'}</a> | {{ LinkCoreForm::display($label_txt, 'mail', 'main', $set_to, array('id'=>$msg->messageId)) }}
-    {if $is_trash} | {{ LinkCoreForm::display(t('Move to Inbox'), 'mail', 'main', 'setrestore', array('id'=>$msg->messageId)) }}{/if}</div>
+    {if $is_trash} | {{ LinkCoreForm::display(t('Move to Inbox'), 'mail', 'main', 'setrestore', array('id'=>$msg->messageId)) }}{/if}
+    {if (int)$msg->recipient === (int)$member_id AND (int)$msg->sender > PH7_GHOST_ID AND !$is_outbox}
+      | <a href="{{ $design->url('report', 'main', 'message', (int)$msg->messageId) }}">{lang 'Report message'}</a>
+    {/if}
+    </div>
   </div>
 {/if}

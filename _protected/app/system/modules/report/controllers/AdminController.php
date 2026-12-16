@@ -90,7 +90,17 @@ class AdminController extends Controller
         $this->view->dateTime = $this->dateTime;
         $oReport = $this->oReportModel->get($iId, 0, 1);
         $this->view->report = $oReport;
-        $this->view->report_url = $oReport && (new Validate)->url((string)$oReport->url)
+        $iMessageId = $oReport instanceof \stdClass && $oReport->contentType === 'mail'
+            ? ReportModel::getReferencedMessageId((string)$oReport->url)
+            : null;
+        $this->view->is_message_report = $iMessageId !== null;
+        if ($iMessageId !== null) {
+            $oMessage = $this->oReportModel->getMessageForReport((int)$oReport->reporterId, $iMessageId);
+            $this->view->reported_message = $oMessage !== null && (int)$oMessage->sender === (int)$oReport->spammerId
+                ? $oMessage
+                : null;
+        }
+        $this->view->report_url = $oReport instanceof \stdClass && $iMessageId === null && (new Validate())->url((string)$oReport->url)
             ? $oReport->url
             : '';
 

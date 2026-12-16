@@ -17,6 +17,58 @@ use PH7\Framework\Mvc\Model\Engine\Db;
 
 class ReportModel extends ReportCoreModel
 {
+    private const MESSAGE_REFERENCE_PREFIX = 'urn:ph7:private-message:';
+
+    public static function getReferencedMessageId(string $sReference): ?int
+    {
+        if (!str_starts_with($sReference, self::MESSAGE_REFERENCE_PREFIX)) {
+            return null;
+        }
+
+        $mId = filter_var(
+            substr($sReference, strlen(self::MESSAGE_REFERENCE_PREFIX)),
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1, 'max_range' => 4294967295]]
+        );
+
+        return $mId === false ? null : $mId;
+    }
+
+    public function getMessageForReport(int $iReporterId, int $iMessageId): ?\stdClass
+    {
+        return $this->findReceivedMessage($iReporterId, $iMessageId);
+    }
+
+    public function addMessageReport(int $iReporterId, int $iMessageId, string $sDescription, string $sDate): string|bool
+    {
+        $oDb = Db::getInstance();
+        $oDb->beginTransaction();
+
+        try {
+            // Serialize reports of the same message across concurrent submissions.
+            $oMessage = $this->findReceivedMessage($iReporterId, $iMessageId, true);
+            if ($oMessage === null) {
+                return false;
+            }
+
+            $mStatus = $this->add([
+                'reporter_id' => $iReporterId,
+                'spammer_id' => (int)$oMessage->sender,
+                'url' => self::MESSAGE_REFERENCE_PREFIX . $iMessageId,
+                'type' => 'mail',
+                'desc' => $sDescription,
+                'date' => $sDate
+            ]);
+            $oDb->commit();
+
+            return $mStatus;
+        } finally {
+            if ($oDb->inTransaction()) {
+                $oDb->rollBack();
+            }
+        }
+    }
+
     /**
      * @param array $aData
      *
@@ -74,5 +126,23 @@ class ReportModel extends ReportCoreModel
         $rStmt->bindValue(':reportId', $iReportId, PDO::PARAM_INT);
 
         return $rStmt->execute();
+    }
+
+    private function findReceivedMessage(int $iReporterId, int $iMessageId, bool $bLock = false): ?\stdClass
+    {
+        $sSql = 'SELECT msg.sender, msg.title, msg.message FROM' . Db::prefix(DbTableName::MESSAGE) . 'AS msg
+            INNER JOIN ' . Db::prefix(DbTableName::MEMBER) . 'AS member ON member.profileId = msg.sender
+            WHERE msg.messageId = :messageId AND msg.recipient = :reporter
+            AND msg.sender > :ghost AND msg.sender <> msg.recipient
+            AND NOT FIND_IN_SET(\'recipient\', msg.toDelete)';
+        $rStmt = Db::getInstance()->prepare($sSql . ($bLock ? ' FOR UPDATE' : ''));
+        $rStmt->bindValue(':messageId', $iMessageId, PDO::PARAM_INT);
+        $rStmt->bindValue(':reporter', $iReporterId, PDO::PARAM_INT);
+        $rStmt->bindValue(':ghost', PH7_GHOST_ID, PDO::PARAM_INT);
+        $rStmt->execute();
+        $mMessage = $rStmt->fetch(PDO::FETCH_OBJ);
+        Db::free($rStmt);
+
+        return $mMessage === false ? null : $mMessage;
     }
 }

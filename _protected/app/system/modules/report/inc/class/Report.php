@@ -18,6 +18,8 @@ use PH7\Framework\Str\Str;
 
 class Report
 {
+    public const DESCRIPTION_MAX_LENGTH = 191;
+
     public const CONTENT_TYPES = [
         'user',
         'avatar',
@@ -43,7 +45,10 @@ class Report
      */
     public function add(array $aData): self
     {
-        if (self::isValidContentType($aData['type'] ?? null) && $this->areValidProfileIds($aData)) {
+        if (self::isValidContentType($aData['type'] ?? null)
+            && ReportModel::getReferencedMessageId((string)($aData['url'] ?? '')) === null
+            && $this->areValidProfileIds($aData)
+        ) {
             $this->mStatus = (new ReportModel())->add($aData);
 
             if ($this->mStatus === true) {
@@ -54,6 +59,33 @@ class Report
         }
 
         return $this;
+    }
+
+    public function addMessage(int $iReporterId, int $iMessageId, string $sDescription, string $sDate): self
+    {
+        if (!self::isValidMessageDescription($sDescription)) {
+            return $this;
+        }
+
+        $this->mStatus = (new ReportModel())->addMessageReport($iReporterId, $iMessageId, $sDescription, $sDate);
+        if ($this->mStatus === true && DbConfig::getSetting('sendReportMail')) {
+            try {
+                $this->oView->content = t('A member reported a private message. Sign in and open Reports to review it.');
+                $this->sendNotification();
+            } catch (\Exception) {
+                // The report has already been saved. A mail failure must not invite a second submission.
+                error_log('The private message report notification could not be sent.');
+            }
+        }
+
+        return $this;
+    }
+
+    public static function isValidMessageDescription(string $sDescription): bool
+    {
+        return trim($sDescription) !== ''
+            && mb_check_encoding($sDescription, 'UTF-8')
+            && mb_strlen($sDescription, 'UTF-8') <= self::DESCRIPTION_MAX_LENGTH;
     }
 
     public static function isValidContentType(mixed $mType): bool
@@ -103,6 +135,11 @@ class Report
 
         unset($oUser, $oUserModel);
 
+        return $this->sendNotification();
+    }
+
+    private function sendNotification(): bool
+    {
         $sHtmlMessage = $this->oView->parseMail(
             PH7_PATH_SYS . 'global/' . PH7_VIEWS . PH7_TPL_MAIL_NAME . '/tpl/mail/sys/mod/report/abuse.tpl',
             DbConfig::getSetting('adminEmail')

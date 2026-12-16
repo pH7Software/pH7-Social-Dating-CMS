@@ -69,6 +69,8 @@ you serve.
 
 - [ ] Member activation, profile approval, photo moderation, report queues, and
       moderator permissions are configured and tested.
+- [ ] With two test accounts, report a received private message from the inbox.
+      Confirm that the selected message and reason appear under Reports.
 - [ ] At least two people know how to respond to harassment, impersonation,
       scams, minors, non-consensual imagery, and credible safety threats.
 - [ ] Registration throttling, CAPTCHA, blocked usernames/emails/IPs/countries,

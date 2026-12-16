@@ -30,6 +30,7 @@ final class StoredContentOutputTest extends TestCase
         define('PH7_PATH_STATIC', dirname(PH7_PATH_PROTECTED) . '/static/');
         define('PH7_PATH_TPL', dirname(PH7_PATH_PROTECTED) . '/templates/themes/');
         define('PH7_ADMIN_USERNAME', 'admin');
+        define('PH7_GHOST_ID', 1);
 
         Config::getInstance()->values['cache']['enable.general.cache'] = false;
         $oPdo = new \PDO('sqlite::memory:');
@@ -95,7 +96,7 @@ final class StoredContentOutputTest extends TestCase
                 'firstName' => 'Sender',
                 'title' => 'Hello',
                 'message' => $sContent,
-                'sender' => 1,
+                'sender' => 3,
                 'recipient' => 2,
                 'trash' => '',
                 'status' => 0,
@@ -147,6 +148,7 @@ final class StoredContentOutputTest extends TestCase
             $oDetail = new \DOMXPath($this->parseHtml($this->renderTemplate('main/msg.inc.tpl', $aVariables)));
             $this->assertSame(0, $oDetail->query('//dd[3]/*')->length);
             $this->assertSame($sContent, $oDetail->query('//dd')->item(2)->textContent);
+            $this->assertSame(1, $oDetail->query('//a[normalize-space()="Report message"]')->length);
         }
     }
 
