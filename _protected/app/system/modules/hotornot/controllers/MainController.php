@@ -8,6 +8,8 @@
 
 namespace PH7;
 
+use PH7\Framework\Module\Various as SysMod;
+
 class MainController extends Controller
 {
     /** @var HotOrNotModel */
@@ -54,6 +56,16 @@ class MainController extends Controller
         } else {
             $this->view->avatarDesign = new AvatarDesignCore(); // Avatar Design Class
             $this->view->data = $oData;
+            $bIsMailEnabled = SysMod::isEnabled('mail');
+            $this->view->is_mail_enabled = $bIsMailEnabled;
+            $this->view->profile_action_label = $bIsMailEnabled ? t('Message') : t('View profile');
+            if (!$bIsMailEnabled) {
+                $this->view->profile_signup_link = (new UserCore())->getProfileSignupLink(
+                    $oData->username,
+                    $oData->firstName,
+                    $oData->sex
+                );
+            }
         }
 
         $this->output();

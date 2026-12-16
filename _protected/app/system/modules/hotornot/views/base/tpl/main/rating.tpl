@@ -8,8 +8,8 @@
         <div
             id="hotornot_profile_card"
             class="hon_profile_card"
-            data-skip-label="{% $str->escapeAttribute(t('Not Interested')) %}"
-            data-interested-label="{% $str->escapeAttribute(t('Interested')) %}"
+            data-skip-label="{% $str->escapeAttribute(t('Skip')) %}"
+            data-interested-label="{% $str->escapeAttribute($profile_action_label) %}"
         >
             {{ $avatarDesign->get($data->username, $data->firstName, $data->sex, 400) }}
         </div>

@@ -6980,6 +6980,10 @@ msgstr ""
 msgid "Message"
 msgstr ""
 
+#: _protected/app/system/modules/hotornot/controllers/MainController.php
+msgid "View profile"
+msgstr ""
+
 #: _protected/app/system/modules/report/forms/ReportForm.php:37
 msgid "Comment"
 msgstr ""
