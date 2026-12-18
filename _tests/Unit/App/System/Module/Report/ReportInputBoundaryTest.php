@@ -79,6 +79,14 @@ final class ReportInputBoundaryTest extends TestCase
         );
     }
 
+    #[DataProvider('invalidMessageIdProvider')]
+    public function testReferenceFactoryRejectsOutOfRangeMessageIds(int $iMessageId): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        MessageReportReference::fromMessageId($iMessageId);
+    }
+
     public static function validContentTypeProvider(): iterable
     {
         foreach (Report::CONTENT_TYPES as $sType) {
@@ -94,6 +102,16 @@ final class ReportInputBoundaryTest extends TestCase
             'HTML payload' => ['<img src=x onerror=alert(1)>'],
             'unknown type' => ['payment'],
             'array' => [['user']]
+        ];
+    }
+
+
+    public static function invalidMessageIdProvider(): array
+    {
+        return [
+            'negative' => [-1],
+            'zero' => [0],
+            'above maximum' => [4_294_967_296]
         ];
     }
 }
