@@ -320,10 +320,12 @@ class MainController extends Controller
                 Uri::get('note', 'main', 'index'),
                 t('Your post could not be deleted.')
             );
+
+            return;
         }
 
         CommentCoreModel::deleteRecipient($iId, 'note');
-        $this->oNoteModel->deleteCategory($iId);
+        $this->oNoteModel->deleteCategory($iId, $iProfileId);
 
         $this->deleteThumbFile($oPost);
         $this->oNoteModel->deletePost($iId, $iProfileId);
