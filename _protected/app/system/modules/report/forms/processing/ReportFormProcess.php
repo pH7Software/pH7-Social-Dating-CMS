@@ -40,7 +40,7 @@ class ReportFormProcess extends Form
 
         unset($aData);
 
-        if ($mReport === 'already_reported') {
+        if ($mReport === ReportModel::ALREADY_REPORTED) {
             \PFBC\Form::setError('form_report', t('You already submitted a report.'));
         } elseif (!$mReport) {
             \PFBC\Form::setError('form_report', t('We could not submit your report. Please try again.'));

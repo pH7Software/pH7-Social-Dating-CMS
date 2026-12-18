@@ -46,7 +46,7 @@ class Report
     public function add(array $aData): self
     {
         if (self::isValidContentType($aData['type'] ?? null)
-            && ReportModel::getReferencedMessageId((string)($aData['url'] ?? '')) === null
+            && MessageReportReference::getMessageId((string)($aData['url'] ?? '')) === null
             && $this->areValidProfileIds($aData)
         ) {
             $this->mStatus = (new ReportModel())->add($aData);

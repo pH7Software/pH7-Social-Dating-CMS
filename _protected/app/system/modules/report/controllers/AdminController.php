@@ -91,7 +91,7 @@ class AdminController extends Controller
         $oReport = $this->oReportModel->get($iId, 0, 1);
         $this->view->report = $oReport;
         $iMessageId = $oReport instanceof \stdClass && $oReport->contentType === 'mail'
-            ? ReportModel::getReferencedMessageId((string)$oReport->url)
+            ? MessageReportReference::getMessageId((string)$oReport->url)
             : null;
         $this->view->is_message_report = $iMessageId !== null;
         if ($iMessageId !== null) {
