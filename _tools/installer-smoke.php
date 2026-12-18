@@ -157,10 +157,10 @@ try {
         sprintf("SELECT COUNT(*) FROM %sadmins WHERE username = 'releasegate'", $sDatabasePrefix)
     )->fetchColumn();
     $aMemberIds = $oDatabase->query(
-        sprintf("SELECT profileId FROM %smembers WHERE profileId > 1 ORDER BY profileId LIMIT 2", $sDatabasePrefix)
+        sprintf("SELECT profileId FROM %smembers WHERE profileId > 1 ORDER BY profileId LIMIT 3", $sDatabasePrefix)
     )->fetchAll(PDO::FETCH_COLUMN);
 
-    if ($sSchemaVersion !== '1.6.7' || $iAdminCount !== 1 || count($aMemberIds) !== 2) {
+    if ($sSchemaVersion !== '1.6.7' || $iAdminCount !== 1 || count($aMemberIds) !== 3) {
         fail('The installer did not persist the expected schema, administrator, and sample profiles.');
     }
 
@@ -189,6 +189,15 @@ try {
             'username' => 'release-profile',
             'password' => $sMemberPasswordHash,
             'profile_id' => (int)$aMemberIds[1]
+        ]
+    );
+
+    $oMemberUpdate->execute(
+        [
+            'email' => 'release-outsider@ph7builder.test',
+            'username' => 'release-outsider',
+            'password' => $sMemberPasswordHash,
+            'profile_id' => (int)$aMemberIds[2]
         ]
     );
 

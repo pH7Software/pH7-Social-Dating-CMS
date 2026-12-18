@@ -178,6 +178,7 @@ function auditMessageReport(string $sBaseUrl, string $sCookiePath, string $sMemb
     }
 
     $aMessage = request($sMessageUrl, $sCookiePath);
+    assertJourneyResponse('recipient private message', $aMessage, ['marker' => 'A private test message.'], true);
     $sReportUrl = htmlXPath($aMessage['body'])->evaluate('string(//a[normalize-space()="Report message"]/@href)');
     if (!is_string($sReportUrl) || !str_starts_with($sReportUrl, $sBaseUrl . '/')) {
         fail('The received message did not link to its report form.');
@@ -209,6 +210,7 @@ function auditMessageReport(string $sBaseUrl, string $sCookiePath, string $sMemb
         // Confirm this is the authenticated sender, rather than a guest rejected by the login gate.
         $aPage = request($sBaseUrl . '/user/account/index', $sSenderCookie);
         assertJourneyResponse('report fixture sender', $aPage, ['marker' => 'release-profile'], true);
+        auditMessagePrivacy($sBaseUrl, $sMessageUrl, $sSenderCookie, $sMemberPassword);
         $aDenied = request($sReportUrl, $sSenderCookie);
         if ($aDenied['status'] !== 404 || str_contains($aDenied['body'], 'id="report-message-form"')) {
             fail('A sender could open the recipient’s message report form.');
@@ -218,6 +220,61 @@ function auditMessageReport(string $sBaseUrl, string $sCookiePath, string $sMemb
     }
 
     fwrite(STDOUT, "PASS: received message report, CSRF, repeat submission, and recipient access.\n");
+}
+
+function auditMessagePrivacy(
+    string $sBaseUrl,
+    string $sInboxMessageUrl,
+    string $sSenderCookie,
+    string $sMemberPassword
+): void {
+    $sPrivateSubject = 'Report fixture';
+    $sPrivateMessage = 'A private test message.';
+    $aOutbox = request($sBaseUrl . '/mail/main/outbox', $sSenderCookie);
+    $sOutboxMessageUrl = htmlXPath($aOutbox['body'])->evaluate(
+        'string(//a[div[@class="subject" and normalize-space()="Report fixture"]]/@href)'
+    );
+    if (!is_string($sOutboxMessageUrl) || !str_starts_with($sOutboxMessageUrl, $sBaseUrl . '/')) {
+        fail('The sender could not find the private message in the outbox.');
+    }
+    $aSentMessage = request($sOutboxMessageUrl, $sSenderCookie);
+    assertJourneyResponse('sender private message', $aSentMessage, ['marker' => $sPrivateMessage], true);
+
+    $sOutsiderCookie = tempnam(sys_get_temp_dir(), 'ph7-mail-outsider-');
+    $sGuestCookie = tempnam(sys_get_temp_dir(), 'ph7-mail-guest-');
+    if (!is_string($sOutsiderCookie) || !is_string($sGuestCookie)) {
+        foreach ([$sOutsiderCookie, $sGuestCookie] as $sCookie) {
+            if (is_string($sCookie)) {
+                @unlink($sCookie);
+            }
+        }
+        fail('Could not initialise independent private-message test sessions.');
+    }
+
+    try {
+        signIn($sBaseUrl, $sOutsiderCookie, $sMemberPassword, 'release-outsider@ph7builder.test');
+        $aAccount = request($sBaseUrl . '/user/account/index', $sOutsiderCookie);
+        assertJourneyResponse('unrelated member', $aAccount, ['marker' => 'release-outsider'], true);
+
+        foreach ([$sInboxMessageUrl, $sOutboxMessageUrl] as $sUrl) {
+            $aDenied = request($sUrl, $sOutsiderCookie);
+            if (str_contains($aDenied['body'], $sPrivateSubject) || str_contains($aDenied['body'], $sPrivateMessage)) {
+                fail('An unrelated member could read a private message.');
+            }
+            assertJourneyResponse('unrelated member message denial', $aDenied, ['marker' => 'That message was not found.'], true);
+
+            $aGuest = request($sUrl, $sGuestCookie);
+            if (str_contains($aGuest['body'], $sPrivateSubject) || str_contains($aGuest['body'], $sPrivateMessage)) {
+                fail('An unauthenticated visitor could read a private message.');
+            }
+            assertJourneyResponse('anonymous message denial', $aGuest, ['marker' => 'form_login_user'], false);
+        }
+    } finally {
+        @unlink($sOutsiderCookie);
+        @unlink($sGuestCookie);
+    }
+
+    fwrite(STDOUT, "PASS: private message access for recipient, sender, unrelated member and guest.\n");
 }
 
 function auditEmptyMemberSearch(string $sBaseUrl, string $sCookiePath): void
