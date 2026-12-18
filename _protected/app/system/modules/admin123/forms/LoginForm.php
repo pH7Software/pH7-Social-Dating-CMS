@@ -68,7 +68,10 @@ class LoginForm implements Authenticable
      */
     public static function isCaptchaEligible(): bool
     {
-        return (new Session)->exists('captcha_admin_enabled');
+        // The admin login CAPTCHA must not depend on a client-resettable
+        // session flag. Always rendering it prevents a fresh session from
+        // bypassing the brute-force protection.
+        return true;
     }
 
     /**

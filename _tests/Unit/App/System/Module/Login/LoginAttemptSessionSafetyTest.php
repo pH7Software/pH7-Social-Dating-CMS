@@ -10,6 +10,9 @@ declare(strict_types=1);
 
 namespace PH7\Test\Unit\App\System\Module\Login;
 
+require_once PH7_PATH_SYS_MOD . 'admin123/forms/LoginForm.php';
+
+use PH7\LoginForm;
 use PHPUnit\Framework\TestCase;
 
 final class LoginAttemptSessionSafetyTest extends TestCase
@@ -28,6 +31,22 @@ final class LoginAttemptSessionSafetyTest extends TestCase
             $this->assertStringContainsString('destroy', strtolower($sSource));
             $this->assertStringNotContainsString('clearLoginAttempts', $sSource);
             $this->assertStringNotContainsString('new SecurityModel', $sSource);
+        }
+    }
+
+    public function testAdminCaptchaRequirementIsNotSessionControlled(): void
+    {
+        $this->assertTrue(LoginForm::isCaptchaEligible());
+
+        $aFiles = [
+            PH7_PATH_SYS_MOD . 'admin123/forms/LoginForm.php',
+            PH7_PATH_SYS_MOD . 'admin123/forms/processing/LoginFormProcess.php'
+        ];
+
+        foreach ($aFiles as $sFile) {
+            $sSource = file_get_contents($sFile);
+            $this->assertIsString($sSource);
+            $this->assertStringNotContainsString('captcha_admin_enabled', $sSource);
         }
     }
 }
