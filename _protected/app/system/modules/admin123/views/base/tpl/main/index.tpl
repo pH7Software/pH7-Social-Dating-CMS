@@ -4,6 +4,8 @@
 
 {manual_include 'launch_readiness.inc.tpl'}
 
+{manual_include 'revenue_readiness.inc.tpl'}
+
 {manual_include 'stat.tpl'}
 
 {if $is_news_feed}
