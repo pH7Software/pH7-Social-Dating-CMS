@@ -14,8 +14,6 @@ defined('PH7') or exit('Restricted access');
 
 use PH7\Framework\Error\CException\PH7InvalidArgumentException;
 use PH7\Framework\Layout\Html\Design;
-use PH7\Framework\Mvc\Model\DbConfig;
-use PH7\Framework\Mvc\Model\Engine\Util\Various;
 use PH7\Framework\Mvc\Model\Security as SecurityModel;
 use PH7\Framework\Mvc\Router\Uri;
 use PH7\Framework\Url\Header;
@@ -62,12 +60,13 @@ class VerificationCodeFormProcess extends Form
 
         /*
          * A 6-digit OTP can be brute-forced in minutes if attempts are unlimited,
-         * so the same per-IP lockout used by the login forms applies here too.
+         * so a mandatory per-IP lockout applies here even if general login
+         * attempt blocking has been disabled in the role settings.
          */
         if ($this->isLockedOut($sMod, $iProfileId, $oSecurityModel)) {
             \PFBC\Form::setError(
                 'form_verification_code',
-                Form::loginAttemptsExceededMsg($this->getAttemptTimeDelay($sMod))
+                Form::loginAttemptsExceededMsg(LoginAttemptCore::getTimeDelay($sMod))
             );
 
             return;
@@ -76,7 +75,7 @@ class VerificationCodeFormProcess extends Form
         $bCheck = $oAuthenticator->verifyCode($sSecret, $sCode, self::OTP_TOLERANCE);
 
         if ($bCheck) {
-            $oSecurityModel->clearLoginAttempts($this->getAttemptTable($sMod));
+            LoginAttemptCore::clear($sMod, $oSecurityModel);
             $sCoreClassName = $this->getClassName($sMod);
             $sCoreModelClassName = $sCoreClassName . 'Model';
             $sCoreModelClass = new $sCoreModelClassName();
@@ -108,7 +107,7 @@ class VerificationCodeFormProcess extends Form
             TwoFactorAuthCore::clearChallenge($this->session);
             $this->redirectToAccountPage($sMod);
         } else {
-            $oSecurityModel->addLoginAttempt($this->getAttemptTable($sMod));
+            LoginAttemptCore::recordFailure($sMod, $oSecurityModel, true);
             \PFBC\Form::setError(
                 'form_verification_code',
                 t('Oops! The Verification Code is incorrect. Please try again.')
@@ -159,51 +158,10 @@ class VerificationCodeFormProcess extends Form
      */
     private function isLockedOut(string $sMod, $iProfileId, SecurityModel $oSecurityModel): bool
     {
-        if (!(bool)DbConfig::getSetting('is' . $this->getSettingRole($sMod) . 'LoginAttempt')) {
-            return false;
-        }
-
-        $iMaxAttempts = (int)DbConfig::getSetting('max' . $this->getSettingRole($sMod) . 'LoginAttempts');
-        $sUserTable = Various::convertModToTable($sMod);
+        $sUserTable = LoginAttemptCore::getUserTable($sMod);
         $sEmail = (string)(new UserCoreModel())->getEmail((int)$iProfileId, $sUserTable);
 
-        return !$oSecurityModel->checkLoginAttempt(
-            $iMaxAttempts,
-            $this->getAttemptTimeDelay($sMod),
-            $sEmail,
-            $this->view,
-            $this->getAttemptTable($sMod),
-            $sUserTable
-        );
-    }
-
-    private function getAttemptTimeDelay(string $sMod): int
-    {
-        return (int)DbConfig::getSetting('login' . $this->getSettingRole($sMod) . 'AttemptTime');
-    }
-
-    private function getAttemptTable(string $sMod): string
-    {
-        switch ($sMod) {
-            case 'affiliate':
-                return DbTableName::AFFILIATE_ATTEMPT_LOGIN;
-            case PH7_ADMIN_MOD:
-                return DbTableName::ADMIN_ATTEMPT_LOGIN;
-            default:
-                return DbTableName::MEMBER_ATTEMPT_LOGIN;
-        }
-    }
-
-    private function getSettingRole(string $sMod): string
-    {
-        switch ($sMod) {
-            case 'affiliate':
-                return 'Affiliate';
-            case PH7_ADMIN_MOD:
-                return 'Admin';
-            default:
-                return 'User';
-        }
+        return !LoginAttemptCore::isAllowed($sMod, $sEmail, $this->view, $oSecurityModel, true);
     }
 
     private function getAccountUrl(string $sModName): string
