@@ -15838,3 +15838,43 @@ msgstr ""
 #: _protected/app/system/modules/admin123/views/base/tpl/info/launchreadiness.tpl
 msgid "Public signup is unavailable while maintenance mode is on."
 msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/main/revenue_readiness.inc.tpl
+msgid "Paid membership readiness (optional)"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/main/revenue_readiness.inc.tpl
+msgid "%0% of %1% payment essentials are ready."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/main/revenue_readiness.inc.tpl
+msgid "Paid membership readiness"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/main/revenue_readiness.inc.tpl
+msgid "Ready"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/main/revenue_readiness.inc.tpl
+msgid "Needs attention"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/main/revenue_readiness.inc.tpl
+msgid "Enable the payment module"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/main/revenue_readiness.inc.tpl
+msgid "Enable at least one paid membership"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/main/revenue_readiness.inc.tpl
+msgid "Configure an available payment gateway"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/main/revenue_readiness.inc.tpl
+msgid "Your paid membership checkout is ready for a complete sandbox purchase test."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/main/revenue_readiness.inc.tpl
+msgid "Complete these essentials before promoting paid memberships to members."
+msgstr ""
