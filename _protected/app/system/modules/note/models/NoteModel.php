@@ -397,17 +397,20 @@ class NoteModel extends NoteCoreModel
 
     /**
      * @param int $iNoteId
+     * @param int $iProfileId
      *
      * @return void
      */
-    public function deleteCategory($iNoteId)
+    public function deleteCategory($iNoteId, $iProfileId)
     {
         $iNoteId = (int)$iNoteId;
+        $iProfileId = (int)$iProfileId;
 
         $rStmt = Db::getInstance()->prepare(
-            'DELETE FROM' . Db::prefix(DbTableName::NOTE_CATEGORY) . 'WHERE noteId = :noteId'
+            'DELETE FROM' . Db::prefix(DbTableName::NOTE_CATEGORY) . 'WHERE noteId = :noteId AND profileId = :profileId'
         );
         $rStmt->bindValue(':noteId', $iNoteId, PDO::PARAM_INT);
+        $rStmt->bindValue(':profileId', $iProfileId, PDO::PARAM_INT);
         $rStmt->execute();
     }
 

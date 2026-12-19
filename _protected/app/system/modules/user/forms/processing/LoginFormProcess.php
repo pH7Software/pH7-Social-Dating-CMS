@@ -14,7 +14,6 @@ defined('PH7') or exit('Restricted access');
 
 use PH7\Framework\Geo\Ip\Geo;
 use PH7\Framework\Module\Various as SysMod;
-use PH7\Framework\Mvc\Model\DbConfig;
 use PH7\Framework\Mvc\Model\Security as SecurityModel;
 use PH7\Framework\Mvc\Request\Http as HttpRequest;
 use PH7\Framework\Mvc\Router\Uri;
@@ -37,9 +36,9 @@ class LoginFormProcess extends Form implements LoginableForm
         $oSecurityModel = new SecurityModel;
         $sEmail = $this->httpRequest->post('mail');
         $sPassword = $this->httpRequest->post('password', HttpRequest::NO_CLEAN);
-        $iTimeDelay = (int)DbConfig::getSetting('loginUserAttemptTime');
+        $iTimeDelay = LoginAttemptCore::getTimeDelay('user');
 
-        if ($this->isLockedOut($sEmail, $oSecurityModel)) {
+        if (!LoginAttemptCore::isAllowed('user', $sEmail, $this->view, $oSecurityModel)) {
             \PFBC\Form::setError('form_login_user', Form::loginAttemptsExceededMsg($iTimeDelay));
             return;
         }
@@ -50,7 +49,7 @@ class LoginFormProcess extends Form implements LoginableForm
             return;
         }
 
-        $oSecurityModel->clearLoginAttempts();
+        LoginAttemptCore::clear('user', $oSecurityModel);
         $this->session->remove('captcha_user_enabled');
         $iProfileId = $this->oUserModel->getId($sEmail);
         $oUserData = $this->oUserModel->readProfile($iProfileId);
@@ -111,29 +110,6 @@ class LoginFormProcess extends Form implements LoginableForm
     }
 
     /**
-     * Checks if the current IP is locked out.
-     */
-    private function isLockedOut(string $sEmail, SecurityModel $oSecurityModel): bool
-    {
-        $bIsLoginAttempt = (bool)DbConfig::getSetting('isUserLoginAttempt');
-        $iMaxAttempts = (int)DbConfig::getSetting('maxUserLoginAttempts');
-        $iTimeDelay = (int)DbConfig::getSetting('loginUserAttemptTime');
-
-        if (!$bIsLoginAttempt) {
-            return false;
-        }
-
-        return !$oSecurityModel->checkLoginAttempt(
-            $iMaxAttempts,
-            $iTimeDelay,
-            $sEmail,
-            $this->view,
-            DbTableName::MEMBER_ATTEMPT_LOGIN,
-            DbTableName::MEMBER
-        );
-    }
-
-    /**
      * Handles login failure logic for incorrect email or password.
      */
     private function handleLoginFailure(int $iLoginStatus, string $sEmail, SecurityModel $oSecurityModel): void
@@ -158,9 +134,7 @@ class LoginFormProcess extends Form implements LoginableForm
                 '*****',
                 'Failed! Incorrect Password'
             );
-            if ((bool)DbConfig::getSetting('isUserLoginAttempt')) {
-                $oSecurityModel->addLoginAttempt();
-            }
+            LoginAttemptCore::recordFailure('user', $oSecurityModel);
             $this->enableCaptcha();
             $sWrongPwdTxt = t('Oops! This password you entered is incorrect.') . '<br />';
             $sWrongPwdTxt .= t('Please try again (make sure your caps lock is off).') . '<br />';

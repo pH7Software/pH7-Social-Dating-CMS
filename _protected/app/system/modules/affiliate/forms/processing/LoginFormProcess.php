@@ -12,7 +12,6 @@ namespace PH7;
 
 defined('PH7') or exit('Restricted access');
 
-use PH7\Framework\Mvc\Model\DbConfig;
 use PH7\Framework\Mvc\Model\Security as SecurityModel;
 use PH7\Framework\Mvc\Request\Http as HttpRequest;
 use PH7\Framework\Mvc\Router\Uri;
@@ -36,19 +35,9 @@ class LoginFormProcess extends Form implements LoginableForm
         $sPassword = $this->httpRequest->post('password', HttpRequest::NO_CLEAN);
 
         /** Check if the connection is not locked **/
-        $bIsLoginAttempt = (bool)DbConfig::getSetting('isAffiliateLoginAttempt');
-        $iMaxAttempts = (int)DbConfig::getSetting('maxAffiliateLoginAttempts');
-        $iTimeDelay = (int)DbConfig::getSetting('loginAffiliateAttemptTime');
+        $iTimeDelay = LoginAttemptCore::getTimeDelay('affiliate');
 
-        if ($bIsLoginAttempt && !$oSecurityModel->checkLoginAttempt(
-                $iMaxAttempts,
-                $iTimeDelay,
-                $sEmail,
-                $this->view,
-                DbTableName::AFFILIATE_ATTEMPT_LOGIN,
-                DbTableName::AFFILIATE
-            )
-        ) {
+        if (!LoginAttemptCore::isAllowed('affiliate', $sEmail, $this->view, $oSecurityModel)) {
             \PFBC\Form::setError('form_login_aff', Form::loginAttemptsExceededMsg($iTimeDelay));
             return; // Stop execution of the method.
         }
@@ -80,9 +69,7 @@ class LoginFormProcess extends Form implements LoginableForm
                     DbTableName::AFFILIATE_LOG_LOGIN
                 );
 
-                if ($bIsLoginAttempt) {
-                    $oSecurityModel->addLoginAttempt(DbTableName::AFFILIATE_ATTEMPT_LOGIN);
-                }
+                LoginAttemptCore::recordFailure('affiliate', $oSecurityModel);
 
                 $this->enableCaptcha();
                 $sWrongPwdTxt = t('Oops! This password you entered is incorrect.') . '<br />';
@@ -91,7 +78,7 @@ class LoginFormProcess extends Form implements LoginableForm
                 \PFBC\Form::setError('form_login_aff', $sWrongPwdTxt);
             }
         } else {
-            $oSecurityModel->clearLoginAttempts(DbTableName::AFFILIATE_ATTEMPT_LOGIN);
+            LoginAttemptCore::clear('affiliate', $oSecurityModel);
             $this->session->remove('captcha_aff_enabled');
             $iProfileId = $this->oAffModel->getId($sEmail, null, DbTableName::AFFILIATE);
             $oAffData = $this->oAffModel->readProfile($iProfileId, DbTableName::AFFILIATE);

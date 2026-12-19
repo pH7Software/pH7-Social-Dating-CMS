@@ -158,7 +158,7 @@ class EditNoteFormProcess extends Form implements NudityDetectable
             }
 
             // First, delete the categories, in order to update them after with the new changes.
-            $oNoteModel->deleteCategory($iNoteId);
+            $oNoteModel->deleteCategory($iNoteId, $iProfileId);
 
             foreach ($aCategoryIds as $iCategoryId) {
                 $oNoteModel->addCategory($iCategoryId, $iNoteId, $iProfileId);
