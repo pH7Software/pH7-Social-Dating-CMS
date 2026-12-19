@@ -302,9 +302,17 @@ function auditAdminJourneys(string $sBaseUrl): void
         $sAdminUrl = $sBaseUrl . '/admin123/main/login';
         $aPage = request($sAdminUrl, $sAdminCookie);
         $aFields = hiddenFormFields($aPage['body'], '//input[@name="submit_admin_login"]/ancestor::form[1]');
+        $aCaptcha = request(
+            $sBaseUrl . '/asset/file/captcha/?r=' . rawurlencode((string)microtime(true)),
+            $sAdminCookie
+        );
+        if ($aCaptcha['status'] !== 200 || !str_starts_with($aCaptcha['body'], "\x89PNG")) {
+            fail('The admin login CAPTCHA image could not be generated.');
+        }
         $aFields['mail'] = 'login@ph7builder.test';
         $aFields['username'] = 'releasegate';
         $aFields['password'] = getenv('PH7_RELEASE_ADMIN_PASSWORD') ?: 'Gate-Smoke!72-Blue-Quartz';
+        $aFields['captcha'] = captchaAnswerFromSession($sAdminCookie);
         request($sAdminUrl, $sAdminCookie, $aFields);
 
         $aReadiness = request($sBaseUrl . '/admin123/info/launchreadiness', $sAdminCookie);
@@ -371,6 +379,50 @@ function hiddenFormFields(string $sHtml, string $sFormXPath): array
     return $aFields;
 }
 
+function captchaAnswerFromSession(string $sCookiePath): string
+{
+    $sCookieContents = file_get_contents($sCookiePath);
+    if (!is_string($sCookieContents)) {
+        fail('The release-gate audit could not read the admin session cookie jar.');
+    }
+
+    $sSessionId = '';
+    foreach (preg_split('/\R/', $sCookieContents) ?: [] as $sLine) {
+        $sLine = trim($sLine);
+        if (str_starts_with($sLine, '#HttpOnly_')) {
+            $sLine = substr($sLine, 1);
+        } elseif ($sLine === '' || str_starts_with($sLine, '#')) {
+            continue;
+        }
+
+        $aParts = preg_split('/\s+/', $sLine);
+        if (is_array($aParts) && count($aParts) >= 7 && $aParts[5] === 'PHS7SESS') {
+            $sSessionId = $aParts[6];
+        }
+    }
+
+    if ($sSessionId === '') {
+        fail('The release-gate audit could not identify the admin session.');
+    }
+
+    $sConfiguredPath = (string)session_save_path();
+    $aConfiguredPath = explode(';', $sConfiguredPath);
+    $sSessionPath = (string)(end($aConfiguredPath) ?: sys_get_temp_dir());
+    $sSessionFile = rtrim($sSessionPath, '/\\') . '/sess_' . $sSessionId;
+
+    for ($iAttempt = 0; $iAttempt < 20; ++$iAttempt) {
+        $sSessionContents = @file_get_contents($sSessionFile);
+        if (is_string($sSessionContents)
+            && preg_match('/(?:^|;)[^;]*rand_code\|s:\d+:"([a-f0-9]{5,14})";/', $sSessionContents, $aMatches) === 1
+        ) {
+            return $aMatches[1];
+        }
+        usleep(25000);
+    }
+
+    fail('The release-gate audit could not read the generated admin CAPTCHA answer.');
+}
+
 function performanceMetrics(string $sHtml): array
 {
     if (preg_match(
@@ -415,9 +467,11 @@ function request(string $sUrl, string $sCookiePath, ?array $aFields = null): arr
     $sError = curl_error($oCurl);
 
     if (!is_string($sBody)) {
+        curl_close($oCurl);
         fail('Installed application request failed: ' . $sError);
     }
 
+    curl_close($oCurl);
     return ['status' => $iStatus, 'body' => $sBody, 'seconds' => $fSeconds];
 }
 
