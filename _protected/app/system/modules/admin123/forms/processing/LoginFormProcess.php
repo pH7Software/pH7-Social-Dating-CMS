@@ -38,20 +38,9 @@ class LoginFormProcess extends Form implements LoginableForm
         $sPassword = $this->httpRequest->post('password', HttpRequest::NO_CLEAN);
 
         /*** Check if the connection is not locked ***/
-        $bIsLoginAttempt = (bool)DbConfig::getSetting('isAdminLoginAttempt');
-        $iMaxAttempts = (int)DbConfig::getSetting('maxAdminLoginAttempts');
-        $iTimeDelay = (int)DbConfig::getSetting('loginAdminAttemptTime');
+        $iTimeDelay = LoginAttemptCore::getTimeDelay(PH7_ADMIN_MOD);
 
-        if ($bIsLoginAttempt &&
-            !$oSecurityModel->checkLoginAttempt(
-                $iMaxAttempts,
-                $iTimeDelay,
-                $sEmail,
-                $this->view,
-                DbTableName::ADMIN_ATTEMPT_LOGIN,
-                DbTableName::ADMIN
-            )
-        ) {
+        if (!LoginAttemptCore::isAllowed(PH7_ADMIN_MOD, $sEmail, $this->view, $oSecurityModel)) {
             \PFBC\Form::setError('form_admin_login', Form::loginAttemptsExceededMsg($iTimeDelay));
             return; // Stop execution of the method.
         }
@@ -73,9 +62,7 @@ class LoginFormProcess extends Form implements LoginableForm
                     DbTableName::ADMIN_LOG_LOGIN
                 );
 
-                if ($bIsLoginAttempt) {
-                    $oSecurityModel->addLoginAttempt(DbTableName::ADMIN_ATTEMPT_LOGIN);
-                }
+                LoginAttemptCore::recordFailure(PH7_ADMIN_MOD, $oSecurityModel);
 
                 $this->enableCaptcha();
                 \PFBC\Form::setError('form_admin_login', t('"Email", "Username" or "Password" is incorrect'));
@@ -91,8 +78,7 @@ class LoginFormProcess extends Form implements LoginableForm
                 );
             }
         } else {
-            $oSecurityModel->clearLoginAttempts(DbTableName::ADMIN_ATTEMPT_LOGIN);
-            $this->session->remove('captcha_admin_enabled');
+            LoginAttemptCore::clear(PH7_ADMIN_MOD, $oSecurityModel);
             $iProfileId = $this->oAdminModel->getId($sEmail, null, DbTableName::ADMIN);
             $oAdminData = $this->oAdminModel->readProfile($iProfileId, DbTableName::ADMIN);
             $this->updatePwdHashIfNeeded($sPassword, $oAdminData->password, $sEmail);
@@ -134,7 +120,8 @@ class LoginFormProcess extends Form implements LoginableForm
      */
     public function enableCaptcha(): void
     {
-        $this->session->set('captcha_admin_enabled', 1);
+        // The admin login form always includes a CAPTCHA. Do not store a
+        // client-resettable session flag to decide whether it is required.
     }
 
     /**

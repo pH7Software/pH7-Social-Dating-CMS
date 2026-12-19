@@ -46,6 +46,10 @@ final class VerificationCodeFormProcessTest extends TestCase
         $_SERVER['HTTP_USER_AGENT'] = 'pH7Builder regression test';
         $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
         VerificationFormStub::$oSession = new Session();
+        VerificationSettingsStub::$bLoginAttemptEnabled = true;
+        VerificationSecurityStub::$bAllowed = true;
+        VerificationSecurityStub::$iAttempts = 0;
+        VerificationPfbcStub::$bError = false;
         $_SESSION = [];
     }
 
@@ -145,6 +149,18 @@ final class VerificationCodeFormProcessTest extends TestCase
         new \PH7\VerificationCodeFormProcess('user');
         self::assertFalse(VerificationFormStub::$oSession->exists('member_id'));
         self::assertFalse(VerificationRememberMeStub::$bEnabled);
+        self::assertTrue(VerificationPfbcStub::$bError);
+    }
+
+    public function testTwoFactorRateLimitCannotBeDisabledWithGeneralLoginSetting(): void
+    {
+        $this->prepareChallenge('user', 1, 0);
+        VerificationSettingsStub::$bLoginAttemptEnabled = false;
+        VerificationSecurityStub::$bAllowed = false;
+
+        new \PH7\VerificationCodeFormProcess('user');
+
+        self::assertFalse(VerificationFormStub::$oSession->exists('member_id'));
         self::assertTrue(VerificationPfbcStub::$bError);
     }
 
@@ -275,8 +291,14 @@ final class VerificationSecurityStub
 
 final class VerificationSettingsStub
 {
+    public static bool $bLoginAttemptEnabled = true;
+
     public static function getSetting(string $sName): int
     {
+        if ($sName === 'isUserLoginAttempt') {
+            return self::$bLoginAttemptEnabled ? 1 : 0;
+        }
+
         return $sName === 'maxUserLoginAttempts' ? 5 : 1;
     }
 }
