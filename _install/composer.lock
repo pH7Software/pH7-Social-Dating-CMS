@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d89619ed49aea786d06cc6231195a73a",
+    "content-hash": "a2ea4c8407194925a5a6de3d629b6330",
     "packages": [
         {
             "name": "smarty/smarty",
@@ -178,5 +178,8 @@
         "php": ">=8.3 <8.6"
     },
     "platform-dev": {},
+    "platform-overrides": {
+        "php": "8.3.0"
+    },
     "plugin-api-version": "2.9.0"
 }

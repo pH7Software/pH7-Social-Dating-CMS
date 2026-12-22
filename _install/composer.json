@@ -3,6 +3,11 @@
   "description": "Installer dependencies for pH7Builder",
   "type": "project",
   "license": "MIT",
+  "config": {
+    "platform": {
+      "php": "8.3.0"
+    }
+  },
   "require": {
     "php": ">=8.3 <8.6",
     "smarty/smarty": "^5.9.5"
