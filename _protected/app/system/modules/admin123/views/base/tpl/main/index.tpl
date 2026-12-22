@@ -4,6 +4,10 @@
 
 {manual_include 'launch_readiness.inc.tpl'}
 
+{if $show_marketplace_discovery}
+  {manual_include 'marketplace_discovery.inc.tpl'}
+{/if}
+
 {manual_include 'revenue_readiness.inc.tpl'}
 
 {manual_include 'stat.tpl'}

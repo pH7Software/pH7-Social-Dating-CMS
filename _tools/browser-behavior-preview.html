@@ -31,6 +31,8 @@
         <div id="splash_fixture"></div>
     </section>
 
+    <div id="marketplace_discovery_fixture"></div>
+
     <p id="browser_behavior_result" role="status">Checks have not run.</p>
 </main>
 
@@ -215,10 +217,36 @@
         assert(oVideo.preload === 'none', 'Do not preload the splash video.');
     }
 
+    async function checkMarketplaceDiscovery() {
+        const sTemplate = '/_protected/app/system/modules/admin123/views/base/tpl/main/marketplace_discovery.inc.tpl';
+        const sScript = '/templates/system/modules/admin123/themes/base/js/marketplace-discovery.js';
+        const sKey = 'ph7-marketplace-discovery:browser-audit';
+        localStorage.removeItem(sKey);
+        try {
+            await loadTemplate(sTemplate, 'marketplace_discovery_fixture');
+            let oPanel = document.querySelector('[data-marketplace-discovery]');
+            oPanel.dataset.marketplaceDiscovery = 'browser-audit';
+            assert(oPanel.classList.contains('hidden'), 'The invitation must stay hidden until browser preferences are checked.');
+            await loadScript(sScript);
+            assert(!oPanel.classList.contains('hidden'), 'An eligible installation should see the optional invitation.');
+            assert(oPanel.querySelector('a').href === 'https://ph7builder.com/marketplace/', 'The invitation must link to the official Marketplace.');
+            oPanel.querySelector('[data-dismiss-marketplace-discovery]').click();
+            assert(oPanel.classList.contains('hidden'), 'Dismissing the invitation must immediately hide it.');
+            await loadTemplate(sTemplate, 'marketplace_discovery_fixture');
+            oPanel = document.querySelector('[data-marketplace-discovery]');
+            oPanel.dataset.marketplaceDiscovery = 'browser-audit';
+            await loadScript(sScript);
+            assert(oPanel.classList.contains('hidden'), 'Dismissal must persist across dashboard visits.');
+        } finally {
+            localStorage.removeItem(sKey);
+        }
+    }
+
     async function runChecks() {
         try {
             await checkProfileDecisions();
             await checkSplashVideoPreferences();
+            await checkMarketplaceDiscovery();
             assert(document.documentElement.scrollWidth <= innerWidth, 'Keep the preview inside the viewport.');
         } catch (oError) {
             aFailures.push('Unexpected check error: ' + oError.message);
