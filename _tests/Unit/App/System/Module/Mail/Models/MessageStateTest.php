@@ -50,6 +50,17 @@ final class MessageStateTest extends TestCase
         self::assertFalse($oModel->readSentMsg(10, 1));
     }
 
+    public function testLegacySelfAddressedMessageCanBeRestored(): void
+    {
+        $this->oDatabase->exec('INSERT INTO ph7_messages (messageId, sender, recipient) VALUES (2, 10, 10)');
+        $oModel = new MailModel();
+        self::assertTrue($oModel->setTo(10, 2, MailModel::TRASH_MODE));
+        self::assertSame('sender,recipient', $oModel->getMsg(2)->trash);
+        self::assertTrue($oModel->setTo(10, 2, MailModel::RESTORE_MODE));
+        self::assertSame('', $oModel->getMsg(2)->trash);
+        self::assertNotFalse($oModel->readMsg(10, 2));
+    }
+
     public function testUnrelatedMemberCannotChangeMessageState(): void
     {
         $oModel = new MailModel();

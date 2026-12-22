@@ -210,10 +210,10 @@ class MailModel extends MailCoreModel
         $sField = $sMode === self::DELETE_MODE ? 'toDelete' : 'trash';
 
         // Preserve concurrent actions by the other member using the current row.
-        if ($sMode === self::RESTORE_MODE) {
+        if ((int)$oData->sender === (int)$oData->recipient) {
+            $sValue = $sMode === self::RESTORE_MODE ? "''" : "'sender,recipient'";
+        } elseif ($sMode === self::RESTORE_MODE) {
             $sValue = sprintf("CASE WHEN FIND_IN_SET('%s', %s) THEN '%s' ELSE '' END", $sOtherFieldId, $sField, $sOtherFieldId);
-        } elseif ((int)$oData->sender === (int)$oData->recipient) {
-            $sValue = "'sender,recipient'";
         } else {
             $sValue = sprintf("CASE WHEN FIND_IN_SET('%s', %s) THEN 'sender,recipient' ELSE '%s' END", $sOtherFieldId, $sField, $sFieldId);
         }
