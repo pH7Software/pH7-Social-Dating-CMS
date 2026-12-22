@@ -12,9 +12,6 @@
         </p>
 
         <p>{lang 'Financial support is optional and helps fund continued maintenance.'}</p>
-        <form action="{form_action}" method="post">
-            {form_body}
-            <input type="image" name="submit" src="{url_tpl_mod_img}paypal-donate.en.png" alt="{lang 'Donate with PayPal'}" />
-        </form>
+        {manual_include 'support_actions.inc.tpl'}
     </div>
 </div>
