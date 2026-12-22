@@ -105,6 +105,8 @@
             const $oJoin = $('#preview_join');
             const $oLoginButton = $('#preview_login button[type=submit]');
             const $oJoinButton = $oJoin.find('button[type=submit]');
+            assert($oLoginButton.find('.ui-button-icon.ui-icon-key').length === 1, 'Render the configured login button icon.');
+            assert($oJoinButton.find('.ui-button-icon.ui-icon-person').length === 1, 'Render the configured signup button icon.');
             const $oAgreement = $oJoin.find('input[name="agree[]"]');
             $oAgreement.prop('checked', false).trigger('change');
             assert(!$oLoginButton.prop('disabled'), 'Agreement must not disable login.');

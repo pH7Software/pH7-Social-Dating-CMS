@@ -55,7 +55,7 @@ class Button extends Element
             property.  See http://jqueryui.com/themeroller/ for a complete list of available
             icons.*/
             if (!empty($this->icon)) {
-                echo '{ icons: { primary: "ui-icon-', $this->icon, '" } }';
+                echo '{ icon: "ui-icon-', $this->icon, '" }';
             }
 
             echo ');';
