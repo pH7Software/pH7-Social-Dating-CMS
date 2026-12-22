@@ -99,6 +99,7 @@ mysqldump \
     --single-transaction \
     --skip-lock-tables \
     --no-tablespaces \
+    --set-gtid-purged=OFF \
     "$UPGRADE_DATABASE" > "$BACKUP_FILE"
 
 mysql_command "$UPGRADE_DATABASE" < "$PROJECT_ROOT/_repository/upgrade/19.4.0-20.0.0/data/sql/MySQL/upgrade.sql"
