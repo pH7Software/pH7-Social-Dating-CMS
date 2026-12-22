@@ -41,6 +41,21 @@
     font-style: italic;
 }
 
+.action .btn-link {
+    margin: 0;
+    padding: 2px 4px;
+    font: inherit;
+    vertical-align: baseline;
+    color: var(--ph7-link, #08c);
+    transition: color var(--ph7-transition, 160ms);
+}
+
+.action .btn-link:hover,
+.action .btn-link:focus {
+    color: var(--ph7-link-hover, #F24C9E);
+    text-decoration: none;
+}
+
 /* 1250px or less */
 @media (max-width: 1250px) {
     .date {
