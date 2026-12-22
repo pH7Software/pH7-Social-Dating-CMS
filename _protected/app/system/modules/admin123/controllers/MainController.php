@@ -36,7 +36,16 @@ class MainController extends Controller
 
         $this->view->is_news_feed = (bool)DbConfig::getSetting('isSoftwareNewsFeed');
         $this->view->software_blog_url = self::SOFTWARE_BLOG_URL;
-        $this->view->show_get_started_section = $this->isWebsiteNew();
+        $iSiteCreationDate = VDate::getTime(StatisticCoreModel::getDateOfCreation());
+        $this->view->show_get_started_section = $this->isWebsiteNew($iSiteCreationDate);
+        $this->view->show_marketplace_discovery = MarketplaceDiscovery::isEligible($iSiteCreationDate, time());
+        $this->view->marketplace_discovery_key = PH7_URL_ROOT . ':' . $iSiteCreationDate;
+        if ($this->view->show_marketplace_discovery) {
+            $this->design->addJs(
+                PH7_LAYOUT . PH7_SYS . PH7_MOD . $this->registry->module . PH7_SH . PH7_TPL . PH7_TPL_MOD_NAME . PH7_SH . PH7_JS,
+                'marketplace-discovery.js'
+            );
+        }
         $this->view->is_payment_enabled = SysMod::isEnabled('payment');
         $this->view->is_profile_faker_enabled = SysMod::isEnabled('profile-faker');
         $this->view->launch_needs_attention = HealthReport::hasFailures(
@@ -319,10 +328,8 @@ class MainController extends Controller
         }
     }
 
-    private function isWebsiteNew(): bool
+    private function isWebsiteNew(int $iSiteCreationDate): bool
     {
-        $iSiteCreationDate = VDate::getTime(StatisticCoreModel::getDateOfCreation());
-
         return VDate::setTime('-' . self::DURATION_SITE_CONSIDERED_NEW) <= $iSiteCreationDate;
     }
 
