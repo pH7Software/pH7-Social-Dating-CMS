@@ -80,8 +80,14 @@ final class StoredContentOutputTest extends TestCase
     }
 
     #[DataProvider('messageProvider')]
-    public function testStoredMessageIsEscapedInMemberAndAdminLists(bool $bAdmin, string $sContent, string $sExpectedText): void
-    {
+    public function testStoredMessageIsEscapedInMemberAndAdminLists(
+        bool $bAdmin,
+        string $sContent,
+        string $sExpectedText,
+        string $sTitle = 'Hello',
+        string $sExpectedSubject = 'Hello',
+        ?string $sExpectedPreview = null
+    ): void {
         require_once PH7_PATH_SYS_MOD . 'mail/models/MailModel.php';
 
         $aVariables = [
@@ -94,7 +100,7 @@ final class StoredContentOutputTest extends TestCase
                 'messageId' => 1,
                 'username' => 'sender',
                 'firstName' => 'Sender',
-                'title' => 'Hello',
+                'title' => $sTitle,
                 'message' => $sContent,
                 'sender' => 3,
                 'recipient' => 2,
@@ -126,10 +132,11 @@ final class StoredContentOutputTest extends TestCase
         $this->assertSame(0, $oXPath->query('//script|//svg|//iframe|//img|//@onerror|//@onload')->length);
         $this->assertSame(0, $oXPath->query('//div[@class="message"]/*|//div[@id="divShow_1"]/*')->length);
         $this->assertSame(1, $oXPath->query('//div[@class="message"]')->length);
-        $this->assertSame($sExpectedText, $oXPath->query('//div[@class="message"]')->item(0)->textContent);
+        $this->assertSame($sExpectedPreview ?? $sExpectedText, $oXPath->query('//div[@class="message"]')->item(0)->textContent);
+        $this->assertSame($sExpectedSubject, $oXPath->query('//div[@class="subject"]')->item(0)->textContent);
         $this->assertSame(
-            1,
-            $oXPath->query('//input[@name="action[]"][@aria-label="Select message: Hello"]')->length
+            'Select message: ' . $sExpectedSubject,
+            $oXPath->query('//input[@name="action[]"]')->item(0)->getAttribute('aria-label')
         );
         $this->assertSame(
             1,
@@ -168,6 +175,19 @@ final class StoredContentOutputTest extends TestCase
             }
         }
 
+        $sPrefix = str_repeat('你', 49);
+        $sTitle = str_repeat('é', 19) . '界末';
+        foreach ([false, true] as $bAdmin) {
+            $aCases[($bAdmin ? 'admin: ' : 'member: ') . 'Unicode preview'] = [
+                $bAdmin, $sPrefix . '&amp;後', $sPrefix . '&後',
+                $sTitle, str_repeat('é', 19) . '界', $sPrefix . '&'
+            ];
+            $aCases[($bAdmin ? 'admin: ' : 'member: ') . 'encoded subject'] = [
+                $bAdmin, 'Message', 'Message',
+                '&quot;Hello&quot; &amp; bye', '"Hello" & bye'
+            ];
+        }
+
         return $aCases;
     }
 
@@ -191,7 +211,7 @@ final class StoredContentOutputTest extends TestCase
     private function parseHtml(string $sHtml): \DOMDocument
     {
         $oDocument = new \DOMDocument();
-        $oDocument->loadHTML('<!doctype html><html><body>' . $sHtml . '</body></html>', LIBXML_NOERROR | LIBXML_NOWARNING);
+        $oDocument->loadHTML('<!doctype html><html><head><meta charset="UTF-8"></head><body>' . $sHtml . '</body></html>', LIBXML_NOERROR | LIBXML_NOWARNING);
 
         return $oDocument;
     }
