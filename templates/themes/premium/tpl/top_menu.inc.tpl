@@ -45,6 +45,13 @@
             <i class="fa fa-user-plus"></i> {lang 'Join Now!'}
           </a>
         </li>
+        {if $is_payment_enabled}
+          <li>
+            <a href="{{ $design->url('payment', 'main', 'membership') }}" title="{lang 'Membership plans'}">
+              <i class="fa fa-credit-card"></i> {lang 'Membership plans'}
+            </a>
+          </li>
+        {/if}
         <li>
           <a href="{{ $design->url('user', 'main', 'login') }}" title="{lang 'Login'}" data-load="ajax">
             <i class="fa fa-sign-in"></i> {lang 'Login'}

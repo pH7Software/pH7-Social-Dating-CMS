@@ -253,6 +253,7 @@ abstract class Controller extends Core implements Controllable
             'is_birthday_enabled' => SysMod::isEnabled('birthday'),
             'is_map_enabled' => SysMod::isEnabled('map'),
             'is_friend_enabled' => SysMod::isEnabled('friend'),
+            'is_payment_enabled' => SysMod::isEnabled('payment'),
             'is_pwa_enabled' => SysMod::isEnabled('pwa'),
             'is_smsverification_enabled' => SysMod::isEnabled('sms-verification')
         ];
