@@ -43,7 +43,7 @@ class MailModel extends MailCoreModel
         $rStmt = Db::getInstance()->prepare(
             'SELECT msg.*, m.profileId, m.username, m.firstName FROM' . Db::prefix(DbTableName::MESSAGE) .
             'AS msg LEFT JOIN ' . Db::prefix(DbTableName::MEMBER) . 'AS m ON msg.sender = m.profileId
-            WHERE msg.recipient = :recipient AND msg.messageId = :messageId AND NOT FIND_IN_SET(\'recipient\', msg.trash) LIMIT 1'
+            WHERE msg.recipient = :recipient AND msg.messageId = :messageId AND NOT FIND_IN_SET(\'recipient\', msg.trash) AND NOT FIND_IN_SET(\'recipient\', msg.toDelete) LIMIT 1'
         );
 
         $rStmt->bindValue(':recipient', $iRecipient, \PDO::PARAM_INT);
@@ -206,24 +206,28 @@ class MailModel extends MailCoreModel
         $sFieldId = (int)$oData->sender === (int)$iProfileId ?
             self::SENDER_DB_FIELD :
             self::RECIPIENT_DB_FIELD;
-        if ($sMode === self::RESTORE_MODE) {
-            $sTrashVal = str_replace([$sFieldId, Db::SET_DELIMITER], '', $oData->trash);
-        } else {
-            $sTrashVal = ($oData->sender === $oData->recipient) ? 'sender,recipient' : $sFieldId . (!empty($oData->trash) ? Db::SET_DELIMITER . $oData->trash : '');
-        }
-        unset($oData);
-
+        $sOtherFieldId = $sFieldId === self::SENDER_DB_FIELD ? self::RECIPIENT_DB_FIELD : self::SENDER_DB_FIELD;
         $sField = $sMode === self::DELETE_MODE ? 'toDelete' : 'trash';
+
+        // Preserve concurrent actions by the other member using the current row.
+        if ($sMode === self::RESTORE_MODE) {
+            $sValue = sprintf("CASE WHEN FIND_IN_SET('%s', %s) THEN '%s' ELSE '' END", $sOtherFieldId, $sField, $sOtherFieldId);
+        } elseif ((int)$oData->sender === (int)$oData->recipient) {
+            $sValue = "'sender,recipient'";
+        } else {
+            $sValue = sprintf("CASE WHEN FIND_IN_SET('%s', %s) THEN 'sender,recipient' ELSE '%s' END", $sOtherFieldId, $sField, $sFieldId);
+        }
+
         $sSqlQuery = sprintf(
-            'UPDATE %s SET %s = :val WHERE %s = :profileId AND messageId = :messageId LIMIT 1',
+            'UPDATE %s SET %s = %s WHERE %s = :profileId AND messageId = :messageId',
             Db::prefix(DbTableName::MESSAGE),
             $sField,
+            $sValue,
             $sFieldId
         );
         $rStmt = Db::getInstance()->prepare($sSqlQuery);
         $rStmt->bindValue(':profileId', $iProfileId, \PDO::PARAM_INT);
         $rStmt->bindValue(':messageId', $iMessageId, \PDO::PARAM_INT);
-        $rStmt->bindValue(':val', $sTrashVal, \PDO::PARAM_STR);
 
         return $rStmt->execute();
     }
@@ -259,7 +263,7 @@ class MailModel extends MailCoreModel
 
         switch (true) {
             case $iType === self::INBOX:
-                $sSql = 'msg.sender = m.profileId WHERE (msg.recipient = :profileId) AND (NOT FIND_IN_SET(\'recipient\', msg.trash)) AND';
+                $sSql = 'msg.sender = m.profileId WHERE (msg.recipient = :profileId) AND (NOT FIND_IN_SET(\'recipient\', msg.trash)) AND (NOT FIND_IN_SET(\'recipient\', msg.toDelete)) AND';
                 break;
             case $iType === self::OUTBOX:
                 $sSql = 'msg.recipient = m.profileId WHERE (msg.sender = :profileId) AND (NOT FIND_IN_SET(\'sender\', msg.toDelete)) AND';
