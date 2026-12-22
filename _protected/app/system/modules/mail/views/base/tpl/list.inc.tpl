@@ -13,8 +13,10 @@
                 {* Set Variables *}
                 {{ $username_sender = (empty($msg->username)) ? PH7_ADMIN_USERNAME : $msg->username }}
                 {{ $firstName_sender = (empty($msg->firstName)) ? PH7_ADMIN_USERNAME : $msg->firstName }}
-                {{ $subject = escape(substr(Framework\Security\Ban\Ban::filterWord($msg->title, false),0,20), true) }}
+                {{ $subject = mb_substr(html_entity_decode(escape(Framework\Security\Ban\Ban::filterWord($msg->title, false), true), ENT_QUOTES | ENT_HTML5, PH7_ENCODING), 0, 20, PH7_ENCODING) }}
+                {{ $subject_html = escape($subject) }}
                 {{ $message = escape(Framework\Security\Ban\Ban::filterWord($msg->message), true) }}
+                {{ $message_preview = escape(mb_substr(html_entity_decode($message, ENT_QUOTES | ENT_HTML5, PH7_ENCODING), 0, 50, PH7_ENCODING)) }}
                 {{ $is_outbox = ($msg->sender == $member_id) }}
                 {{ $is_trash = (($msg->sender == $member_id && $msg->trash == 'sender') || ($msg->recipient == $member_id && $msg->trash == 'recipient') && !$is_outbox && !$is_admin) }}
                 {{ $slug_url = ($is_trash ? 'trash' : ($is_outbox ? 'outbox' : 'inbox')) }}
@@ -24,7 +26,7 @@
 
                 <div class="msg_content" id="mail_{% $msg->messageId %}">
                     <div class="left">
-                        <input type="checkbox" name="action[]" value="{% $msg->messageId %}" aria-label="{lang 'Select message'}: {subject}" />
+                        <input type="checkbox" name="action[]" value="{% $msg->messageId %}" aria-label="{lang 'Select message'}: {subject_html}" />
                     </div>
 
                     {if $msg->status == MailModel::UNREAD_STATUS}
@@ -39,8 +41,8 @@
                         <a class="content" title="{lang 'See more'}" href="{{ $design->url('mail','main',$slug_url,$msg->messageId) }}">
                     {/if}
 
-                    <div class="subject">{subject}</div>
-                    <div class="message">{% substr($message,0,50) %}</div>
+                    <div class="subject">{subject_html}</div>
+                    <div class="message">{message_preview}</div>
 
                     </a>
                     {if $is_admin}</div>{/if}
