@@ -385,11 +385,14 @@ A MySQL backup example is:
 
 ```console
 sudo install -d -m 0700 -o deploy -g deploy /var/backups/ph7builder
-mysqldump --single-transaction --routines --triggers --default-character-set=utf8mb4 -u ph7builder -p ph7builder > /var/backups/ph7builder/ph7builder-before-upgrade.sql
+mysqldump --single-transaction --routines --triggers --set-gtid-purged=OFF --default-character-set=utf8mb4 -u ph7builder -p ph7builder > /var/backups/ph7builder/ph7builder-before-upgrade.sql
 ```
 
 Replace the example account names as needed. Keep the dump outside the public
-web root and protect it as production data.
+web root and protect it as production data. This application-only dump omits
+server-wide GTID history so it can be restored to a separate database. For a
+replication or point-in-time recovery backup, follow your MySQL server
+administrator’s backup procedure.
 
 ## Direct 18.5.1 → 18.6.x path
 

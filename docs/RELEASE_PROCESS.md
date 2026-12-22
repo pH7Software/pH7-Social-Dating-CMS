@@ -13,8 +13,12 @@ next development cycle. Restart the complete gate after every accepted change.
 
 ## Automated release gate
 
-The gate requires PHP 8.3, Composer 2, MySQL 8.4, Chrome, Git, Zip, and the
-MySQL client tools. Run it from a clean checkout with the v19.4.0 tag available:
+The reference gate requires PHP 8.3, Composer 2, MySQL 8.4 LTS, Chrome, Git, Zip,
+and the MySQL client tools. Continuous integration also runs the complete gate
+on PHP 8.3 with MySQL 8.0.46 (legacy installations) and PHP 8.5 with MySQL 9.7 LTS.
+All three environments must pass before the required release status check
+succeeds. The reference environment produces the release candidate artefacts.
+Run the gate from a clean checkout with the v19.4.0 tag available:
 
 ```console
 PH7_RELEASE_DB_ADMIN_USER=root \
@@ -24,7 +28,7 @@ composer release-gate
 
 The command performs the following checks against one commit:
 
-1. Validates and audits both Composer dependency locks.
+1. Validates and audits both Composer dependency locks, and checks the actual PHP runtime against them.
 2. Runs PHPStan and the deterministic PHPUnit suite.
 3. Runs the responsive browser smoke journeys.
 4. Loads the fresh schema.

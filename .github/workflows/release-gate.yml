@@ -13,13 +13,26 @@ permissions:
   contents: read
 
 jobs:
-  release-gate:
-    name: Installation, migration, recovery, and package
+  verify-runtime:
+    name: PHP ${{ matrix.php }} / MySQL ${{ matrix.mysql }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.3'
+            mysql: '8.4'
+            reference: true
+          - php: '8.3'
+            mysql: '8.0.46'
+            reference: false
+          - php: '8.5'
+            mysql: '9.7'
+            reference: false
     services:
       mysql:
-        image: mysql:8.4
+        image: mysql:${{ matrix.mysql }}
         env:
           MYSQL_ROOT_PASSWORD: release-gate-root-password
         ports:
@@ -39,7 +52,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: ${{ matrix.php }}
           tools: composer:v2
           extensions: curl, dom, exif, fileinfo, gd, hash, iconv, json, mbstring, openssl, pdo_mysql, simplexml, xml, xmlwriter, zip, zlib
           coverage: none
@@ -48,7 +61,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/composer/files
-          key: release-gate-composer-${{ hashFiles('composer.lock', '_install/composer.lock') }}
+          key: release-gate-composer-${{ matrix.php }}-${{ hashFiles('composer.lock', '_install/composer.lock') }}
           restore-keys: release-gate-composer-
 
       - name: Run the v20 release gate
@@ -62,9 +75,21 @@ jobs:
         run: composer release-gate
 
       - name: Upload verified release candidate
+        if: matrix.reference
         uses: actions/upload-artifact@v7
         with:
           name: pH7Builder-release-candidate
           path: ${{ runner.temp }}/ph7builder-release/
           if-no-files-found: error
           retention-days: 14
+
+  release-gate:
+    name: Installation, migration, recovery, and package
+    if: always()
+    needs: verify-runtime
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require all runtime checks to pass
+        env:
+          RUNTIME_RESULT: ${{ needs.verify-runtime.result }}
+        run: test "$RUNTIME_RESULT" = success

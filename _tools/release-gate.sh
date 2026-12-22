@@ -103,6 +103,8 @@ mkdir -p "$OUTPUT_DIRECTORY"
 run_step 'Validate the runtime dependency definition' composer validate --strict --working-dir "$PROJECT_ROOT"
 run_step 'Validate the installer dependency definition' composer validate --strict --working-dir "$PROJECT_ROOT/_install"
 run_step 'Install the locked development dependencies' composer install --working-dir "$PROJECT_ROOT" --no-interaction --no-progress --prefer-dist
+run_step 'Verify the actual PHP platform against the runtime lock' composer check-platform-reqs --lock --working-dir "$PROJECT_ROOT"
+run_step 'Verify the actual PHP platform against the installer lock' composer check-platform-reqs --lock --working-dir "$PROJECT_ROOT/_install"
 run_step 'Audit the locked runtime dependencies' composer audit --locked --working-dir "$PROJECT_ROOT"
 run_step 'Audit the locked installer dependencies' composer audit --locked --working-dir "$PROJECT_ROOT/_install"
 run_step 'Run static analysis' \

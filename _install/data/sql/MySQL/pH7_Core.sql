@@ -27,7 +27,7 @@ SET @iUserPendingGroup = 9;
 SET @iUserRegularGroup = 2;
 
 SET @sCurrentDate = CURRENT_TIMESTAMP;
-SET @sPassword = SHA1(RAND() + UNIX_TIMESTAMP());
+SET @sPassword = HEX(RANDOM_BYTES(20));
 
 
 CREATE TABLE IF NOT EXISTS ph7_admins (

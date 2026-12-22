@@ -15,10 +15,12 @@ before updating an existing installation.
 
 ## 1. Confirm the requirements
 
-- PHP 8.3, 8.4, or 8.5. PHP 8.6 is not supported by the locked Xefi Faker
-  dependency in this release.
-- MySQL 8.0 or newer. Older MySQL versions and MariaDB are unverified and are
-  not supported for this release.
+- PHP 8.3, 8.4, or 8.5. PHP 8.6 support awaits a compatible HTML Purifier release
+  and verification of the complete application.
+- MySQL 8.4 LTS is recommended for new installations. The release gate also
+  exercises MySQL 9.7 LTS and the final MySQL 8.0.46 release for compatibility.
+  [MySQL 8.0 reached end of life in April 2026](https://dev.mysql.com/doc/relnotes/mysql/8.0/en/);
+  existing operators should plan an upgrade to 8.4 LTS. Other MySQL series and MariaDB are unverified.
 - PHP extensions: cURL, DOM, EXIF, Fileinfo, GD with FreeType and WebP, hash,
   iconv, JSON, mbstring, OpenSSL, PDO MySQL, SimpleXML, XML, XMLWriter, ZIP,
   and zlib.
