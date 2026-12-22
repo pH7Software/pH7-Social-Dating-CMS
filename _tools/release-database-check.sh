@@ -74,11 +74,20 @@ assert_query() {
 }
 
 git -C "$PROJECT_ROOT" show "v19.4.0:_install/data/sql/MySQL/pH7_Core.sql" > "$PREVIOUS_SCHEMA"
+# MySQL 9.6 removed SHA1(). Adapt only the inactive Ghost profile's random
+# placeholder in the historical installer fixture; existing databases already
+# contain that value and require no password migration.
+if ! mysql_command --execute="SELECT SHA1('compatibility check');" > /dev/null 2>&1; then
+    sed 's/SET @sPassword = SHA1(RAND() + UNIX_TIMESTAMP());/SET @sPassword = HEX(RANDOM_BYTES(20));/' \
+        "$PREVIOUS_SCHEMA" > "$PREVIOUS_SCHEMA.compatible"
+    mv "$PREVIOUS_SCHEMA.compatible" "$PREVIOUS_SCHEMA"
+fi
 
 SCHEMA_VERSION_QUERY="SELECT version FROM ph7_modules WHERE vendorName = 'pH7Builder' AND moduleName = 'SQL System Schema' LIMIT 1;"
 mysql_command --execute="CREATE DATABASE \`$FRESH_DATABASE\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 mysql_command "$FRESH_DATABASE" < "$PROJECT_ROOT/_install/data/sql/MySQL/pH7_Core.sql"
 assert_query "$FRESH_DATABASE" "$SCHEMA_VERSION_QUERY" "1.6.7"
+assert_query "$FRESH_DATABASE" "SELECT COUNT(*) FROM ph7_members WHERE profileId = 1 AND username = 'ghost' AND active = 0 AND CHAR_LENGTH(password) = 40;" "1"
 assert_query "$FRESH_DATABASE" "SELECT COUNT(*) FROM ph7_sys_mods_enabled WHERE folderName IN ('milestone-celebration', 'profile-faker');" "2"
 
 mysql_command --execute="CREATE DATABASE \`$UPGRADE_DATABASE\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
