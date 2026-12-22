@@ -28,7 +28,7 @@ composer release-gate
 
 The command performs the following checks against one commit:
 
-1. Validates and audits both Composer dependency locks.
+1. Validates and audits both Composer dependency locks, and checks the actual PHP runtime against them.
 2. Runs PHPStan and the deterministic PHPUnit suite.
 3. Runs the responsive browser smoke journeys.
 4. Loads the fresh schema.
