@@ -115,7 +115,7 @@ final class StoredContentOutputTest extends TestCase
             'design' => new class {
                 public function url(...$aParts): void
                 {
-                    echo '/test-message/' . $aParts[2];
+                    echo '/test-message/' . ($aParts[1] === 'admin' ? 'admin/' : '') . $aParts[2];
                 }
             },
             'avatarDesign' => new class {
@@ -127,6 +127,7 @@ final class StoredContentOutputTest extends TestCase
             'designSecurity' => new class {
                 public function inputToken(string $sName): void
                 {
+                    echo '<input type="hidden" name="security_token" value="' . $sName . '-test">';
                 }
             }
         ];
@@ -146,16 +147,24 @@ final class StoredContentOutputTest extends TestCase
             1,
             $oXPath->query('//input[@name="all_action"][@aria-label="Select all messages"]')->length
         );
+        $sAction = $bAdmin || $sFolder !== 'inbox' ? 'setdelete' : 'settrash';
+        $oAction = $oXPath->query('//div[@class="action"]/button[@type="submit"][@name="id"][@value="1"][@formaction="/test-message/' . ($bAdmin ? 'admin/' : '') . $sAction . '"]')->item(0);
+        $this->assertNotNull($oAction);
+        $this->assertSame(($sAction === 'setdelete' ? 'Delete' : 'Trash') . ': ' . $sExpectedSubject, $oAction->getAttribute('aria-label'));
+        $this->assertSame(1, $oXPath->query('//form[@method="post"]//input[@name="security_token"][@value="mail_action-test"]')->length);
+        $this->assertSame(0, $oXPath->query('//div[@class="action"]//a[starts-with(@href, "javascript:")]')->length);
+        $this->assertSame($bAdmin || $sFolder !== 'trash' ? 0 : 1, $oXPath->query('//div[@class="action"]/button[@name="id"][@value="1"][@formaction="/test-message/setrestore"]')->length);
+
         if ($bAdmin) {
             $this->assertSame(1, $oXPath->query('//div[@class="content"]/a[@href="#divShow_1"]')->length);
-            $this->assertSame(0, $oXPath->query('//a[normalize-space()="Restore"]')->length);
+            $this->assertSame(0, $oXPath->query('//div[@class="action"]/button[normalize-space()="Restore"]')->length);
             $oMessage = $oXPath->query('//div[@id="divShow_1"]')->item(0);
             $this->assertNotNull($oMessage);
             $this->assertSame($sExpectedText, $oMessage->textContent);
         } else {
             $this->assertSame('/test-message/' . $sFolder, $oXPath->query('//a[@class="content"]')->item(0)->getAttribute('href'));
-            $this->assertSame($sFolder === 'trash' ? 1 : 0, $oXPath->query('//a[normalize-space()="Restore"]')->length);
-            $this->assertSame($sFolder === 'inbox' ? 1 : 0, $oXPath->query('//a[normalize-space()="Trash"]')->length);
+            $this->assertSame($sFolder === 'trash' ? 1 : 0, $oXPath->query('//div[@class="action"]/button[normalize-space()="Restore"]')->length);
+            $this->assertSame($sFolder === 'inbox' ? 1 : 0, $oXPath->query('//div[@class="action"]/button[normalize-space()="Trash"]')->length);
             $this->assertSame($sFolder === 'trash' ? 1 : 0, $oXPath->query('//button[@formaction="/test-message/setrestoreall"]')->length);
             $this->assertSame(0, $oXPath->query('//a[@class="content"]/@onclick')->length);
             require_once PH7_PATH_FRAMEWORK . 'Layout/Form/Engine/PFBC/Form.class.php';

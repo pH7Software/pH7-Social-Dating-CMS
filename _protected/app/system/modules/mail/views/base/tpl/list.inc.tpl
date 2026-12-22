@@ -54,9 +54,10 @@
                     {/if}
 
                     <div class="action">
-                        <a href="{{ $design->url('mail','main','compose',"$username_sender,$subject") }}">{lang 'Reply'}</a> | <a href="javascript:void(0)" onclick="mail('{move_to}',{% $msg->messageId %},'{csrf_token}')">{label_txt}</a>
+                        <a href="{{ $design->url('mail','main','compose',"$username_sender,$subject") }}">{lang 'Reply'}</a> |
+                        <button class="btn btn-link" type="submit" name="id" value="{% $msg->messageId %}" formaction="{{ $design->url('mail',$ctrl,'set'.$move_to) }}" aria-label="{label_txt}: {subject_html}">{label_txt}</button>
                         {if $is_trash}
-                            | <a href="javascript:void(0)" onclick="mail('restore',{% $msg->messageId %},'{csrf_token}')">{lang 'Restore'}</a>
+                            | <button class="btn btn-link" type="submit" name="id" value="{% $msg->messageId %}" formaction="{{ $design->url('mail',$ctrl,'setrestore') }}" aria-label="{lang 'Restore'}: {subject_html}">{lang 'Restore'}</button>
                         {/if}
                     </div>
                 </div>
