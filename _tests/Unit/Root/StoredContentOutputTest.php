@@ -86,7 +86,10 @@ final class StoredContentOutputTest extends TestCase
         string $sExpectedText,
         string $sTitle = 'Hello',
         string $sExpectedSubject = 'Hello',
-        ?string $sExpectedPreview = null
+        ?string $sExpectedPreview = null,
+        string $sFolder = 'inbox',
+        string $sTrash = '',
+        int $iSender = 3
     ): void {
         require_once PH7_PATH_SYS_MOD . 'mail/models/MailModel.php';
 
@@ -94,7 +97,8 @@ final class StoredContentOutputTest extends TestCase
             'error' => '',
             'is_admin_auth' => $bAdmin,
             'is_user_auth' => !$bAdmin,
-            'member_id' => 2,
+            'member_id' => $sFolder === 'outbox' ? $iSender : 2,
+            'mailbox_type' => $bAdmin ? \PH7\MailModel::ALL : constant('PH7\\MailModel::' . strtoupper($sFolder)),
             'csrf_token' => 'test-token',
             'msgs' => [(object)[
                 'messageId' => 1,
@@ -102,16 +106,16 @@ final class StoredContentOutputTest extends TestCase
                 'firstName' => 'Sender',
                 'title' => $sTitle,
                 'message' => $sContent,
-                'sender' => 3,
+                'sender' => $iSender,
                 'recipient' => 2,
-                'trash' => '',
+                'trash' => $sTrash,
                 'status' => 0,
                 'sendDate' => '2026-01-01 12:00:00'
             ]],
             'design' => new class {
                 public function url(...$aParts): void
                 {
-                    echo '/test-message';
+                    echo '/test-message/' . $aParts[2];
                 }
             },
             'avatarDesign' => new class {
@@ -144,18 +148,23 @@ final class StoredContentOutputTest extends TestCase
         );
         if ($bAdmin) {
             $this->assertSame(1, $oXPath->query('//div[@class="content"]/a[@href="#divShow_1"]')->length);
+            $this->assertSame(0, $oXPath->query('//a[normalize-space()="Restore"]')->length);
             $oMessage = $oXPath->query('//div[@id="divShow_1"]')->item(0);
             $this->assertNotNull($oMessage);
             $this->assertSame($sExpectedText, $oMessage->textContent);
         } else {
-            $this->assertSame(1, $oXPath->query('//a[@class="content"][@href="/test-message"]')->length);
+            $this->assertSame('/test-message/' . $sFolder, $oXPath->query('//a[@class="content"]')->item(0)->getAttribute('href'));
+            $this->assertSame($sFolder === 'trash' ? 1 : 0, $oXPath->query('//a[normalize-space()="Restore"]')->length);
+            $this->assertSame($sFolder === 'inbox' ? 1 : 0, $oXPath->query('//a[normalize-space()="Trash"]')->length);
+            $this->assertSame($sFolder === 'trash' ? 1 : 0, $oXPath->query('//button[@formaction="/test-message/setrestoreall"]')->length);
             $this->assertSame(0, $oXPath->query('//a[@class="content"]/@onclick')->length);
             require_once PH7_PATH_FRAMEWORK . 'Layout/Form/Engine/PFBC/Form.class.php';
             $aVariables['msg'] = $aVariables['msgs'][0];
             $oDetail = new \DOMXPath($this->parseHtml($this->renderTemplate('main/msg.inc.tpl', $aVariables)));
             $this->assertSame(0, $oDetail->query('//dd[3]/*')->length);
             $this->assertSame($sContent, $oDetail->query('//dd')->item(2)->textContent);
-            $this->assertSame(1, $oDetail->query('//a[normalize-space()="Report message"]')->length);
+            $this->assertSame($sFolder !== 'outbox' && $iSender !== 2 ? 1 : 0, $oDetail->query('//a[normalize-space()="Report message"]')->length);
+            $this->assertSame($sFolder === 'trash' ? 1 : 0, $oDetail->query('//button[normalize-space()="Move to Inbox"]|//input[@value="Move to Inbox"]')->length);
         }
     }
 
@@ -187,6 +196,14 @@ final class StoredContentOutputTest extends TestCase
                 '&quot;Hello&quot; &amp; bye', '"Hello" & bye'
             ];
         }
+
+        $aCases['recipient: recipient trash flag'] = [false, 'Message', 'Message', 'Hello', 'Hello', null, 'trash', 'recipient'];
+        $aCases['admin: both trash flags'] = [true, 'Message', 'Message', 'Hello', 'Hello', null, 'trash', 'sender,recipient'];
+        $aCases['recipient: both trash flags'] = [false, 'Message', 'Message', 'Hello', 'Hello', null, 'trash', 'sender,recipient'];
+        $aCases['sender: both trash flags'] = [false, 'Message', 'Message', 'Hello', 'Hello', null, 'outbox', 'sender,recipient'];
+        $aCases['sender: sender trash flag'] = [false, 'Message', 'Message', 'Hello', 'Hello', null, 'outbox', 'sender'];
+        $aCases['legacy self-addressed trash'] = [false, 'Message', 'Message', 'Hello', 'Hello', null, 'trash', 'sender,recipient', 2];
+        $aCases['legacy self-addressed inbox'] = [false, 'Message', 'Message', 'Hello', 'Hello', null, 'inbox', '', 2];
 
         return $aCases;
     }

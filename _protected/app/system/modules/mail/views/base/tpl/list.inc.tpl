@@ -17,8 +17,8 @@
                 {{ $subject_html = escape($subject) }}
                 {{ $message = escape(Framework\Security\Ban\Ban::filterWord($msg->message), true) }}
                 {{ $message_preview = escape(mb_substr(html_entity_decode($message, ENT_QUOTES | ENT_HTML5, PH7_ENCODING), 0, 50, PH7_ENCODING)) }}
-                {{ $is_outbox = ($msg->sender == $member_id) }}
-                {{ $is_trash = (($msg->sender == $member_id && $msg->trash == 'sender') || ($msg->recipient == $member_id && $msg->trash == 'recipient') && !$is_outbox && !$is_admin) }}
+                {{ $is_outbox = ($mailbox_type === MailModel::OUTBOX) }}
+                {{ $is_trash = ($mailbox_type === MailModel::TRASH && !$is_admin) }}
                 {{ $slug_url = ($is_trash ? 'trash' : ($is_outbox ? 'outbox' : 'inbox')) }}
                 {{ $is_delete = ($is_outbox || $is_trash || $is_admin) }}
                 {{ $move_to = ($is_delete) ? 'delete' : 'trash' }}

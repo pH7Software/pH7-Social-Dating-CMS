@@ -8,8 +8,8 @@
   {{ $firstName_sender = (empty($msg->firstName)) ? PH7_ADMIN_USERNAME : escape($msg->firstName) }}
   {{ $subject = escape(Framework\Security\Ban\Ban::filterWord($msg->title)) }}
   {{ $message = Framework\Parse\Emoticon::init(Framework\Security\Ban\Ban::filterWord(escape($msg->message))) }}
-  {{ $is_outbox = ($msg->sender == $member_id) }}
-  {{ $is_trash = (($msg->sender == $member_id && $msg->trash == 'sender') || ($msg->recipient == $member_id && $msg->trash == 'recipient') && !$is_outbox) }}
+  {{ $is_outbox = ($mailbox_type === MailModel::OUTBOX) }}
+  {{ $is_trash = ($mailbox_type === MailModel::TRASH) }}
   {{ $is_delete = ($is_outbox || $is_trash) }}
   {{ $set_to = ($is_delete) ? 'setdelete' : 'settrash' }}
   {{ $label_txt = ($is_delete) ? t('Delete') : t('Trash') }}
@@ -28,7 +28,7 @@
 
     <div><a href="{{ $design->url('mail','main','compose',"$username_sender,$subject") }}">{lang 'Reply'}</a> | {{ LinkCoreForm::display($label_txt, 'mail', 'main', $set_to, array('id'=>$msg->messageId)) }}
     {if $is_trash} | {{ LinkCoreForm::display(t('Move to Inbox'), 'mail', 'main', 'setrestore', array('id'=>$msg->messageId)) }}{/if}
-    {if (int)$msg->recipient === (int)$member_id AND (int)$msg->sender > PH7_GHOST_ID AND !$is_outbox}
+    {if (int)$msg->recipient === (int)$member_id AND (int)$msg->sender > PH7_GHOST_ID AND (int)$msg->sender !== (int)$member_id AND !$is_outbox}
       | <a href="{{ $design->url('report', 'main', 'message', (int)$msg->messageId) }}">{lang 'Report message'}</a>
     {/if}
     </div>

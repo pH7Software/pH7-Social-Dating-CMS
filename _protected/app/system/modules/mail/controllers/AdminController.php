@@ -1,9 +1,9 @@
 <?php
+
 /**
  * @author         Pierre-Henry Soria <hello@ph7builder.com>
  * @copyright      (c) 2012-2019, Pierre-Henry Soria. All Rights Reserved.
  * @license        MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
- * @package        PH7 / App / System / Module / Mail / Controller
  */
 
 namespace PH7;
@@ -14,7 +14,7 @@ use PH7\Framework\Url\Header;
 
 class AdminController extends MainController
 {
-    const EMAILS_PER_PAGE = 20;
+    public const EMAILS_PER_PAGE = 20;
 
     public function index()
     {
@@ -25,6 +25,8 @@ class AdminController extends MainController
 
     public function msgList()
     {
+        $this->view->mailbox_type = MailModel::ALL;
+
         $this->iTotalMails = $this->oMailModel->search(
             $this->httpRequest->get('looking', Type::STRING),
             true,
