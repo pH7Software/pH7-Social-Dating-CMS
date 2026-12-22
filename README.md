@@ -109,8 +109,9 @@ configuration.
 - PHP 8.3 through 8.5 with `curl`, `dom`, `exif`, `fileinfo`, GD with FreeType and
   WebP, `hash`, `iconv`, `json`, `mbstring`, `openssl`, `pdo_mysql`, `simplexml`,
   `xmlwriter`, `xml`, `zip`, and `zlib`.
-- MySQL 8.0 or newer with `utf8mb4` support. Older MySQL releases and MariaDB
-  are not verified or supported for this release.
+- MySQL 8.4 LTS recommended, with `utf8mb4` support. The release gate also covers
+  MySQL 9.7 LTS and MySQL 8.0.46 for existing installations. MySQL 8.0 is no
+  longer maintained upstream. Other MySQL series and MariaDB are unverified.
 - Apache with URL rewriting, or nginx with equivalent routing and protected
   path rules.
 - Composer 2 and outbound Internet access when installing from a source
