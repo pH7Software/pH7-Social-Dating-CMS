@@ -97,7 +97,7 @@
                                 <span class="bold">{lang 'Height:'}</span>
                                 <span class="italic">
                                         <a itemprop="height"
-                                           href="{{ $design->url('user','browse','index', '?country='.$country_code.'&height='.$val) }}">
+                                           href="{{ $design->url('user','browse','index', '?country='.$country_code.'&height='.rawurlencode((string)$val)) }}">
                                             {{ (new Framework\Math\Measure\Height($val))->display(true) }}
                                         </a>
                                     </span>
@@ -107,7 +107,7 @@
                                 <span class="bold">{lang 'Weight:'}</span>
                                 <span class="italic">
                                         <a itemprop="weight"
-                                           href="{{ $design->url('user','browse','index', '?country='.$country_code.'&weight='.$val) }}">
+                                           href="{{ $design->url('user','browse','index', '?country='.$country_code.'&weight='.rawurlencode((string)$val)) }}">
                                             {{ (new Framework\Math\Measure\Weight($val))->display(true) }}
                                         </a>
                                     </span>
@@ -146,8 +146,8 @@
                             <p>
                                 <span class="bold">{lang 'Postal Code:'}</span>
                                 <span class="italic">
-                                        <a href="{{ $design->url('user','browse','index', '?country='.$country_code.'&zip_code='.$val) }}">
-                                            {val}
+                                        <a href="{{ $design->url('user','browse','index', '?country='.$country_code.'&zip_code='.rawurlencode((string)$val)) }}">
+                                            {% $str->escape($val) %}
                                         </a>
                                     </span>
                             </p>
@@ -164,7 +164,7 @@
                         {else}
                         {{ $lang_key = strtolower($key) }}
 
-                            {if strstr($key, 'url') OR stristr($val, 'http')}
+                            {if stripos($key, 'url') !== false}
                                 <p>
                                     {{ $design->favicon($val) }} <span class="bold">{lang $lang_key}</span>
                                     <span class="italic">{{ $design->urlTag($val) }}</span>
@@ -172,7 +172,7 @@
                             {else}
                                 <p>
                                     <span class="bold">{lang $lang_key}</span>
-                                    <span class="italic">{val}</span>
+                                    <span class="italic">{% $str->escape($val) %}</span>
                                 </p>
                             {/if}
                         {/if}
