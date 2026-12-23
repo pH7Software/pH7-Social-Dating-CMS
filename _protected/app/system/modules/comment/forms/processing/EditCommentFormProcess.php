@@ -57,7 +57,9 @@ class EditCommentFormProcess extends Form
                     $sComment,
                     '1',
                     $this->dateTime->get()->dateTime('Y-m-d H:i:s'),
-                    $sTable
+                    $sTable,
+                    $this->iMemberId,
+                    AdminCore::auth()
                 )) {
                     CommentCore::clearCache();
 
@@ -85,8 +87,6 @@ class EditCommentFormProcess extends Form
      */
     private function isEditEligible()
     {
-        return AdminCore::auth()
-            || $this->iMemberId === $this->iRecipientId
-            || $this->iMemberId === $this->iSenderId;
+        return CommentCore::canEdit($this->iMemberId, $this->iSenderId, AdminCore::auth());
     }
 }

@@ -10,6 +10,7 @@ namespace PH7;
 
 defined('PH7') or exit('Restricted access');
 
+use PH7\Datatype\Type;
 use PH7\Framework\Http\Http;
 use PH7\Framework\Mvc\Request\Http as HttpRequest;
 use PH7\Framework\Security\CSRF\Token;
@@ -57,21 +58,18 @@ class CommentAjax
 
     protected function delete()
     {
-        if (CommentCore::isRemovalEligible($this->oHttpRequest, $this->oSession)) {
-            $this->bStatus = $this->oCommentModel->delete(
-                $this->oHttpRequest->post('id'),
-                $this->oHttpRequest->post('recipient_id'),
-                $this->oHttpRequest->post('sender_id'),
-                $this->oHttpRequest->post('table')
-            );
+        $this->bStatus = $this->oCommentModel->delete(
+            $this->oHttpRequest->post('id', Type::INTEGER),
+            $this->oHttpRequest->post('recipient_id', Type::INTEGER),
+            $this->oHttpRequest->post('sender_id', Type::INTEGER),
+            $this->oHttpRequest->post('table', Type::STRING),
+            (int)$this->oSession->get('member_id'),
+            AdminCore::auth()
+        );
 
-            if ($this->bStatus) {
-                CommentCore::clearCache();
-
-                $this->sMsg = jsonMsg(1, t('Your comment has been successfully removed!'));
-            } else {
-                $this->sMsg = jsonMsg(0, t('Your comment does not exist anymore.'));
-            }
+        if ($this->bStatus) {
+            CommentCore::clearCache();
+            $this->sMsg = jsonMsg(1, t('Your comment has been successfully removed!'));
         } else {
             $this->sMsg = jsonMsg(0, t('Whoops! The comment could not be removed!'));
         }
