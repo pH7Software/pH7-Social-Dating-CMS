@@ -11,13 +11,15 @@
 
             {each $msg in $msgs}
                 {* Set Variables *}
-                {{ $username_sender = (empty($msg->username)) ? PH7_ADMIN_USERNAME : $msg->username }}
-                {{ $firstName_sender = (empty($msg->firstName)) ? PH7_ADMIN_USERNAME : $msg->firstName }}
+                {{ $is_outbox = ($mailbox_type === MailModel::OUTBOX) }}
+                {{ $correspondent_id = (int)($is_outbox ? $msg->recipient : $msg->sender) }}
+                {{ $username_sender = ($correspondent_id === PH7_ADMIN_ID) ? PH7_ADMIN_USERNAME : ($msg->username ?? '') }}
+                {{ $firstName_sender = ($correspondent_id === PH7_ADMIN_ID) ? PH7_ADMIN_USERNAME : ($msg->firstName ?? '') }}
+                {{ $can_reply = ($correspondent_id > PH7_GHOST_ID && !empty($msg->username) && $msg->username !== PH7_ADMIN_USERNAME && (int)$msg->sender !== (int)$msg->recipient) }}
                 {{ $subject = mb_substr(html_entity_decode(escape(Framework\Security\Ban\Ban::filterWord($msg->title, false), true), ENT_QUOTES | ENT_HTML5, PH7_ENCODING), 0, 20, PH7_ENCODING) }}
                 {{ $subject_html = escape($subject) }}
                 {{ $message = escape(Framework\Security\Ban\Ban::filterWord($msg->message), true) }}
                 {{ $message_preview = escape(mb_substr(html_entity_decode($message, ENT_QUOTES | ENT_HTML5, PH7_ENCODING), 0, 50, PH7_ENCODING)) }}
-                {{ $is_outbox = ($mailbox_type === MailModel::OUTBOX) }}
                 {{ $is_trash = ($mailbox_type === MailModel::TRASH && !$is_admin) }}
                 {{ $slug_url = ($is_trash ? 'trash' : ($is_outbox ? 'outbox' : 'inbox')) }}
                 {{ $is_delete = ($is_outbox || $is_trash || $is_admin) }}
@@ -54,7 +56,7 @@
                     {/if}
 
                     <div class="action">
-                        <a href="{{ $design->url('mail','main','compose',"$username_sender,$subject") }}">{lang 'Reply'}</a> |
+                        {if $can_reply}<a href="{{ $design->url('mail','main','compose',"$username_sender,$subject") }}">{lang 'Reply'}</a> |{/if}
                         <button class="btn btn-link" type="submit" name="id" value="{% $msg->messageId %}" formaction="{{ $design->url('mail',$ctrl,'set'.$move_to) }}" aria-label="{label_txt}: {subject_html}">{label_txt}</button>
                         {if $is_trash}
                             | <button class="btn btn-link" type="submit" name="id" value="{% $msg->messageId %}" formaction="{{ $design->url('mail',$ctrl,'setrestore') }}" aria-label="{lang 'Restore'}: {subject_html}">{lang 'Restore'}</button>

@@ -30,6 +30,7 @@ final class StoredContentOutputTest extends TestCase
         define('PH7_PATH_STATIC', dirname(PH7_PATH_PROTECTED) . '/static/');
         define('PH7_PATH_TPL', dirname(PH7_PATH_PROTECTED) . '/templates/themes/');
         define('PH7_ADMIN_USERNAME', 'admin');
+        define('PH7_ADMIN_ID', 0);
         define('PH7_GHOST_ID', 1);
 
         Config::getInstance()->values['cache']['enable.general.cache'] = false;
@@ -89,7 +90,8 @@ final class StoredContentOutputTest extends TestCase
         ?string $sExpectedPreview = null,
         string $sFolder = 'inbox',
         string $sTrash = '',
-        int $iSender = 3
+        int $iSender = 3,
+        ?string $sUsername = 'sender'
     ): void {
         require_once PH7_PATH_SYS_MOD . 'mail/models/MailModel.php';
 
@@ -102,8 +104,8 @@ final class StoredContentOutputTest extends TestCase
             'csrf_token' => 'test-token',
             'msgs' => [(object)[
                 'messageId' => 1,
-                'username' => 'sender',
-                'firstName' => 'Sender',
+                'username' => $sUsername,
+                'firstName' => $sUsername === null ? null : 'Sender',
                 'title' => $sTitle,
                 'message' => $sContent,
                 'sender' => $iSender,
@@ -121,7 +123,7 @@ final class StoredContentOutputTest extends TestCase
             'avatarDesign' => new class {
                 public function get(...$aParts): void
                 {
-                    echo 'Sender';
+                    echo '<span data-avatar-username="' . htmlspecialchars($aParts[0], ENT_QUOTES, 'UTF-8') . '">Sender</span>';
                 }
             },
             'designSecurity' => new class {
@@ -147,6 +149,13 @@ final class StoredContentOutputTest extends TestCase
             1,
             $oXPath->query('//input[@name="all_action"][@aria-label="Select all messages"]')->length
         );
+
+        $iCorrespondent = $sFolder === 'outbox' ? 2 : $iSender;
+        $bCanReply = $iCorrespondent > 1 && $iSender !== 2 && $sUsername !== null && $sUsername !== 'admin';
+        $this->assertSame($bCanReply ? 1 : 0, $oXPath->query('//div[@class="action"]/a[normalize-space()="Reply"]')->length);
+        $sAvatarUsername = $iCorrespondent === 0 ? 'admin' : ($sUsername ?? '');
+        $this->assertSame($sAvatarUsername, $oXPath->query('//*[@data-avatar-username]')->item(0)->getAttribute('data-avatar-username'));
+
         $sAction = $bAdmin || $sFolder !== 'inbox' ? 'setdelete' : 'settrash';
         $oAction = $oXPath->query('//div[@class="action"]/button[@type="submit"][@name="id"][@value="1"][@formaction="/test-message/' . ($bAdmin ? 'admin/' : '') . $sAction . '"]')->item(0);
         $this->assertNotNull($oAction);
@@ -170,9 +179,12 @@ final class StoredContentOutputTest extends TestCase
             require_once PH7_PATH_FRAMEWORK . 'Layout/Form/Engine/PFBC/Form.class.php';
             $aVariables['msg'] = $aVariables['msgs'][0];
             $oDetail = new \DOMXPath($this->parseHtml($this->renderTemplate('main/msg.inc.tpl', $aVariables)));
+            $this->assertSame($sFolder === 'outbox' ? 'Recipient:' : 'Author:', $oDetail->query('//dt')->item(0)->textContent);
+            $this->assertSame($bCanReply ? 1 : 0, $oDetail->query('//a[normalize-space()="Reply"]')->length);
+            $this->assertSame($sAvatarUsername, $oDetail->query('//*[@data-avatar-username]')->item(0)->getAttribute('data-avatar-username'));
             $this->assertSame(0, $oDetail->query('//dd[3]/*')->length);
             $this->assertSame($sContent, $oDetail->query('//dd')->item(2)->textContent);
-            $this->assertSame($sFolder !== 'outbox' && $iSender !== 2 ? 1 : 0, $oDetail->query('//a[normalize-space()="Report message"]')->length);
+            $this->assertSame($sFolder !== 'outbox' && $iSender > 1 && $iSender !== 2 ? 1 : 0, $oDetail->query('//a[normalize-space()="Report message"]')->length);
             $this->assertSame($sFolder === 'trash' ? 1 : 0, $oDetail->query('//button[normalize-space()="Move to Inbox"]|//input[@value="Move to Inbox"]')->length);
         }
     }
@@ -213,6 +225,10 @@ final class StoredContentOutputTest extends TestCase
         $aCases['sender: sender trash flag'] = [false, 'Message', 'Message', 'Hello', 'Hello', null, 'outbox', 'sender'];
         $aCases['legacy self-addressed trash'] = [false, 'Message', 'Message', 'Hello', 'Hello', null, 'trash', 'sender,recipient', 2];
         $aCases['legacy self-addressed inbox'] = [false, 'Message', 'Message', 'Hello', 'Hello', null, 'inbox', '', 2];
+
+        $aCases['administrator message'] = [false, 'Message', 'Message', 'Hello', 'Hello', null, 'inbox', '', 0, null];
+        $aCases['deleted member message'] = [false, 'Message', 'Message', 'Hello', 'Hello', null, 'inbox', '', 4, null];
+        $aCases['ghost message'] = [false, 'Message', 'Message', 'Hello', 'Hello', null, 'trash', 'recipient', 1, 'ghost'];
 
         return $aCases;
     }
