@@ -80,6 +80,21 @@ final class StoredContentOutputTest extends TestCase
         return $aCases;
     }
 
+    public function testProfileCustomUrlValuesRemainLinkable(): void
+    {
+        $aTemplates = [
+            '_protected/app/system/modules/cool-profile-page/views/base/tpl/main/index.tpl',
+            '_protected/app/system/modules/cool-profile-page/views/premium/tpl/main/index.tpl',
+            '_protected/app/system/modules/user/views/base/tpl/profile/index.tpl'
+        ];
+
+        foreach ($aTemplates as $sTemplate) {
+            $sContents = file_get_contents(dirname(PH7_PATH_PROTECTED) . '/' . $sTemplate);
+            $this->assertIsString($sContents);
+            $this->assertStringContainsString('filter_var($val, FILTER_VALIDATE_URL)', $sContents);
+        }
+    }
+
     #[DataProvider('messageProvider')]
     public function testStoredMessageIsEscapedInMemberAndAdminLists(
         bool $bAdmin,

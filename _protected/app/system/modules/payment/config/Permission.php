@@ -20,13 +20,13 @@ class Permission extends PermissionCore
     {
         parent::__construct();
 
-        $bPublicPayPalEndpoint = $this->registry->controller === 'MainController'
-            && $this->registry->action === 'notify';
+        $bPublicMainAction = $this->registry->controller === 'MainController'
+            && in_array($this->registry->action, ['index', 'membership', 'notify'], true);
 
         if (
             !UserCore::auth()
             && $this->registry->controller !== 'AdminController'
-            && !$bPublicPayPalEndpoint
+            && !$bPublicMainAction
         ) {
             $this->signUpRedirect();
         }
