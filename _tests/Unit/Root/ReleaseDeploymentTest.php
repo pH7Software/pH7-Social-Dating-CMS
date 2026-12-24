@@ -195,6 +195,7 @@ final class ReleaseDeploymentTest extends TestCase
 source "$1"
 attempts=0
 delays=()
+iAttempt=99
 composer() {
     ((attempts += 1))
     if ((attempts < 3)); then
@@ -207,7 +208,7 @@ sleep() {
     delays+=("$1")
 }
 composer_install_with_retries "$2" 'Retrying dependencies' composer install
-[[ "$attempts" == 3 && "${delays[*]}" == '15 30' ]]
+[[ "$attempts" == 3 && "${delays[*]}" == '15 30' && "$iAttempt" == 99 ]]
 BASH;
         $this->assertSame(0, $this->runBash($sScript));
 
