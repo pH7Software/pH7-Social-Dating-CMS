@@ -3,9 +3,9 @@
         <h2 id="launch-readiness-heading">
             <a href="{{ $design->url(PH7_ADMIN_MOD, 'info', 'launchreadiness') }}">{lang 'Launch readiness'}</a>
             {if $launch_needs_attention}
-                <span class="label label-danger">{lang 'Needs attention'}</span>
+                <span class="label label-danger">{lang 'Server checks need attention'}</span>
             {else}
-                <span class="label label-success">{lang 'Quick checks passed'}</span>
+                <span class="label label-success">{lang 'Server checks passed'}</span>
             {/if}
         </h2>
     </div>
