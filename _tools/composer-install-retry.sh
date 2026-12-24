@@ -3,6 +3,7 @@
 composer_install_with_retries() {
     local sLogFile="$1"
     local sRetryMessage="$2"
+    local iAttempt iDelay
     shift 2
 
     for iAttempt in 1 2 3; do
@@ -18,7 +19,7 @@ composer_install_with_retries() {
             return 1
         fi
 
-        local iDelay=$(( iAttempt * 15 ))
+        iDelay=$(( iAttempt * 15 ))
         echo "$sRetryMessage in ${iDelay}s (attempt $(( iAttempt + 1 ))/3)." >&2
         sleep "$iDelay"
     done
