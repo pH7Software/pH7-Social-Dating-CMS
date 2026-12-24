@@ -188,10 +188,68 @@ final class ReleaseDeploymentTest extends TestCase
         foreach (['_tools/release-gate.sh', '_tools/packaging.sh'] as $sScript) {
             $sContents = $this->readFile($sScript);
 
-            $this->assertStringContainsString('for iAttempt in 1 2 3', $sContents, $sScript);
-            $this->assertStringContainsString("grep -Eiq '429|502|503|504", $sContents, $sScript);
-            $this->assertStringContainsString('sleep "$iDelay"', $sContents, $sScript);
+            $this->assertStringContainsString('composer_install_with_retries', $sContents, $sScript);
         }
+
+        $sScript = <<<'BASH'
+source "$1"
+attempts=0
+delays=()
+composer() {
+    ((attempts += 1))
+    if ((attempts < 3)); then
+        echo 'The archive download failed: HTTP/2 429 Too Many Requests' >&2
+        return 1
+    fi
+    echo 'Dependencies installed.'
+}
+sleep() {
+    delays+=("$1")
+}
+composer_install_with_retries "$2" 'Retrying dependencies' composer install
+[[ "$attempts" == 3 && "${delays[*]}" == '15 30' ]]
+BASH;
+        $this->assertSame(0, $this->runBash($sScript));
+
+        $sScript = <<<'BASH'
+source "$1"
+attempts=0
+sleep() {
+    echo 'Unexpected retry.' >&2
+    return 1
+}
+composer() {
+    ((attempts += 1))
+    echo 'Your requirements could not be resolved to an installable set of packages.' >&2
+    echo 'The archive could not be downloaded: HTTP/2 404 Not Found.' >&2
+    echo 'curl error 60: SSL certificate problem.' >&2
+    return 1
+}
+if composer_install_with_retries "$2" 'Retrying dependencies' composer install; then
+    exit 1
+fi
+[[ "$attempts" == 1 ]]
+BASH;
+        $this->assertSame(0, $this->runBash($sScript));
+
+        $sScript = <<<'BASH'
+source "$1"
+attempts=0
+delays=()
+sleep() {
+    delays+=("$1")
+}
+composer() {
+    ((attempts += 1))
+    echo 'Temporary failure in name resolution' >&2
+    return 1
+}
+if composer_install_with_retries "$2" 'Retrying dependencies' composer install; then
+    exit 1
+fi
+[[ "$attempts" == 3 && "${delays[*]}" == '15 30' ]]
+BASH;
+        $this->assertSame(0, $this->runBash($sScript));
     }
 
     public function testReleasePackagerDoesNotMutateOrCreateWorldWritableSourceFiles(): void
@@ -310,5 +368,42 @@ final class ReleaseDeploymentTest extends TestCase
     private static function projectRoot(): string
     {
         return dirname(PH7_PATH_PROTECTED);
+    }
+
+    private function runBash(string $sScript): int
+    {
+        $sLogFile = tempnam(sys_get_temp_dir(), 'ph7-composer-retry-');
+        $this->assertIsString($sLogFile);
+
+        try {
+            $aDescriptors = [
+                0 => ['pipe', 'r'],
+                1 => ['pipe', 'w'],
+                2 => ['pipe', 'w']
+            ];
+            $rProcess = proc_open(
+                [
+                    'bash',
+                    '-c',
+                    $sScript,
+                    'bash',
+                    self::projectRoot() . '/_tools/composer-install-retry.sh',
+                    $sLogFile
+                ],
+                $aDescriptors,
+                $aPipes
+            );
+            $this->assertIsResource($rProcess);
+
+            fclose($aPipes[0]);
+            stream_get_contents($aPipes[1]);
+            stream_get_contents($aPipes[2]);
+            fclose($aPipes[1]);
+            fclose($aPipes[2]);
+
+            return proc_close($rProcess);
+        } finally {
+            unlink($sLogFile);
+        }
     }
 }
