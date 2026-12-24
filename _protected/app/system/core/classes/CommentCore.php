@@ -13,9 +13,7 @@ namespace PH7;
 use PH7\Framework\Cache\Cache;
 use PH7\Framework\Error\CException\PH7InvalidArgumentException;
 use PH7\Framework\Mvc\Model\Engine\Util\Various;
-use PH7\Framework\Mvc\Request\Http as HttpRequest;
 use PH7\Framework\Pattern\Statik;
-use PH7\Framework\Session\Session;
 
 class CommentCore
 {
@@ -65,13 +63,9 @@ class CommentCore
         return static::doesTableNameExist(strtolower($sTable));
     }
 
-    /**
-     * @internal Since the ID digits might be string or integer, it won't work if we use the identity operator (===)
-     */
-    public static function isRemovalEligible(HttpRequest $oHttpRequest, Session $oSession): bool
+    public static function canEdit(int $iMemberId, int $iSenderId, bool $bAdmin): bool
     {
-        return ($oSession->get('member_id') == $oHttpRequest->post('recipient_id') ||
-                $oSession->get('member_id') == $oHttpRequest->post('sender_id')) || AdminCore::auth();
+        return $bAdmin || ($iMemberId > 0 && $iMemberId === $iSenderId);
     }
 
     public static function clearCache(): void

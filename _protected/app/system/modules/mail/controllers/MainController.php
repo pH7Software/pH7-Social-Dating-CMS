@@ -84,6 +84,8 @@ class MainController extends Controller
 
     public function inbox()
     {
+        $this->view->mailbox_type = MailModel::INBOX;
+
         /* Default title * */
         $this->sTitle = t('Messages');
         $this->view->page_title = $this->sTitle;
@@ -147,6 +149,8 @@ class MainController extends Controller
 
     public function outbox()
     {
+        $this->view->mailbox_type = MailModel::OUTBOX;
+
         $this->sTitle = t('Messages : Sent');
         $this->view->page_title = $this->sTitle;
         $this->view->h2_title = $this->sTitle;
@@ -207,6 +211,8 @@ class MainController extends Controller
 
     public function trash()
     {
+        $this->view->mailbox_type = MailModel::TRASH;
+
         $this->sTitle = t('Messages : Trash');
         $this->view->page_title = $this->sTitle;
         $this->view->h2_title = $this->sTitle;
@@ -286,6 +292,7 @@ class MainController extends Controller
         if (!in_array($iType, $aAllowedTypes, true)) {
             $iType = MailModel::INBOX;
         }
+        $this->view->mailbox_type = $iType;
 
         $this->iTotalMails = $this->oMailModel->search(
             $sKeywords,

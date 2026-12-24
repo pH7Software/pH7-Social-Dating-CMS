@@ -95,6 +95,9 @@ class CommentController extends Controller
             $this->view->member_id = $this->session->get('member_id');
             $this->view->csrf_token = (new CSRFToken)->generate('comment');
 
+            foreach ($oComment as $oEntry) {
+                $this->setCommentPermissions($oEntry);
+            }
             $this->view->comment = $oComment;
         } else {
             $this->notFound();
@@ -119,6 +122,7 @@ class CommentController extends Controller
             $this->view->avatarDesign = new AvatarDesignCore(); // Avatar Design Class
             $this->view->member_id = $this->session->get('member_id');
 
+            $this->setCommentPermissions($oComment);
             $this->view->com = $oComment;
         } else {
             $this->notFound();
@@ -151,11 +155,7 @@ class CommentController extends Controller
         }
 
         $iMemberId = (int)$this->session->get('member_id');
-        if (
-            !AdminCore::auth()
-            && $iMemberId !== (int)$oComment->recipient
-            && $iMemberId !== (int)$oComment->sender
-        ) {
+        if (!CommentCore::canEdit($iMemberId, (int)$oComment->sender, AdminCore::auth())) {
             Header::redirect(Uri::get('error', 'http', 'index', '403'));
         }
 
@@ -167,22 +167,19 @@ class CommentController extends Controller
     {
         $this->requireActionToken('comment', 'comment', 'delete');
 
-        if (CommentCore::isRemovalEligible($this->httpRequest, $this->session)) {
-            $this->sTable = $this->httpRequest->post('table', Type::STRING);
-            $this->requireValidTable();
+        $this->sTable = $this->httpRequest->post('table', Type::STRING);
+        $this->requireValidTable();
 
-            if ($this->oCommentModel->delete(
-                $this->httpRequest->post('id'),
-                $this->httpRequest->post('recipient_id'),
-                $this->httpRequest->post('sender_id'),
-                $this->sTable
-            )) {
-                CommentCore::clearCache();
-
-                $this->sMsg = t('The comment has been deleted!');
-            } else {
-                $this->sMsg = t('Your comment does not exist anymore.');
-            }
+        if ($this->oCommentModel->delete(
+            $this->httpRequest->post('id', Type::INTEGER),
+            $this->httpRequest->post('recipient_id', Type::INTEGER),
+            $this->httpRequest->post('sender_id', Type::INTEGER),
+            $this->sTable,
+            (int)$this->session->get('member_id'),
+            AdminCore::auth()
+        )) {
+            CommentCore::clearCache();
+            $this->sMsg = t('The comment has been deleted!');
         } else {
             $this->sMsg = t('Whoops! The comment could not be removed!');
         }
@@ -246,6 +243,14 @@ class CommentController extends Controller
     private function getProfileId()
     {
         return is_numeric($this->httpRequest->get('id')) ? $this->httpRequest->get('id') : null;
+    }
+
+    private function setCommentPermissions($oComment): void
+    {
+        $iMemberId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
+        $bAdmin = AdminCore::auth();
+        $oComment->canEdit = CommentCore::canEdit($iMemberId, (int)$oComment->sender, $bAdmin);
+        $oComment->canDelete = $this->oCommentModel->canDelete((int)$oComment->commentId, $this->sTable, $iMemberId, $bAdmin);
     }
 
     private function isRequestedComment($oComment): bool

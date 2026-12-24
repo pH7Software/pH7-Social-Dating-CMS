@@ -114,6 +114,37 @@ class CommentCoreModel extends Model
     }
 
     /**
+     * Remove comments authored by a departing member or attached to their own content.
+     * Must run before deleting the member's content rows.
+     */
+    public static function deleteMemberComments(int $iProfileId): void
+    {
+        $aContentTables = [
+            DbTableName::COMMENT_PROFILE => [DbTableName::MEMBER, 'profileId'],
+            DbTableName::COMMENT_PICTURE => [DbTableName::PICTURE, 'pictureId'],
+            DbTableName::COMMENT_VIDEO => [DbTableName::VIDEO, 'videoId'],
+            DbTableName::COMMENT_NOTE => [DbTableName::NOTE, 'noteId'],
+            DbTableName::COMMENT_BLOG => null,
+        ];
+
+        foreach ($aContentTables as $sCommentTable => $aContentTable) {
+            $sSql = 'DELETE FROM' . Db::prefix($sCommentTable) . 'WHERE sender = :sender';
+            if ($aContentTable !== null) {
+                [$sContentTable, $sIdColumn] = $aContentTable;
+                $sSql .= ' OR recipient IN (SELECT ' . $sIdColumn . ' FROM' .
+                    Db::prefix($sContentTable) . 'WHERE profileId = :owner)';
+            }
+            $rStmt = Db::getInstance()->prepare($sSql);
+            $rStmt->bindValue(':sender', $iProfileId, PDO::PARAM_INT);
+            if ($aContentTable !== null) {
+                $rStmt->bindValue(':owner', $iProfileId, PDO::PARAM_INT);
+            }
+            $rStmt->execute();
+            Db::free($rStmt);
+        }
+    }
+
+    /**
      * Delete a comment.
      *
      * @param int $iRecipientId The Comment Recipient ID.

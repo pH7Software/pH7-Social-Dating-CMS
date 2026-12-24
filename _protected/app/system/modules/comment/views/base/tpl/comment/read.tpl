@@ -28,14 +28,23 @@
                     </p>
                 </div>
 
-                {if $is_user_auth && ($member_id == $com->sender || $member_id == $com->recipient)}
+                {if $com->canEdit || $com->canDelete}
                     <p>
+                        {if $com->canEdit}
                         <a class="s_bMarg button_medium" href="{{ $design->url('comment','comment','edit',"$table,$com->recipient,$com->sender,$com->commentId") }}">
                             {lang 'Edit'}
-                        </a> |
+                        </a>
+                        {/if}
+                        {if $com->canEdit && $com->canDelete} | {/if}
+                        {if $com->canDelete}
+                        {if $is_admin_auth}
+                            {{ LinkCoreForm::display(t('Delete'), 'comment', 'comment', 'delete', array('table'=>$table, 'recipient_id'=>$com->recipient, 'sender_id'=>$com->sender, 'id'=>$com->commentId)) }}
+                        {else}
                         <a class="button_medium" href="javascript:void(0)" onclick="comment('delete',{% $com->commentId %},{% $com->recipient %},{% $com->sender %},'{table}','{csrf_token}')">
                             {lang 'Delete'}
                         </a>
+                        {/if}
+                        {/if}
                     </p>
                 {/if}
             </div>

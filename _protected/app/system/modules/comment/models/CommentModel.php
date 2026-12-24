@@ -77,14 +77,19 @@ class CommentModel extends CommentCoreModel
      * @param string $sUpdatedDate
      * @param string $sTable
      *
+     * @param int $iMemberId
+     * @param bool $bAdmin
      * @return bool
      */
-    public function update($iCommentId, $iRecipientId, $iSenderId, $sComment, $sApproved, $sUpdatedDate, $sTable)
+    public function update($iCommentId, $iRecipientId, $iSenderId, $sComment, $sApproved, $sUpdatedDate, $sTable, int $iMemberId, bool $bAdmin)
     {
+        if (!CommentCore::isValidTable($sTable) || !CommentCore::canEdit($iMemberId, (int)$iSenderId, $bAdmin)) {
+            return false;
+        }
         $sTable = CommentCore::checkTable($sTable);
 
         $rStmt = Db::getInstance()->prepare('UPDATE' . Db::prefix(self::TABLE_PREFIX_NAME . $sTable) .
-            'SET comment = :comment, approved = :approved, updatedDate = :updatedDate WHERE commentId = :commentId AND recipient = :recipient AND sender = :sender LIMIT 1');
+            'SET comment = :comment, approved = :approved, updatedDate = :updatedDate WHERE commentId = :commentId AND recipient = :recipient AND sender = :sender');
 
         $rStmt->bindValue('commentId', $iCommentId, PDO::PARAM_INT);
         $rStmt->bindValue('recipient', $iRecipientId, PDO::PARAM_INT);
@@ -99,19 +104,28 @@ class CommentModel extends CommentCoreModel
     }
 
     /**
-     * @param int $iCommentId
-     * @param int $iRecipientId
-     * @param int $iSenderId
+     * @param int    $iCommentId
+     * @param int    $iRecipientId
+     * @param int    $iSenderId
      * @param string $sTable
      *
+     * @param int $iMemberId
+     * @param bool $bAdmin
      * @return bool
      */
-    public function delete($iCommentId, $iRecipientId, $iSenderId, $sTable)
+    public function delete($iCommentId, $iRecipientId, $iSenderId, $sTable, int $iMemberId, bool $bAdmin)
     {
+        if (!CommentCore::isValidTable($sTable)) {
+            return false;
+        }
         $sTable = CommentCore::checkTable($sTable);
+        [$sCondition, $aParams] = $this->getDeletePermission($sTable, $iMemberId, $bAdmin);
 
         $rStmt = Db::getInstance()->prepare('DELETE FROM' . Db::prefix(self::TABLE_PREFIX_NAME . $sTable) .
-            'WHERE commentId = :commentId AND recipient = :recipient AND sender = :sender LIMIT 1');
+            'WHERE commentId = :commentId AND recipient = :recipient AND sender = :sender AND (' . $sCondition . ')');
+        foreach ($aParams as $sParam => $iValue) {
+            $rStmt->bindValue($sParam, $iValue, PDO::PARAM_INT);
+        }
 
         $rStmt->bindValue(':commentId', $iCommentId, PDO::PARAM_INT);
         $rStmt->bindValue('recipient', $iRecipientId, PDO::PARAM_INT);
@@ -120,6 +134,26 @@ class CommentModel extends CommentCoreModel
         $rStmt->execute();
 
         return $rStmt->rowCount() === 1;
+    }
+
+    public function canDelete(int $iCommentId, string $sTable, int $iMemberId, bool $bAdmin): bool
+    {
+        if (!CommentCore::isValidTable($sTable)) {
+            return false;
+        }
+        $sTable = CommentCore::checkTable($sTable);
+        [$sCondition, $aParams] = $this->getDeletePermission($sTable, $iMemberId, $bAdmin);
+        $rStmt = Db::getInstance()->prepare('SELECT 1 FROM' . Db::prefix(self::TABLE_PREFIX_NAME . $sTable) .
+            'WHERE commentId = :commentId AND (' . $sCondition . ')');
+        $rStmt->bindValue(':commentId', $iCommentId, PDO::PARAM_INT);
+        foreach ($aParams as $sParam => $iValue) {
+            $rStmt->bindValue($sParam, $iValue, PDO::PARAM_INT);
+        }
+        $rStmt->execute();
+        $bAllowed = $rStmt->fetchColumn() !== false;
+        Db::free($rStmt);
+
+        return $bAllowed;
     }
 
     /**
@@ -198,5 +232,32 @@ class CommentModel extends CommentCoreModel
         $rStmt->execute();
 
         return $rStmt->rowCount() === 0;
+    }
+
+    /**
+     * The recipient identifies the commented object, which may have a different owner.
+     * Blog posts are maintained by administrators and have no member owner.
+     */
+    private function getDeletePermission(string $sTable, int $iMemberId, bool $bAdmin): array
+    {
+        if ($bAdmin) {
+            return ['1 = 1', []];
+        }
+        if ($iMemberId <= 0) {
+            return ['1 = 0', []];
+        }
+
+        $sCondition = 'sender = :actor';
+        $aParams = [':actor' => $iMemberId];
+        if ($sTable === 'profile') {
+            $sCondition .= ' OR recipient = :owner';
+            $aParams[':owner'] = $iMemberId;
+        } elseif ($sTable !== 'blog') {
+            $sCondition .= ' OR recipient IN (SELECT ' . $sTable . 'Id FROM' .
+                Db::prefix(Comment::getTable($sTable)) . 'WHERE profileId = :owner)';
+            $aParams[':owner'] = $iMemberId;
+        }
+
+        return [$sCondition, $aParams];
     }
 }
