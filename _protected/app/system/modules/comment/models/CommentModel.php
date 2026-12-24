@@ -138,22 +138,48 @@ class CommentModel extends CommentCoreModel
 
     public function canDelete(int $iCommentId, string $sTable, int $iMemberId, bool $bAdmin): bool
     {
+        return $this->getDeletableCommentIds([$iCommentId], $sTable, $iMemberId, $bAdmin) !== [];
+    }
+
+    /**
+     * @param int[] $aCommentIds
+     *
+     * @return int[]
+     */
+    public function getDeletableCommentIds(array $aCommentIds, string $sTable, int $iMemberId, bool $bAdmin): array
+    {
         if (!CommentCore::isValidTable($sTable)) {
-            return false;
+            return [];
         }
+        $aCommentIds = array_values(array_unique(array_filter(
+            array_map('intval', $aCommentIds),
+            static fn (int $iCommentId): bool => $iCommentId > 0
+        )));
+        if ($aCommentIds === [] || ($iMemberId <= 0 && !$bAdmin)) {
+            return [];
+        }
+
         $sTable = CommentCore::checkTable($sTable);
         [$sCondition, $aParams] = $this->getDeletePermission($sTable, $iMemberId, $bAdmin);
-        $rStmt = Db::getInstance()->prepare('SELECT 1 FROM' . Db::prefix(self::TABLE_PREFIX_NAME . $sTable) .
-            'WHERE commentId = :commentId AND (' . $sCondition . ')');
-        $rStmt->bindValue(':commentId', $iCommentId, PDO::PARAM_INT);
+        $aCommentPlaceholders = [];
+        foreach ($aCommentIds as $iIndex => $iCommentId) {
+            $aCommentPlaceholders[] = ':commentId' . $iIndex;
+        }
+        $rStmt = Db::getInstance()->prepare(
+            'SELECT commentId FROM' . Db::prefix(self::TABLE_PREFIX_NAME . $sTable) .
+            'WHERE commentId IN (' . implode(', ', $aCommentPlaceholders) . ') AND (' . $sCondition . ')'
+        );
+        foreach ($aCommentIds as $iIndex => $iCommentId) {
+            $rStmt->bindValue(':commentId' . $iIndex, $iCommentId, PDO::PARAM_INT);
+        }
         foreach ($aParams as $sParam => $iValue) {
             $rStmt->bindValue($sParam, $iValue, PDO::PARAM_INT);
         }
         $rStmt->execute();
-        $bAllowed = $rStmt->fetchColumn() !== false;
+        $aDeletableCommentIds = array_map('intval', $rStmt->fetchAll(PDO::FETCH_COLUMN));
         Db::free($rStmt);
 
-        return $bAllowed;
+        return $aDeletableCommentIds;
     }
 
     /**

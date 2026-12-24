@@ -95,8 +95,24 @@ class CommentController extends Controller
             $this->view->member_id = $this->session->get('member_id');
             $this->view->csrf_token = (new CSRFToken)->generate('comment');
 
+            $iMemberId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
+            $bAdmin = AdminCore::auth();
+            $aDeletableCommentIds = array_fill_keys(
+                $this->oCommentModel->getDeletableCommentIds(
+                    array_map(static fn ($oEntry): int => (int)$oEntry->commentId, $oComment),
+                    $this->sTable,
+                    $iMemberId,
+                    $bAdmin
+                ),
+                true
+            );
             foreach ($oComment as $oEntry) {
-                $this->setCommentPermissions($oEntry);
+                $this->setCommentPermissions(
+                    $oEntry,
+                    $iMemberId,
+                    $bAdmin,
+                    isset($aDeletableCommentIds[(int)$oEntry->commentId])
+                );
             }
             $this->view->comment = $oComment;
         } else {
@@ -122,7 +138,14 @@ class CommentController extends Controller
             $this->view->avatarDesign = new AvatarDesignCore(); // Avatar Design Class
             $this->view->member_id = $this->session->get('member_id');
 
-            $this->setCommentPermissions($oComment);
+            $iMemberId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
+            $bAdmin = AdminCore::auth();
+            $this->setCommentPermissions(
+                $oComment,
+                $iMemberId,
+                $bAdmin,
+                $this->oCommentModel->canDelete((int)$oComment->commentId, $this->sTable, $iMemberId, $bAdmin)
+            );
             $this->view->com = $oComment;
         } else {
             $this->notFound();
@@ -245,12 +268,10 @@ class CommentController extends Controller
         return is_numeric($this->httpRequest->get('id')) ? $this->httpRequest->get('id') : null;
     }
 
-    private function setCommentPermissions($oComment): void
+    private function setCommentPermissions($oComment, int $iMemberId, bool $bAdmin, bool $bCanDelete): void
     {
-        $iMemberId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
-        $bAdmin = AdminCore::auth();
         $oComment->canEdit = CommentCore::canEdit($iMemberId, (int)$oComment->sender, $bAdmin);
-        $oComment->canDelete = $this->oCommentModel->canDelete((int)$oComment->commentId, $this->sTable, $iMemberId, $bAdmin);
+        $oComment->canDelete = $bCanDelete;
     }
 
     private function isRequestedComment($oComment): bool

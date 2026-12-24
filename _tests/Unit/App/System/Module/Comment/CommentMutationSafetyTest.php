@@ -78,16 +78,23 @@ final class CommentMutationSafetyTest extends TestCase
         self::assertFalse($oModel->delete(1, $iRecipient, $iUnrelatedMember, $sTable, $iUnrelatedMember, false));
         self::assertFalse($oModel->delete(1, $iUnrelatedMember, 20, $sTable, $iUnrelatedMember, false));
         self::assertFalse($oModel->canDelete(1, $sTable, 0, false));
+        self::assertSame([], $oModel->getDeletableCommentIds([1, 999], $sTable, $iUnrelatedMember, false));
         self::assertSame('original', $oDatabase->query("SELECT comment FROM $sCommentTable")->fetchColumn());
 
         self::assertTrue(CommentCore::canEdit(20, 20, false));
         self::assertTrue($oModel->update(1, $iRecipient, 20, 'author edit', '1', '2026-12-23', $sTable, 20, false));
         self::assertTrue($oModel->canDelete(1, $sTable, 20, false));
+        self::assertSame([1], $oModel->getDeletableCommentIds([999, 1, 1], $sTable, 20, false));
         self::assertTrue($oModel->canDelete(1, $sTable, 0, true));
+        self::assertSame([1], $oModel->getDeletableCommentIds([1, 999, 1], $sTable, 0, true));
         self::assertTrue($oModel->update(1, $iRecipient, 20, 'moderated', '1', '2026-12-23', $sTable, 0, true));
 
         self::assertFalse($oModel->update(1, $iRecipient, 20, 'owner edit', '1', '2026-12-23', $sTable, $iOwner, false));
         self::assertSame($sTable !== 'blog', $oModel->canDelete(1, $sTable, $iOwner, false));
+        self::assertSame(
+            $sTable !== 'blog' ? [1] : [],
+            $oModel->getDeletableCommentIds([1], $sTable, $iOwner, false)
+        );
 
         if ($sTable === 'blog') {
             self::assertFalse($oModel->delete(1, $iRecipient, 20, $sTable, $iOwner, false));
