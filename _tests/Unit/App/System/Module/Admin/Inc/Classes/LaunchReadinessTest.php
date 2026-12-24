@@ -63,6 +63,7 @@ final class LaunchReadinessTest extends TestCase
         };
         $launch_readiness_completed = 0;
         $launch_readiness_total = 1;
+        $launch_needs_attention = true;
         $launch_readiness_checks = [[
             'is_complete' => false,
             'label' => 'Review <script>alert(1)</script>',
@@ -89,6 +90,7 @@ final class LaunchReadinessTest extends TestCase
             'admin123/info/launchreadiness',
             $oDocument->getElementsByTagName('a')->item(0)->getAttribute('href')
         );
+        $this->assertStringContainsString('Needs attention', $oDocument->textContent);
         $this->assertFalse($oDocument->getElementsByTagName('a')->item(1)->hasAttribute('onmouseover'));
         $this->assertSame(
             'https://example.test/" onmouseover="alert(1)',
@@ -150,6 +152,10 @@ final class LaunchReadinessTest extends TestCase
             'blank cron secret' => [
                 'https://community.example/', false, Environment::PRODUCTION_MODE, DbConfig::ENABLED_SITE,
                 '   ', LaunchReadiness::CRON_SECRET
+            ],
+            'default cron secret' => [
+                'https://community.example/', false, Environment::PRODUCTION_MODE, DbConfig::ENABLED_SITE,
+                'change_this_secret_cron_word_by_yours', LaunchReadiness::CRON_SECRET
             ]
         ];
     }

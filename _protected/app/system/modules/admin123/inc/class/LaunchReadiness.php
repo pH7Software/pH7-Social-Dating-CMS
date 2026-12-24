@@ -20,6 +20,7 @@ final class LaunchReadiness
     public const PRODUCTION_MODE = 'production_mode';
     public const SITE_ONLINE = 'site_online';
     public const CRON_SECRET = 'cron_secret';
+    private const DEFAULT_CRON_SECURITY_HASH = 'change_this_secret_cron_word_by_yours';
 
     public function __construct(
         private readonly string $sSiteUrl,
@@ -38,6 +39,7 @@ final class LaunchReadiness
             self::PRODUCTION_MODE => $this->sEnvironment === Environment::PRODUCTION_MODE,
             self::SITE_ONLINE => $this->sSiteStatus === DbConfig::ENABLED_SITE,
             self::CRON_SECRET => trim($this->sCronSecurityHash) !== ''
+                && !hash_equals(self::DEFAULT_CRON_SECURITY_HASH, trim($this->sCronSecurityHash))
         ];
     }
 

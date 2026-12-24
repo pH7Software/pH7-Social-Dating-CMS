@@ -375,7 +375,7 @@ class MainController extends Controller
             ],
             [
                 'is_complete' => $aStatuses[LaunchReadiness::CRON_SECRET],
-                'label' => t('A cron secret is configured.'),
+                'label' => t('A non-default cron secret is configured.'),
                 'action_label' => t('Configure automation'),
                 'action_url' => Uri::get(PH7_ADMIN_MOD, 'setting', 'general') . '#p=automation'
             ]
