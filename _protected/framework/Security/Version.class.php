@@ -52,9 +52,9 @@ final class Version
      *
      * More details: https://ph7builder.com/new-versioning-system/
      */
-    public const KERNEL_VERSION = '20.1.0';
+    public const KERNEL_VERSION = '20.2.0';
     public const KERNEL_BUILD = '1';
-    public const KERNEL_RELEASE_DATE = '2026-12-16';
+    public const KERNEL_RELEASE_DATE = '2026-12-24';
 
     /*** Framework Server ***/
     public const KERNEL_TECHNOLOGY_NAME = 'pH7Builder.com';
