@@ -3,6 +3,19 @@
 Automatic in-place upgrades are currently unavailable. Upgrade a staging copy
 manually, verify it, and only then repeat the reviewed procedure in production.
 
+## 20.2.0 from 20.1.x
+
+The database schema remains `1.6.7`. Back up the application, configuration,
+uploaded files and database together and restore them on staging before
+installing the complete [20.2.0 package](RELEASE_NOTES_20.2.0.md). Clear the
+application and template caches. Keep the installer removed or blocked on
+existing sites.
+
+If you customise messaging, profile, comment or payment templates, compare
+them with the new package. Verify independent member sessions, inbox and sent
+message actions, reporting, comments and membership access. Check the
+published compatibility of optional modules before updating production.
+
 ## 20.1.0 from 20.0.x
 
 There is no database migration. The schema stays at `1.6.7`. Back up the
