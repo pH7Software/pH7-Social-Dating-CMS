@@ -16,6 +16,8 @@ existing Module Manager.
   installations can discover the Marketplace after the first week.
 - Profile discovery works with private messaging disabled, empty searches
   remain editable, and signup links are easier to share.
+- Visitors can review enabled paid membership plans before signup; checkout
+  remains available only to authenticated members.
 - Security and reliability improvements cover authentication, member data
   access and comment handling. Application and installer dependency locks
   include security updates.
