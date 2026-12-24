@@ -15,6 +15,7 @@ umask 077
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly PROJECT_ROOT
+source "$PROJECT_ROOT/_tools/composer-install-retry.sh"
 readonly TEMP_DIRECTORY_ROOT="${TMPDIR:-/tmp}"
 WORK_DIRECTORY="$(mktemp -d "${TEMP_DIRECTORY_ROOT%/}/ph7-release-gate.XXXXXX")"
 readonly WORK_DIRECTORY
@@ -78,21 +79,10 @@ run_step() {
 install_locked_dependencies() {
     local sLogFile="$WORK_DIRECTORY/composer-install.log"
 
-    for iAttempt in 1 2 3; do
-        if composer install --working-dir "$PROJECT_ROOT" --no-interaction --no-progress --prefer-dist > "$sLogFile" 2>&1; then
-            cat "$sLogFile"
-            return 0
-        fi
-
-        cat "$sLogFile"
-        if (( iAttempt == 3 )) || ! grep -Eiq '429|502|503|504|could not download|connection (reset|refused|timed out)|temporary failure' "$sLogFile"; then
-            return 1
-        fi
-
-        local iDelay=$(( iAttempt * 15 ))
-        echo "Composer download failed; retrying dependency installation in ${iDelay}s (attempt $(( iAttempt + 1 ))/3)." >&2
-        sleep "$iDelay"
-    done
+    composer_install_with_retries \
+        "$sLogFile" \
+        'Composer download failed; retrying dependency installation' \
+        composer install --working-dir "$PROJECT_ROOT" --no-interaction --no-progress --prefer-dist
 }
 
 if [[ ! "$DATABASE_PORT" =~ ^[0-9]{1,5}$ ]] || [[ ! "$DATABASE_SUFFIX" =~ ^[A-Za-z0-9_]+$ ]]; then

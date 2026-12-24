@@ -71,15 +71,24 @@ final class MembershipPresentationTest extends TestCase
             ];
         }
 
-        $sHtml = $this->render('membership', [
+        $aMembershipVariables = [
             'memberships' => $aPlans,
-            'config' => (object)['values' => ['module.setting' => ['currency_sign' => '$', 'vat_rate' => 20]]]
-        ]);
+            'config' => (object)['values' => ['module.setting' => ['currency_sign' => '$', 'vat_rate' => 20]]],
+            'is_user_auth' => false
+        ];
+        $sHtml = $this->render('membership', $aMembershipVariables);
         self::assertSame(3, substr_count($sHtml, '$12.00'));
         self::assertSame(3, substr_count($sHtml, 'including 20% VAT'));
         self::assertStringContainsString('One-time payment for 1 day', $sHtml);
         self::assertStringContainsString('One-time payment for 30 days', $sHtml);
         self::assertStringContainsString('One-time payment with no expiry', $sHtml);
+        self::assertSame(3, substr_count($sHtml, 'user/signup/step1'));
+        self::assertStringNotContainsString('payment/main/pay', $sHtml);
+
+        $aMembershipVariables['is_user_auth'] = true;
+        $sHtml = $this->render('membership', $aMembershipVariables);
+        self::assertSame(3, substr_count($sHtml, 'payment/main/pay/5'));
+        self::assertStringNotContainsString('user/signup/step1', $sHtml);
     }
 
     public function testExpiryDownloadUsesTheDisplayedDayWithoutIdentifyingTheSiteOrPlan(): void

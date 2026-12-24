@@ -16,6 +16,8 @@ SCRIPT_DIRECTORY="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly SCRIPT_DIRECTORY
 PROJECT_ROOT="$(cd "$SCRIPT_DIRECTORY/.." && pwd)"
 readonly PROJECT_ROOT
+# shellcheck disable=SC1091
+source "$SCRIPT_DIRECTORY/composer-install-retry.sh"
 readonly VERSION_FILE="$PROJECT_ROOT/_protected/framework/Security/Version.class.php"
 readonly INSTALLER_CONTROLLER="$PROJECT_ROOT/_install/library/Controller.class.php"
 TEMP_DIRECTORY_ROOT="${TMPDIR:-/tmp}"
@@ -117,27 +119,16 @@ git -C "$PROJECT_ROOT" archive --format=tar --prefix="$RELEASE_DIRECTORY_NAME/" 
 install_production_dependencies() {
     local sLogFile="$STAGING_DIRECTORY/composer-install.log"
 
-    for iAttempt in 1 2 3; do
-        if composer install \
-            --working-dir="$PACKAGE_DIRECTORY" \
-            --no-dev \
-            --no-interaction \
-            --no-progress \
-            --prefer-dist \
-            --optimize-autoloader > "$sLogFile" 2>&1; then
-            cat "$sLogFile"
-            return 0
-        fi
-
-        cat "$sLogFile"
-        if (( iAttempt == 3 )) || ! grep -Eiq '429|502|503|504|could not download|connection (reset|refused|timed out)|temporary failure' "$sLogFile"; then
-            return 1
-        fi
-
-        local iDelay=$(( iAttempt * 15 ))
-        echo "Composer download failed; retrying production dependency installation in ${iDelay}s (attempt $(( iAttempt + 1 ))/3)." >&2
-        sleep "$iDelay"
-    done
+    composer_install_with_retries \
+        "$sLogFile" \
+        'Composer download failed; retrying production dependency installation' \
+        composer install \
+        --working-dir="$PACKAGE_DIRECTORY" \
+        --no-dev \
+        --no-interaction \
+        --no-progress \
+        --prefer-dist \
+        --optimize-autoloader
 }
 
 install_production_dependencies
