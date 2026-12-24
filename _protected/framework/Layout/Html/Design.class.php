@@ -873,6 +873,15 @@ HTML;
      */
     public function urlTag($sLink, $bNoFollow = true)
     {
+        if (!filter_var($sLink, FILTER_VALIDATE_URL)
+            || !in_array(strtolower((string)parse_url($sLink, PHP_URL_SCHEME)), ['http', 'https'], true)
+            || str_contains($sLink, '"')
+            || str_contains($sLink, '\\')
+        ) {
+            echo $this->oStr->escape($sLink);
+            return;
+        }
+
         $sLinkName = UrlName::parse($sLink);
         $aDefAttrs = ['href' => $sLink, 'title' => $sLinkName];
 
@@ -923,11 +932,11 @@ HTML;
 
         if ($aAttrs !== null) {
             foreach ($aAttrs as $sName => $sValue) {
-                $sAttrs .= ' ' . $sName . '="' . $sValue . '"';
+                $sAttrs .= ' ' . $sName . '="' . $this->oStr->escapeAttribute((string)$sValue) . '"';
             }
         }
 
-        echo ($bPair ? '<' . $sTag . $sAttrs . '>' . ($sText === null ? '' : $sText) . '</' . $sTag . '>' : '<' . $sTag . $sAttrs . ' />');
+        echo ($bPair ? '<' . $sTag . $sAttrs . '>' . ($sText === null ? '' : $this->oStr->escape($sText)) . '</' . $sTag . '>' : '<' . $sTag . $sAttrs . ' />');
 
         return '';
     }

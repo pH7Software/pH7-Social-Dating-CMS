@@ -26,12 +26,21 @@
                                     <p class="italic">{% nl2br(escape($membership->description)) %}</p>
                                 </div>
                                 <p class="pull-right">
-                                    <a
-                                        class="btn btn-default"
-                                        href="{{ $design->url('payment', 'main', 'pay', $membership->groupId) }}"
-                                    >
-                                        {lang 'Choose plan'}
-                                    </a>
+                                    {if $is_user_auth}
+                                        <a
+                                            class="btn btn-default"
+                                            href="{{ $design->url('payment', 'main', 'pay', $membership->groupId) }}"
+                                        >
+                                            {lang 'Choose plan'}
+                                        </a>
+                                    {else}
+                                        <a
+                                            class="btn btn-default"
+                                            href="{{ $design->url('user', 'signup', 'step1') }}"
+                                        >
+                                            {lang 'Join Now'}
+                                        </a>
+                                    {/if}
                                 </p>
                             </li>
                         {/if}

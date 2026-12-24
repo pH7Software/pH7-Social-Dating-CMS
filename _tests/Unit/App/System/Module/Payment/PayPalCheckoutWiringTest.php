@@ -33,19 +33,53 @@ final class PayPalCheckoutWiringTest extends TestCase
         self::assertStringNotContainsString('buttonPayPal($membership, $checkout_token)', $sTemplate);
     }
 
-    public function testOnlyThePayPalNotificationActionBypassesMemberAuthentication(): void
+    public function testPublicCatalogueAndPayPalNotificationBypassMemberAuthentication(): void
     {
         $sPermission = $this->readRepositoryFile(
             'payment/config/Permission.php'
         );
 
-        $sPublicEndpointPattern = <<<'REGEX'
-~\$bPublicPayPalEndpoint\s*=\s*\$this->registry->controller\s*===\s*'MainController'.*?\$this->registry->action\s*===\s*'notify';~s
-REGEX;
-
-        self::assertMatchesRegularExpression($sPublicEndpointPattern, $sPermission);
-        self::assertStringContainsString('&& !$bPublicPayPalEndpoint', $sPermission);
+        self::assertStringContainsString(
+            "['index', 'membership', 'notify']",
+            $sPermission
+        );
+        self::assertStringContainsString('&& !$bPublicMainAction', $sPermission);
+        self::assertStringNotContainsString("['index', 'membership', 'pay', 'notify']", $sPermission);
         self::assertStringNotContainsString("registry->action === 'result'", $sPermission);
+    }
+
+    public function testPublicThemesExposeMembershipPlansAndGuestCheckoutStartsWithSignup(): void
+    {
+        $sMembershipTemplate = $this->readRepositoryFile(
+            'payment/views/base/tpl/main/membership.tpl'
+        );
+        $sBaseMenu = $this->readRepositoryRootFile(
+            'templates/themes/base/tpl/top_menu.inc.tpl'
+        );
+        $sPremiumMenu = $this->readRepositoryRootFile(
+            'templates/themes/premium/tpl/top_menu.inc.tpl'
+        );
+        $sController = $this->readRepositoryRootFile(
+            '_protected/framework/Mvc/Controller/Controller.class.php'
+        );
+
+        foreach ([$sBaseMenu, $sPremiumMenu] as $sMenu) {
+            self::assertStringContainsString('{if $is_payment_enabled}', $sMenu);
+            self::assertStringContainsString(
+                '$design->url(\'payment\', \'main\', \'membership\')',
+                $sMenu
+            );
+        }
+
+        self::assertStringContainsString(
+            "'is_payment_enabled' => SysMod::isEnabled('payment')",
+            $sController
+        );
+        self::assertStringContainsString('{if $is_user_auth}', $sMembershipTemplate);
+        self::assertStringContainsString(
+            '$design->url(\'user\', \'signup\', \'step1\')',
+            $sMembershipTemplate
+        );
     }
 
     public function testControllerUsesThePersistentIdempotentPayPalFlow(): void
@@ -103,6 +137,15 @@ REGEX;
     private function readRepositoryFile(string $sPath): string
     {
         $sContents = file_get_contents(PH7_PATH_SYS_MOD . $sPath);
+
+        self::assertIsString($sContents);
+
+        return $sContents;
+    }
+
+    private function readRepositoryRootFile(string $sPath): string
+    {
+        $sContents = file_get_contents(dirname(PH7_PATH_PROTECTED) . PH7_DS . $sPath);
 
         self::assertIsString($sContents);
 
