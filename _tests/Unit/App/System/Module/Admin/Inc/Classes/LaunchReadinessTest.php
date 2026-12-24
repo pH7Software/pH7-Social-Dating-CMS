@@ -90,7 +90,7 @@ final class LaunchReadinessTest extends TestCase
             'admin123/info/launchreadiness',
             $oDocument->getElementsByTagName('a')->item(0)->getAttribute('href')
         );
-        $this->assertStringContainsString('Needs attention', $oDocument->textContent);
+        $this->assertStringContainsString('Server checks need attention', $oDocument->textContent);
         $this->assertFalse($oDocument->getElementsByTagName('a')->item(1)->hasAttribute('onmouseover'));
         $this->assertSame(
             'https://example.test/" onmouseover="alert(1)',
