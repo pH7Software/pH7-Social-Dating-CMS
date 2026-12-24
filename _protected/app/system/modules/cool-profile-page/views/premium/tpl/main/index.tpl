@@ -164,7 +164,7 @@
                         {else}
                         {{ $lang_key = strtolower($key) }}
 
-                            {if stripos($key, 'url') !== false}
+                            {if stripos($key, 'url') !== false OR (is_string($val) && filter_var($val, FILTER_VALIDATE_URL))}
                                 <p>
                                     {{ $design->favicon($val) }} <span class="bold">{lang $lang_key}</span>
                                     <span class="italic">{{ $design->urlTag($val) }}</span>
