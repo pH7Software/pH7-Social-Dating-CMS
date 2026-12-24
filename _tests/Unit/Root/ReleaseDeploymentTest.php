@@ -183,6 +183,17 @@ final class ReleaseDeploymentTest extends TestCase
         }
     }
 
+    public function testComposerInstallRetriesTransientDownloadFailures(): void
+    {
+        foreach (['_tools/release-gate.sh', '_tools/packaging.sh'] as $sScript) {
+            $sContents = $this->readFile($sScript);
+
+            $this->assertStringContainsString('for iAttempt in 1 2 3', $sContents, $sScript);
+            $this->assertStringContainsString("grep -Eiq '429|502|503|504", $sContents, $sScript);
+            $this->assertStringContainsString('sleep "$iDelay"', $sContents, $sScript);
+        }
+    }
+
     public function testReleasePackagerDoesNotMutateOrCreateWorldWritableSourceFiles(): void
     {
         $sPackager = $this->readFile('_tools/packaging.sh');

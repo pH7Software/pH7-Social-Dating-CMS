@@ -75,6 +75,26 @@ run_step() {
     "$@"
 }
 
+install_locked_dependencies() {
+    local sLogFile="$WORK_DIRECTORY/composer-install.log"
+
+    for iAttempt in 1 2 3; do
+        if composer install --working-dir "$PROJECT_ROOT" --no-interaction --no-progress --prefer-dist > "$sLogFile" 2>&1; then
+            cat "$sLogFile"
+            return 0
+        fi
+
+        cat "$sLogFile"
+        if (( iAttempt == 3 )) || ! grep -Eiq '429|502|503|504|could not download|connection (reset|refused|timed out)|temporary failure' "$sLogFile"; then
+            return 1
+        fi
+
+        local iDelay=$(( iAttempt * 15 ))
+        echo "Composer download failed; retrying dependency installation in ${iDelay}s (attempt $(( iAttempt + 1 ))/3)." >&2
+        sleep "$iDelay"
+    done
+}
+
 if [[ ! "$DATABASE_PORT" =~ ^[0-9]{1,5}$ ]] || [[ ! "$DATABASE_SUFFIX" =~ ^[A-Za-z0-9_]+$ ]]; then
     echo 'The release database port or suffix is invalid.' >&2
     exit 1
@@ -102,7 +122,7 @@ mkdir -p "$OUTPUT_DIRECTORY"
 
 run_step 'Validate the runtime dependency definition' composer validate --strict --working-dir "$PROJECT_ROOT"
 run_step 'Validate the installer dependency definition' composer validate --strict --working-dir "$PROJECT_ROOT/_install"
-run_step 'Install the locked development dependencies' composer install --working-dir "$PROJECT_ROOT" --no-interaction --no-progress --prefer-dist
+run_step 'Install the locked development dependencies' install_locked_dependencies
 run_step 'Verify the actual PHP platform against the runtime lock' composer check-platform-reqs --lock --working-dir "$PROJECT_ROOT"
 run_step 'Verify the actual PHP platform against the installer lock' composer check-platform-reqs --lock --working-dir "$PROJECT_ROOT/_install"
 run_step 'Audit the locked runtime dependencies' composer audit --locked --working-dir "$PROJECT_ROOT"
