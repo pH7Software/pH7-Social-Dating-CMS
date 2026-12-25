@@ -129,6 +129,13 @@ video#bgvid {
     width: 580px;
 }
 
+@media (min-width: 1210px) {
+    .splash_signup_block {
+        /* Align with the login block's 52% offset and fixed 580px width. */
+        margin-right: calc(48% - 580px);
+    }
+}
+
 /* Slideshow */
 .window {
     height: 300px;

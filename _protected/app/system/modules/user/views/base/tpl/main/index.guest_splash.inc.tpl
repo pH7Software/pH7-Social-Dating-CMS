@@ -15,7 +15,7 @@
     </div>
 {/if}
 
-<div class="right col-lg-4 col-md-4 col-sm-5 col-xs-11 animated fadeInRight">
+<div class="right col-lg-4 col-md-4 col-sm-5 col-xs-11 animated fadeInRight {if !$is_admin_auth AND !$is_aff_auth}splash_signup_block{/if}">
     <h1 class="red3 italic underline">{headline}</h1>
 
     {if $is_admin_auth OR $is_aff_auth}
