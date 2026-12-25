@@ -105,6 +105,14 @@
             const $oJoin = $('#preview_join');
             const $oLoginButton = $('#preview_login button[type=submit]');
             const $oJoinButton = $oJoin.find('button[type=submit]');
+            const sFormButtonRadius = getComputedStyle(document.documentElement)
+                .getPropertyValue('--ph7-radius-sm').trim();
+            assert(
+                getComputedStyle($oLoginButton[0]).borderTopLeftRadius === sFormButtonRadius
+                    && getComputedStyle($oJoinButton[0]).borderTopLeftRadius === sFormButtonRadius
+                    && getComputedStyle(document.querySelector('#preview_bootstrap_button .btn')).borderTopLeftRadius === sFormButtonRadius,
+                'PFBC and Bootstrap buttons inside forms must use the shared softly rounded component radius.'
+            );
             assert($oLoginButton.find('.ui-button-icon.ui-icon-key').length === 1, 'Render the configured login button icon.');
             assert($oJoinButton.find('.ui-button-icon.ui-icon-person').length === 1, 'Render the configured signup button icon.');
             const $oAgreement = $oJoin.find('input[name="agree[]"]');

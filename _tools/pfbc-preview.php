@@ -134,6 +134,9 @@ $sScheme = ($_GET['scheme'] ?? '') === 'dark' ? 'dark' : 'light';
         $oAjax->render();
     }
     ?>
+    <form id="preview_bootstrap_button">
+        <button type="button" class="btn btn-default">Form button style preview</button>
+    </form>
     <h2>Browser regression checks</h2>
     <button type="button" class="btn btn-default" id="run_checks">Run interaction checks</button>
     <output id="preview_result" aria-live="polite"></output>

@@ -217,6 +217,11 @@ form button.ui-button[type=submit]:not(.btn) {
     text-shadow: none;
 }
 
+form .btn,
+form button.ui-button {
+    border-radius: var(--ph7-radius-sm);
+}
+
 form button.ui-button[type=submit]:not(.btn):hover,
 form button.ui-button[type=submit]:not(.btn):focus-visible {
     background: var(--ph7-primary-dark);
