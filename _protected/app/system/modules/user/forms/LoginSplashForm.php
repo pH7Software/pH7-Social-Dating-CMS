@@ -48,10 +48,9 @@ class LoginSplashForm
             'required' => 1
         ]));
         $oForm->addElement(new Button(t('Login'), 'submit', ['icon' => 'key']));
-        $oForm->addElement(new HTMLExternal('<div class="col-md-4 bt_login_remember">'));
+        $oForm->addElement(new HTMLExternal('<div class="bt_login_options"><div class="bt_login_remember">'));
         $oForm->addElement(new Checkbox('', RememberMeCore::CHECKBOX_FIELD_NAME, [1 => t('Stay signed in')]));
-        $oForm->addElement(new HTMLExternal('</div>'));
-        $oForm->addElement(new HTMLExternal('<div class="col-md-4 bt_login_forgot">' . LostPwdDesignCore::link('user', false) . '</div>'));
+        $oForm->addElement(new HTMLExternal('</div><div class="bt_login_forgot">' . LostPwdDesignCore::link('user', false) . '</div></div>'));
         $oForm->render();
     }
 }

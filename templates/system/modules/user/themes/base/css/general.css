@@ -19,22 +19,50 @@
     margin-bottom: 2rem;
 }
 
+.signup_sidebar {
+    width: 100%;
+    max-width: 360px;
+    margin-left: auto;
+}
+
 .signup_support {
     margin: 0 0 1.5rem;
     text-align: left;
 }
 
+.signup_support,
+.signup_profiles {
+    width: 100%;
+}
+
+.signup_profiles ul.zoomer_pic {
+    display: grid;
+    grid-template-columns: repeat(2, 110px);
+    justify-content: center;
+    width: 100%;
+    margin: 0 auto;
+    padding-left: 0;
+}
+
+.signup_profiles ul.zoomer_pic li {
+    float: none;
+}
+
 .signup_support .panel-body {
-    padding: 1.5rem;
+    padding: 1.25rem;
 }
 
 .signup_support h2 {
-    font-size: 1.8rem;
+    font-size: 1.4rem;
+    line-height: 1.3;
     margin: 0 0 1rem;
 }
 
 .signup_support li {
+    align-items: flex-start;
+    color: var(--ph7-text, #1c1c26);
     display: flex;
+    font-size: 1rem;
     gap: .7rem;
     line-height: 1.5;
     margin-bottom: .8rem;
@@ -42,16 +70,25 @@
 
 .signup_support .fa {
     color: var(--ph7-primary, #d6336c);
+    flex: 0 0 auto;
+    font-size: .95rem;
     margin-top: .25rem;
 }
 
 .signup_support p {
     border-top: 1px solid var(--ph7-border, #e4e4ec);
+    font-size: .95rem;
+    letter-spacing: normal;
     margin: 1rem 0 0;
     padding-top: 1rem;
 }
 
 @media (max-width: 767px) {
+    .signup_sidebar {
+        margin-left: auto;
+        margin-right: auto;
+    }
+
     .signup_support {
         margin-top: 1.5rem;
     }

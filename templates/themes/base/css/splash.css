@@ -101,18 +101,58 @@
     margin: 15px 2px 4px 1px;
 }
 
-/** Buttons (links) **/
-.bt_login_remember, .bt_login_forgot {
-    width: 200px;
-    margin-left: 5px;
+/** Splash login options **/
+#form_login_user .bt_login_options {
+    align-items: center;
+    clear: both;
+    display: flex;
+    gap: .75rem;
+    justify-content: space-between;
+    line-height: 1.4;
+    margin-top: .25rem;
+    width: 100%;
+    font-size: clamp(.75rem, 3.5vw, 1rem);
 }
 
-.bt_login_remember {
-    margin-top: -8px;
+#form_login_user .bt_login_remember,
+#form_login_user .bt_login_forgot {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0;
+    width: auto;
 }
 
-.bt_login_forgot {
-    margin-top: -2px;
+#form_login_user .bt_login_remember .pfbc-element {
+    float: none;
+    margin: 0;
+    max-width: none;
+}
+
+#form_login_user .bt_login_remember .pfbc-checkbox table {
+    margin: 0;
+    width: auto;
+}
+
+#form_login_user .bt_login_remember .pfbc-checkbox td {
+    font-size: inherit;
+    vertical-align: middle !important;
+}
+
+#form_login_user .bt_login_remember label {
+    display: inline;
+    font-size: inherit;
+    line-height: inherit;
+    white-space: nowrap;
+}
+
+#form_login_user .bt_login_remember input[type=checkbox] {
+    margin: 0 .4rem 0 0;
+    vertical-align: middle;
+}
+
+#form_login_user .bt_login_forgot {
+    text-align: right;
+    white-space: nowrap;
 }
 
 #form_join_user .pfbc-label strong {
@@ -278,6 +318,14 @@ video#bgvid {
         padding: 1.2rem;
     }
 
+    #form_login_user {
+        padding: 1rem;
+    }
+
+    #form_login_user .bt_login_options {
+        gap: 0;
+    }
+
     .center {
         /* Reset width for small screens */
         width: auto;
@@ -297,9 +345,20 @@ video#bgvid {
     padding: 1.4em 1.6em;
 }
 
+#form_login_user {
+    box-sizing: border-box;
+    width: 100%;
+}
+
 @media (prefers-color-scheme: dark) {
     #form_join_user, #form_login_user {
         background-color: rgba(21, 21, 28, .82);
+    }
+}
+
+@media (max-width: 767px) {
+    #form_login_user {
+        padding: .75rem;
     }
 }
 
