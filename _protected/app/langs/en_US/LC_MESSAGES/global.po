@@ -7238,7 +7238,7 @@ msgid "Group chat is not configured. Browse member profiles to see available mes
 msgstr ""
 
 #: _protected/app/system/modules/admin123/forms/SettingForm.php
-msgid "Leave blank to use integrated member messaging."
+msgid "Leave blank to disable the group chat embed and direct members to profiles for available messaging options."
 msgstr ""
 
 #: _protected/app/system/modules/chat/controllers/HomeController.php
