@@ -111,7 +111,7 @@
     line-height: 1.4;
     margin-top: .25rem;
     width: 100%;
-    font-size: clamp(.75rem, 3.5vw, 1rem);
+    font-size: 1.2rem;
 }
 
 #form_login_user .bt_login_remember,

@@ -114,6 +114,10 @@ window.addEventListener('load', () => {
         'Login option labels must not overflow their shared row.'
     );
     assert(
+        Number.parseFloat(getComputedStyle(document.querySelector('.bt_login_options')).fontSize) >= 12,
+        'Login option labels must remain readable on narrow screens.'
+    );
+    assert(
         remember.height <= loginOptions.height + 2 && forgot.height <= loginOptions.height + 2,
         'Login option labels must remain on one line.'
     );
