@@ -102,19 +102,6 @@
 }
 
 /** Buttons (links) **/
-.bt_login_remember, .bt_login_forgot {
-    width: 200px;
-    margin-left: 5px;
-}
-
-.bt_login_remember {
-    margin-top: -8px;
-}
-
-.bt_login_forgot {
-    margin-top: -2px;
-}
-
 #form_join_user .pfbc-label strong {
     color: #F55959 !important;
 }
@@ -140,6 +127,13 @@ video#bgvid {
 .login_block {
     margin: -52px 0 10px 52%;
     width: 580px;
+}
+
+@media (min-width: 1210px) {
+    .splash_signup_block {
+        /* Align with the login block's 52% offset and fixed 580px width. */
+        margin-right: calc(48% - 580px);
+    }
 }
 
 /* Slideshow */
@@ -295,6 +289,81 @@ video#bgvid {
     border-radius: var(--ph7-radius-lg, 12px);
     box-shadow: var(--ph7-shadow, 0 6px 24px rgba(20, 20, 40, .1));
     padding: 1.4em 1.6em;
+}
+
+#form_login_user {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .5rem .75rem;
+}
+
+#form_login_user > .pfbc-element {
+    float: none;
+    min-width: 0;
+    margin: 0;
+}
+
+#form_login_user > .pfbc-error {
+    grid-column: 1 / -1;
+}
+
+#form_login_user > .bt_login_remember {
+    grid-column: 1;
+}
+
+#form_login_user > .bt_login_forgot {
+    grid-column: 2;
+}
+
+#form_login_user > .bt_login_remember,
+#form_login_user > .bt_login_forgot {
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+}
+
+#form_login_user > .bt_login_remember .pfbc-element {
+    margin: 0;
+}
+
+#form_login_user input[type=email],
+#form_login_user input[type=password] {
+    width: 100%;
+    max-width: 100%;
+}
+
+#form_login_user > div[style*="clear: both"] {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    #form_login_user {
+        grid-template-columns: minmax(0, 1fr) max-content;
+    }
+
+    #form_login_user > .pfbc-element {
+        grid-column: 1 / -1;
+    }
+
+    #form_login_user > .bt_login_remember {
+        grid-column: 1;
+    }
+
+    #form_login_user > .bt_login_forgot {
+        grid-column: 2;
+    }
+}
+
+@media (max-width: 380px) {
+    #form_login_user {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #form_login_user > .bt_login_forgot {
+        grid-column: 1;
+    }
 }
 
 @media (prefers-color-scheme: dark) {
