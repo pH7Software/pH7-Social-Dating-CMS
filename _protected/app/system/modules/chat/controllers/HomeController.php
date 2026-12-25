@@ -14,14 +14,30 @@ use PH7\Framework\Url\Url;
 
 class HomeController extends Controller
 {
+    private const RETIRED_CHAT_API_URLS = [
+        'https://ph7builder.com/addons/chat/?name=%site_name%&url=%site_url%&skin=4',
+        'http://addons.hizup.com/chat/?name=%site_name%&url=%site_url%&skin=4',
+        'http://chat.mikochat.com/g?s=%site_name%&amp;theme=4'
+    ];
+
     public function index()
     {
-        $this->view->page_title = t('Free Chat Room Dating');
-        $this->view->meta_description = t('Find Your Match at The Best Free Online Dating Site with Free Chat Rooms, Single Chat Meet People');
+        $this->view->page_title = t('Chat');
+        $this->view->meta_description = t('Meet and chat with members on %site_name%.');
         $this->view->meta_keywords = t('chat, speed dating, meet singles, dating, free dating, chat room, chat webcam');
-        $this->view->h1_title = t('Welcome to <span class="pH3">Free Chat Room</span> on <span class="pH0">%site_name%</span>!');
-        $this->view->chatroom_url = Url::clean((new SysVar)->parse(DbConfig::getSetting('chatApi')));
+        $this->view->h1_title = t('Chat');
+        $sChatApi = DbConfig::getSetting('chatApi', '');
+        $this->view->chatroom_url = is_string($sChatApi) && self::isChatApiConfigured($sChatApi)
+            ? Url::clean((new SysVar())->parse($sChatApi))
+            : '';
 
         $this->output();
+    }
+
+    private static function isChatApiConfigured(string $sChatApi): bool
+    {
+        $sChatApi = trim($sChatApi);
+
+        return $sChatApi !== '' && !in_array($sChatApi, self::RETIRED_CHAT_API_URLS, true);
     }
 }

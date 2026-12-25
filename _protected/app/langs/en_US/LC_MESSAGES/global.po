@@ -7233,6 +7233,18 @@ msgstr ""
 msgid "Browse Members"
 msgstr ""
 
+#: _protected/app/system/modules/chat/views/base/tpl/home/index.tpl
+msgid "Group chat is not configured. Browse member profiles to see available messaging options."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Leave blank to use integrated member messaging."
+msgstr ""
+
+#: _protected/app/system/modules/chat/controllers/HomeController.php
+msgid "Meet and chat with members on %site_name%."
+msgstr ""
+
 #: _protected/app/system/modules/user/controllers/BrowseController.php:62
 msgid "Meet new People with %0%"
 msgstr ""
