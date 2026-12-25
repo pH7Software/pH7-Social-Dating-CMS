@@ -15,7 +15,7 @@
     </div>
 {/if}
 
-<div class="pull-left col-lg-4 col-md-4 col-sm-5 col-xs-11 animated fadeInRight">
+<div class="right col-lg-4 col-md-4 col-sm-5 col-xs-11 animated fadeInRight">
     <h1 class="red3 italic underline">{headline}</h1>
 
     {if $is_admin_auth OR $is_aff_auth}
