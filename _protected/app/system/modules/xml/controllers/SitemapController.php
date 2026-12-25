@@ -24,6 +24,8 @@ class SitemapController extends MainController implements XmlControllable
 
     public function index(): void
     {
+        $this->view->setCaching(false);
+
         $this->sTitle = t('Site Map');
         $this->view->page_title = $this->sTitle;
         $this->view->meta_description = t('Sitemap - Social Dating Service. Meet Single People with %site_name%');
