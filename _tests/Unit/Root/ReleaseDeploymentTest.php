@@ -185,7 +185,7 @@ final class ReleaseDeploymentTest extends TestCase
 
     public function testComposerInstallRetriesTransientDownloadFailures(): void
     {
-        foreach (['_tools/release-gate.sh', '_tools/packaging.sh'] as $sScript) {
+        foreach (['_tools/release-gate.sh', '_tools/packaging.sh', 'Dockerfile'] as $sScript) {
             $sContents = $this->readFile($sScript);
 
             $this->assertStringContainsString('composer_install_with_retries', $sContents, $sScript);
