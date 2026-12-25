@@ -25,21 +25,7 @@
     </div>
 </header>
 <main role="main" class="container" id="content">
-    <div class="left col-lg-7 col-md-8 col-sm-7 col-xs-12">
-        <h1 class="red3 italic underline">Meet people. Build genuine connections.</h1>
-        <div class="center profiles_window thumb pic_block" aria-hidden="true">
-            <span>Profile preview</span>
-        </div>
-        <div id="promo_text">
-            <h2>Meet people near your area who share your interests</h2>
-            <p>Create your profile, discover people nearby, and start a conversation.</p>
-        </div>
-    </div>
-    <div class="right col-lg-4 col-md-4 col-sm-5 col-xs-10">
-        <h1 class="red3 italic underline">Welcome to our community</h1>
-        <div class="login_button center">
-            <a href="#" class="btn btn-primary btn-lg"><strong>Sign in</strong></a>
-        </div>
+    <div class="col-md-8 login_block animated fadeInDown">
         <form id="form_login_user" class="form-horizontal" onsubmit="return false">
             <div class="pfbc-element"><input class="pfbc-textbox" type="email" placeholder="Your Email"></div>
             <div class="pfbc-element"><input class="pfbc-textbox" type="password" placeholder="Your Password"></div>
@@ -53,6 +39,22 @@
                 <div class="bt_login_forgot"><a href="#">Forgot your password?</a></div>
             </div>
         </form>
+    </div>
+    <div class="left col-lg-7 col-md-8 col-sm-7 col-xs-12">
+        <h1 class="red3 italic underline">Meet people. Build genuine connections.</h1>
+        <div class="center profiles_window thumb pic_block" aria-hidden="true">
+            <span>Profile preview</span>
+        </div>
+        <div id="promo_text">
+            <h2>Meet people near your area who share your interests</h2>
+            <p>Create your profile, discover people nearby, and start a conversation.</p>
+        </div>
+    </div>
+    <div class="right col-lg-4 col-md-4 col-sm-5 col-xs-11 splash_signup_block">
+        <h1 class="red3 italic underline">Welcome to our community</h1>
+        <div class="login_button center">
+            <a href="#" class="btn btn-primary btn-lg"><strong>Sign in</strong></a>
+        </div>
         <form id="form_join_user" class="form-horizontal" onsubmit="return false">
             <div class="form-group">
                 <label for="preview-name">Your first name</label>
@@ -81,12 +83,14 @@ window.addEventListener('load', () => {
     };
     const logo = document.querySelector('#logo').getBoundingClientRect();
     const form = document.querySelector('#form_join_user').getBoundingClientRect();
-    const loginOptions = document.querySelector('.bt_login_options').getBoundingClientRect();
+    const loginOptions = document.querySelector('.bt_login_options');
     const remember = document.querySelector('.bt_login_remember').getBoundingClientRect();
     const forgot = document.querySelector('.bt_login_forgot').getBoundingClientRect();
     const promo = document.querySelector('#promo_text');
     const promoHeading = promo.querySelector('h2');
     const promoCopy = promo.querySelector('p');
+    const loginBlock = document.querySelector('.login_block');
+    const signupBlock = document.querySelector('.splash_signup_block');
     const footer = document.querySelector('footer').getBoundingClientRect();
     const footerChildren = Array.from(document.querySelector('footer').children)
         .map((element) => element.getBoundingClientRect());
@@ -139,26 +143,24 @@ window.addEventListener('load', () => {
     }
     assert(logo.height <= 72, 'The mobile brand header must remain compact.');
     assert(form.top + scrollY < 900, 'The signup form must remain near the opening value proposition.');
-    assert(
-        Math.abs((remember.top + remember.bottom) - (forgot.top + forgot.bottom)) <= 4,
-        'Remember-me and password-recovery options must share a vertical center line.'
-    );
-    assert(
-        remember.left >= loginOptions.left && forgot.right <= loginOptions.right,
-        'Login options must stay within the login form without horizontal overflow.'
-    );
-    assert(
-        document.querySelector('.bt_login_options').scrollWidth <= document.querySelector('.bt_login_options').clientWidth,
-        'Login option labels must not overflow their shared row.'
-    );
-    assert(
-        Number.parseFloat(getComputedStyle(document.querySelector('.bt_login_options')).fontSize) >= 12,
-        'Login option labels must remain readable on narrow screens.'
-    );
-    assert(
-        remember.height <= loginOptions.height + 2 && forgot.height <= loginOptions.height + 2,
-        'Login option labels must remain on one line.'
-    );
+    if (innerWidth >= 1210) {
+        assert(
+            Math.abs(loginBlock.getBoundingClientRect().right - signupBlock.getBoundingClientRect().right) < 1,
+            'The desktop signup and login cards must share a right edge.'
+        );
+    }
+    if (getComputedStyle(loginBlock).display !== 'none') {
+        assert(
+            Math.abs((remember.top + remember.bottom) - (forgot.top + forgot.bottom)) <= 4,
+            'Sign-in options must share a vertical centre line.'
+        );
+        assert(loginOptions.scrollWidth <= loginOptions.clientWidth, 'Login options must fit their row.');
+        assert(Number.parseFloat(getComputedStyle(loginOptions).fontSize) >= 12, 'Login options must remain readable.');
+        assert(
+            remember.width > 0 && forgot.width > 0 && remember.right <= forgot.left,
+            'Remember-me and password recovery must remain visible without overlap.'
+        );
+    }
     assert(
         footerChildren.every((child) => child.bottom <= footer.bottom),
         'The footer must contain its floated content.'

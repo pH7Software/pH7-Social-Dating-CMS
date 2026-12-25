@@ -109,7 +109,6 @@
     gap: .75rem;
     justify-content: space-between;
     line-height: 1.4;
-    margin-top: .25rem;
     width: 100%;
     font-size: 1.2rem;
 }
@@ -142,7 +141,7 @@
     display: inline;
     font-size: inherit;
     line-height: inherit;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 #form_login_user .bt_login_remember input[type=checkbox] {
@@ -152,9 +151,10 @@
 
 #form_login_user .bt_login_forgot {
     text-align: right;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
+/** Buttons (links) **/
 #form_join_user .pfbc-label strong {
     color: #F55959 !important;
 }
@@ -180,6 +180,13 @@ video#bgvid {
 .login_block {
     margin: -52px 0 10px 52%;
     width: 580px;
+}
+
+@media (min-width: 1210px) {
+    .splash_signup_block {
+        /* Align with the login block's 52% offset and fixed 580px width. */
+        margin-right: calc(48% - 580px);
+    }
 }
 
 /* Slideshow */
@@ -318,14 +325,6 @@ video#bgvid {
         padding: 1.2rem;
     }
 
-    #form_login_user {
-        padding: 1rem;
-    }
-
-    #form_login_user .bt_login_options {
-        gap: 0;
-    }
-
     .center {
         /* Reset width for small screens */
         width: auto;
@@ -348,6 +347,34 @@ video#bgvid {
 #form_login_user {
     box-sizing: border-box;
     width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .5rem .75rem;
+}
+
+#form_login_user > .pfbc-element {
+    float: none;
+    min-width: 0;
+    margin: 0;
+}
+
+#form_login_user > .pfbc-error {
+    grid-column: 1 / -1;
+}
+
+#form_login_user > .bt_login_options {
+    grid-column: 1 / -1;
+}
+
+#form_login_user input[type=email],
+#form_login_user input[type=password] {
+    width: 100%;
+    max-width: 100%;
+}
+
+#form_login_user > div[style*="clear: both"] {
+    display: none;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -359,13 +386,6 @@ video#bgvid {
 @media (max-width: 767px) {
     #form_login_user {
         padding: .75rem;
-    }
-}
-
-@media (max-width: 280px) {
-    #form_login_user {
-        width: calc(100% + 46px);
-        margin-left: -23px;
     }
 }
 
