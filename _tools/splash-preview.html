@@ -84,15 +84,53 @@ window.addEventListener('load', () => {
     const loginOptions = document.querySelector('.bt_login_options').getBoundingClientRect();
     const remember = document.querySelector('.bt_login_remember').getBoundingClientRect();
     const forgot = document.querySelector('.bt_login_forgot').getBoundingClientRect();
+    const promo = document.querySelector('#promo_text');
+    const promoHeading = promo.querySelector('h2');
+    const promoCopy = promo.querySelector('p');
     const footer = document.querySelector('footer').getBoundingClientRect();
     const footerChildren = Array.from(document.querySelector('footer').children)
         .map((element) => element.getBoundingClientRect());
+    const getLuminance = (color) => {
+        const channels = color.match(/[\d.]+/g).slice(0, 3)
+            .map((channel) => Number(channel) / 255)
+            .map((channel) => channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4);
+        return .2126 * channels[0] + .7152 * channels[1] + .0722 * channels[2];
+    };
+    const getContrastRatio = (text, surface) => {
+        const luminances = [
+            getLuminance(getComputedStyle(text).color),
+            getLuminance(getComputedStyle(surface).backgroundColor)
+        ].sort((a, b) => b - a);
+        return (luminances[0] + .05) / (luminances[1] + .05);
+    };
 
     assert(
         Array.from(document.querySelectorAll('link[rel="stylesheet"]')).every((link) => link.sheet !== null),
         'Every production stylesheet must load.'
     );
     assert(document.documentElement.scrollWidth <= innerWidth, 'The splash page must not overflow horizontally.');
+    assert(
+        getComputedStyle(promo).backgroundColor !== 'rgba(0, 0, 0, 0)',
+        'Promotional copy must sit on a solid surface for reliable contrast over any splash background.'
+    );
+    assert(
+        getContrastRatio(promoCopy, promo) >= 4.5,
+        'Promotional body copy must meet WCAG AA text contrast.'
+    );
+    assert(
+        getContrastRatio(promoHeading, promo) >= (
+            Number.parseFloat(getComputedStyle(promoHeading).fontSize) >= 18.66
+                && Number.parseInt(getComputedStyle(promoHeading).fontWeight, 10) >= 700
+                ? 3
+                : 4.5
+        ),
+        'The large promotional heading must meet WCAG AA contrast.'
+    );
+    assert(
+        getComputedStyle(promo).textShadow === 'none'
+            && getComputedStyle(promoHeading).textShadow === 'none',
+        'Promotional text must not use blurring shadows that reduce legibility.'
+    );
     if (matchMedia('(max-width: 767px)').matches) {
         assert(
             getComputedStyle(document.querySelector('.profiles_window')).display === 'none',

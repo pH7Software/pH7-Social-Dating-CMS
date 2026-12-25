@@ -362,6 +362,13 @@ video#bgvid {
     }
 }
 
+@media (max-width: 280px) {
+    #form_login_user {
+        width: calc(100% + 46px);
+        margin-left: -23px;
+    }
+}
+
 /* Modern headline instead of the red italic underline (covers the joining headline and the promo-block slogan) */
 h1.red3 {
     font-style: normal;
@@ -372,4 +379,26 @@ h1.red3 {
     background-clip: text;
     -webkit-text-fill-color: transparent;
     color: var(--ph7-primary, #e8467c); /* Fallback for browsers without background-clip: text */
+}
+
+#promo_text {
+    box-sizing: border-box;
+    padding: 1.25rem;
+    border: 1px solid var(--ph7-border, #e4e4ec);
+    border-radius: var(--ph7-radius, 12px);
+    background-color: var(--ph7-surface, #f7f7fa);
+    box-shadow: var(--ph7-shadow-sm, 0 1px 3px rgba(20, 20, 40, .08));
+    color: var(--ph7-text, #1c1c26) !important;
+    text-shadow: none;
+}
+
+#promo_text h2 {
+    color: var(--ph7-link-hover, #c92e63) !important;
+    text-shadow: none;
+}
+
+#promo_text a {
+    color: var(--ph7-link-hover, #c92e63) !important;
+    text-decoration: underline;
+    text-shadow: none;
 }
