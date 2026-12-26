@@ -201,6 +201,19 @@ try {
         ]
     );
 
+    // Gold lasts 30 days. Only the first two memberships expire in the coming week.
+    $oDatabase->exec(sprintf(
+        "INSERT INTO %smembers (email, username, password, groupId, membershipDate, active, ban) VALUES
+            ('soon1@ph7builder.test', 'soon1', '!', 6, NOW() - INTERVAL 27 DAY, 1, 0),
+            ('soon2@ph7builder.test', 'soon2', '!', 6, NOW() - INTERVAL 25 DAY, 1, 0),
+            ('ended@ph7builder.test', 'ended', '!', 6, NOW() - INTERVAL 33 DAY, 1, 0),
+            ('renewed@ph7builder.test', 'renewed', '!', 6, NOW() - INTERVAL 1 DAY, 1, 0),
+            ('paused@ph7builder.test', 'paused', '!', 6, NOW() - INTERVAL 27 DAY, 0, 0),
+            ('banned@ph7builder.test', 'banned', '!', 6, NOW() - INTERVAL 27 DAY, 1, 1),
+            ('pending@ph7builder.test', 'pending-test', '!', 9, NOW() - INTERVAL 12 DAY, 1, 0)",
+        $sDatabasePrefix
+    ));
+
     $oMessageInsert = $oDatabase->prepare(sprintf(
         'INSERT INTO %smessages (sender, recipient, title, message, sendDate)
             VALUES (:sender, :recipient, :title, :message, CURRENT_TIMESTAMP)',

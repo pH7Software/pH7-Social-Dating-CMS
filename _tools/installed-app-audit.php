@@ -346,6 +346,17 @@ function auditAdminJourneys(string $sBaseUrl): void
         }
         fwrite(STDOUT, "PASS: launch readiness shows the public signup URL.\n");
 
+        $aPlans = request($sBaseUrl . '/payment/admin/membershiplist', $sAdminCookie);
+        assertJourneyResponse('membership expiries', $aPlans, ['marker' => 'Memberships expiring in the next 7 days'], false);
+        $oPlans = htmlXPath($aPlans['body']);
+        $sCounts = '//section[@id="membership-expiries"]//li';
+        if ($oPlans->evaluate('count(' . $sCounts . ')') !== 1.0
+            || $oPlans->evaluate('normalize-space(' . $sCounts . ')') !== 'Gold: 2'
+        ) {
+            fail('Expected exactly two active Gold memberships approaching expiry.');
+        }
+        fwrite(STDOUT, "PASS: membership expiries exclude past, renewed, inactive and banned accounts.\n");
+
         $aList = request($sBaseUrl . '/report/admin/index', $sAdminCookie);
         $oXPath = htmlXPath($aList['body']);
         $sReportLink = '//a[normalize-space()="View Report"]';
