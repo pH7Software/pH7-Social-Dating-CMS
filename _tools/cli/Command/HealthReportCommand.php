@@ -24,12 +24,16 @@ final class HealthReportCommand extends Command
         $this->setName('health:report')
             ->setDescription('Inspect this installation without changing it')
             ->addOption('json', null, InputOption::VALUE_NONE, 'Return machine-readable JSON')
-            ->addOption('require-recent-cron', null, InputOption::VALUE_NONE, 'Fail if any standard job lacks a recent local start');
+            ->addOption('require-recent-cron', null, InputOption::VALUE_NONE, 'Fail if any standard job lacks a recent local start')
+            ->addOption('require-scheduled-backup', null, InputOption::VALUE_NONE, 'Check the latest scheduled database archive');
     }
 
     protected function execute(InputInterface $oInput, OutputInterface $oOutput): int
     {
-        $aChecks = (new HealthReport(PH7_ROOT_PROJECT))->collect((bool)$oInput->getOption('require-recent-cron'));
+        $aChecks = (new HealthReport(PH7_ROOT_PROJECT))->collect(
+            (bool)$oInput->getOption('require-recent-cron'),
+            (bool)$oInput->getOption('require-scheduled-backup')
+        );
         if ((bool)$oInput->getOption('json')) {
             $oOutput->writeln(json_encode($aChecks, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
         } else {
@@ -46,7 +50,7 @@ final class HealthReportCommand extends Command
                     $aChecks
                 )
             );
-            $oIo->note('This read-only report cannot prove external cron execution, email delivery, backups, or live providers.');
+            $oIo->note('This read-only report cannot prove external cron execution, email delivery, a successful restore or live providers.');
         }
 
         return HealthReport::hasFailures($aChecks) ? Command::FAILURE : Command::SUCCESS;

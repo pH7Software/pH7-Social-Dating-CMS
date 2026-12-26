@@ -57,6 +57,33 @@ that holds the scheduler's delay files. After a restore, check the first new
 run. If a time is stale, inspect the scheduler, the HTTP response and write
 permissions before running the job again. Keep the secret out of shared logs.
 
+### Verify the scheduled database archive
+
+If you use `option=backup` on the 96-hour Database job, run this on the
+same host after the first backup finishes.
+
+```console
+php _tools/cli/ph7cms health:report --require-scheduled-backup --json
+```
+
+The command returns a nonzero exit code if the database job lacks a recent
+start or its newest local archive fails verification. It compares the file’s
+modification time with the latest job start. An older dump or a new manual
+backup cannot cover a missed run.
+
+It reads the compressed archive in chunks, checks the gzip checksum and
+looks for the beginning and end of a pH7Builder dump. The output omits
+paths, archive names and SQL. Reading the whole file takes time. Schedule the
+check after the job finishes and before moving the archive off the server.
+
+If it fails, check the scheduler response, available space and backup folder
+permissions. A backup may still be running. If you need a copy now, use
+**Backup Manager**. Avoid clearing the scheduler’s delay file.
+
+Sites using only external backups can leave this option off. Keep independent
+off-server copies and test restores on an isolated site. A readable archive
+alone cannot tell you whether every table will restore.
+
 ## Prepare a module for installation
 
 From an installed pH7Builder project, run as the site deployment user:
