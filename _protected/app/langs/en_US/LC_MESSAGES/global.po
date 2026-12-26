@@ -15878,3 +15878,35 @@ msgstr ""
 #: _protected/app/system/modules/admin123/views/base/tpl/main/revenue_readiness.inc.tpl
 msgid "Complete these essentials before promoting paid memberships to members."
 msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Primary buttons:"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Use theme colors"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Use custom colors"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Applies to sign-in, signup and other primary buttons. Choose contrasting colors for the text and both backgrounds."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Button background:"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Button text:"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Button background on hover:"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/processing/SettingFormProcess.php
+msgid "Choose all three button colors or use theme colors."
+msgstr ""

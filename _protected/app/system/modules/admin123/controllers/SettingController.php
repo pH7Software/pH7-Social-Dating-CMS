@@ -137,7 +137,10 @@ class SettingController extends Controller
             'heading3Color',
             'linkColor',
             'footerLinkColor',
-            'linkHoverColor'
+            'linkHoverColor',
+            'buttonColor',
+            'buttonTextColor',
+            'buttonHoverColor'
         ];
 
         foreach ($aColorFields as $sFieldName) {

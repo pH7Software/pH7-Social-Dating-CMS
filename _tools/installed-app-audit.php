@@ -154,8 +154,7 @@ function signIn(
     string $sCookiePath,
     string $sMemberPassword,
     string $sEmail = MEMBER_EMAIL
-): void
-{
+): void {
     $aLoginPage = request($sBaseUrl . '/login', $sCookiePath);
     $aFields = hiddenFormFields($aLoginPage['body'], '//input[@name="submit_login_user"]/ancestor::form[1]');
     $aFields['mail'] = $sEmail;
@@ -329,6 +328,15 @@ function auditAdminJourneys(string $sBaseUrl): void
             }
         }
         fwrite(STDOUT, "PASS: General Settings exposes the visitor headings.\n");
+
+        $sDesignSection = '//form[@id="form_setting"]//*[@id="design"]';
+        foreach (['button_style', 'button_color', 'button_text_color', 'button_hover_color'] as $sField) {
+            $sControl = sprintf($sDesignSection . '//*[@name="%s" and not(@disabled)]', $sField);
+            if ($oSettings->evaluate('count(' . $sControl . ')') !== 1.0) {
+                fail('Missing or duplicate button color control: ' . $sField);
+            }
+        }
+        fwrite(STDOUT, "PASS: button colors are available in the design settings.\n");
 
         $aReadiness = request($sBaseUrl . '/admin123/info/launchreadiness', $sAdminCookie);
         assertJourneyResponse('launch readiness', $aReadiness, ['marker' => 'Public signup link'], false);

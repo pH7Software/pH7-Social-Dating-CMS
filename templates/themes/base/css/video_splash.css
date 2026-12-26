@@ -83,8 +83,9 @@ footer .ft_copy p a {
     margin-inline-start: 4px;
     padding: 6px 12px;
     border-radius: 999px;
-    background: #fff;
-    color: #241c34;
+    background: rgba(255, 255, 255, .1);
+    border: 1px solid rgba(255, 255, 255, .32);
+    color: #fff;
     font-weight: 600;
     text-decoration: none;
 }
@@ -97,8 +98,8 @@ footer .ft_copy p a::after {
 
 footer .ft_copy p a:hover,
 footer .ft_copy p a:focus-visible {
-    background: #fde8ef;
-    color: var(--ph7-primary-dark, #c92e63);
+    background: rgba(255, 255, 255, .2);
+    border-color: currentColor;
 }
 
 footer a:focus-visible {
