@@ -20,8 +20,8 @@
     {if $screen === 'home'}
         <div class="row"><div id="logo" class="col-md-8"><h1><a href="#">{site_name}</a></h1></div></div>
     {else}
-        {main_include 'top_menu.inc.tpl'}
-        {main_include 'headings.inc.tpl'}
+        {{ $this->display('top_menu.inc.tpl', $sample_theme) }}
+        {{ $this->display('headings.inc.tpl', $sample_theme) }}
     {/if}
 </header>
 <main role="main" class="container" id="content">
@@ -38,7 +38,7 @@
     {elseif $screen === 'payment'}
         {{ $this->display('main/membership.tpl', PH7_PATH_SYS_MOD . 'payment/views/base/') }}
     {elseif $screen === 'browse'}
-        {main_include 'browse_user.inc.tpl'}
+        {{ $this->display('browse_user.inc.tpl', $sample_theme) }}
     {elseif $screen === 'profile'}
         <div class="content">
             <div class="avatar"><img width="96" height="96" src="{url_tpl_img}icon/visitor_no_picture-200.svg" alt="" /></div>
@@ -53,7 +53,7 @@
 </main>
 <footer><div role="contentinfo">
     <div class="ft_copy"><p>{{ $design->link(true, true, true) }}</p></div>
-    {main_include 'bottom_menu.inc.tpl'}
+    {{ $this->display('bottom_menu.inc.tpl', $sample_theme) }}
 </div></footer>
 </body>
 </html>

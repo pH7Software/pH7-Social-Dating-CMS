@@ -171,6 +171,7 @@ class SettingController extends Controller
         $this->view->slogan = htmlspecialchars($aDesign['tagline'] ?: DbConfig::getMetaMain(PH7_LANG_NAME)->slogan, ENT_QUOTES, 'UTF-8');
         $this->view->promo_heading = escape(DbConfig::getLanguageSetting('promoHeading')) ?: t('Meet people who share your interests');
         $this->view->promo_text = t('Discover your community.');
+        $this->view->sample_theme = PH7_PATH_TPL . $sTemplate . PH7_DS;
         $this->view->theme_path = PH7_LAYOUT . PH7_TPL . $sTemplate . PH7_SH . PH7_CSS;
         StudioEditor::examples($this->view, $sScreen);
         $this->view->display('setting/sample.tpl');

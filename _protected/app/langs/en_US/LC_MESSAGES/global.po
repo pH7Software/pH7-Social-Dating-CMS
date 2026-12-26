@@ -15931,3 +15931,27 @@ msgstr ""
 
 msgid "Solid surfaces for readability"
 msgstr ""
+
+msgid "Use my default theme"
+msgstr ""
+
+msgid "Choose a bundled theme"
+msgstr ""
+
+msgid "Default theme: %0%."
+msgstr ""
+
+msgid "Publishing replaces your custom layout with the selected theme. You can still change headings and button colours in General Settings without switching themes."
+msgstr ""
+
+msgid "The welcome layout and cover apply to the splash homepage."
+msgstr ""
+
+msgid "Your desktop homepage uses the classic layout. Preview the mobile homepage to see the welcome layout and cover."
+msgstr ""
+
+msgid "Preview mobile homepage"
+msgstr ""
+
+msgid "Add sections below your existing content."
+msgstr ""

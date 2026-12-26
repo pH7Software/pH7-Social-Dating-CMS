@@ -76,12 +76,13 @@ templates and application caches so the new files take effect.
 
 1. Before opening Studio, compare the signed-out homepage with the original.
    Changing a heading or a button in General Settings does not require a preset.
-2. If your layout still links to an unversioned `asset/css/color.css`, compare
-   it with the [base layout](../templates/themes/base/tpl/layout.tpl). Copy the
-   stylesheet link using `DesignStudioCore::colourVersion()` or invalidate the
-   old stylesheet in your cache. Verify the new colour as a returning visitor.
-3. Save a bundled theme as a draft. The custom template should still render
-   for visitors. Publish on staging, then choose **Restore previous design**.
+2. Layouts using `$design->externalCssFile()` automatically refresh the local
+   `asset/css/color.css` URL when button colours change. If your theme hardcodes
+   its own link, version it with `DesignStudioCore::colourVersion()` or clear
+   the stylesheet cache. Verify the new colour as a returning visitor.
+3. With a custom default and no existing Studio design, the theme picker should
+   ask you to choose a bundled theme. Select one and save a draft. Visitors
+   should still see the custom template. Publish on staging, then choose **Restore previous design**.
    Check the original template, translated text, custom CSS and uploaded logo.
 4. Before a release, back up every design slot and the artwork together.
    Restoring a Studio design changes the appearance only. To reverse a software

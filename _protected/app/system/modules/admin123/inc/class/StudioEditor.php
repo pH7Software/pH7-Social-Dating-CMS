@@ -71,13 +71,16 @@ final class StudioEditor
 
     public static function choices(): array
     {
-        $aThemes = in_array(DbConfig::getSetting('defaultTemplate'), DesignStudioCore::THEMES, true)
-            ? ['current' => t('Use my current theme')]
-            : [];
+        $sDefault = DbConfig::getSetting('defaultTemplate');
+        $aThemes = [];
         foreach (DesignStudioCore::THEMES as $sTheme) {
             if (is_file(PH7_PATH_TPL . $sTheme . '/config/config.ini')) {
                 $aThemes[$sTheme] = ucfirst($sTheme);
             }
+        }
+
+        if (isset($aThemes[$sDefault])) {
+            $aThemes = ['current' => t('Use my default theme')] + $aThemes;
         }
 
         return [
@@ -135,12 +138,13 @@ final class StudioEditor
         $sDefaults = json_encode($aDefaults, JSON_THROW_ON_ERROR);
         $aOptions = self::choices();
         if (!isset($aOptions['theme'][1][$aValues['theme']])) {
-            $aValues['theme'] = 'base';
+            $aValues['theme'] = '';
         }
+        $bSplash = (bool)DbConfig::getSetting('splashPage');
         $bButtonOverride = DesignStudioCore::withButtons([]) !== [];
         $aPages = self::pages();
         $sGeneral = Uri::get(PH7_ADMIN_MOD, 'setting', 'general');
-        $sCurrentTheme = DbConfig::getSetting('defaultTemplate');
+        $sDefaultTheme = DbConfig::getSetting('defaultTemplate');
         $sName = DbConfig::getSetting('siteName');
         $sTagline = DbConfig::getMetaMain(PH7_LANG_NAME)->slogan;
         $bHistory = DbConfig::getSetting('studioHistory', '') === 'yes';

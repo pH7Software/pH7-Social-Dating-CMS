@@ -187,7 +187,7 @@
                 report.textContent = '';
                 currentPalette = null;
                 canvas.removeAttribute('aria-busy');
-                status.textContent = status.dataset.failed;
+                status.textContent = field('theme').value ? status.dataset.failed : field('theme').validationMessage;
                 return;
             }
             syncLighting();
@@ -267,6 +267,10 @@
             else item.querySelector('input').focus();
         });
         form.querySelectorAll('[data-show]').forEach(btn => btn.addEventListener('click', () => {
+            if (btn.dataset.device) {
+                device.value = btn.dataset.device;
+                resize();
+            }
             page.value = btn.dataset.show;
             page.focus();
             preview();

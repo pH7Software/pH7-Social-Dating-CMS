@@ -18,7 +18,10 @@ $fnSelect = static function (string $sKey) use ($aOptions, $aValues, $fnEscape):
     [$sLabel, $aItems] = $aOptions[$sKey];
     ?>
     <label><?php echo $fnEscape($sLabel); ?>
-        <select name="design[<?php echo $sKey; ?>]" class="form-control">
+        <select name="design[<?php echo $sKey; ?>]" class="form-control" required>
+            <?php if ($sKey === 'theme' && (!isset($aItems['current']) || $aValues[$sKey] === '')) { ?>
+                <option value="" disabled <?php echo $aValues[$sKey] === '' ? 'selected' : ''; ?>><?php echo t('Choose a bundled theme'); ?></option>
+            <?php } ?>
             <?php foreach ($aItems as $sOption => $sCaption) { ?>
                 <option value="<?php echo $sOption; ?>" <?php echo $aValues[$sKey] === $sOption ? 'selected' : ''; ?>><?php echo $fnEscape($sCaption); ?></option>
             <?php } ?>
@@ -81,7 +84,10 @@ $fnImage = static function (string $sKey, string $sTitle) use ($aValues, $fnEsca
             <fieldset>
                 <legend><?php echo t('Start with a look'); ?></legend>
                 <?php $fnSelect('theme'); ?>
-                <p><?php echo t('Current theme: %0%. Choose a preset to change the layout, or keep your homepage as it is.', $fnEscape($sCurrentTheme)); ?></p>
+                <p><?php echo t('Default theme: %0%.', $fnEscape($sDefaultTheme)); ?></p>
+                <?php if (!isset($aOptions['theme'][1]['current'])) { ?>
+                    <p><?php echo t('Publishing replaces your custom layout with the selected theme. You can still change headings and button colours in General Settings without switching themes.'); ?></p>
+                <?php } ?>
                 <label><?php echo t('Choose a starting point'); ?>
                     <select id="studio-preset" class="form-control">
                         <option value=""><?php echo t('Keep my choices'); ?></option>
@@ -127,7 +133,13 @@ $fnImage = static function (string $sKey, string $sTitle) use ($aValues, $fnEsca
             </details>
             <details><summary><?php echo t('Homepage and landing pages'); ?></summary>
                 <?php $fnSelect('hero'); ?>
-                <p><?php echo t('The welcome layout and cover apply to the splash homepage. Add sections below your existing content.'); ?></p>
+                <?php if ($bSplash) { ?>
+                    <p><?php echo t('The welcome layout and cover apply to the splash homepage.'); ?></p>
+                <?php } else { ?>
+                    <p><?php echo t('Your desktop homepage uses the classic layout. Preview the mobile homepage to see the welcome layout and cover.'); ?></p>
+                    <button type="button" data-show="home" data-device="390"><?php echo t('Preview mobile homepage'); ?></button>
+                <?php } ?>
+                <p><?php echo t('Add sections below your existing content.'); ?></p>
                 <input type="hidden" name="design[sections]" value="<?php echo $fnEscape($aValues['sections']); ?>" />
                 <ol id="studio-sections">
                     <?php foreach ($aSortedSections as $sSection) { ?>

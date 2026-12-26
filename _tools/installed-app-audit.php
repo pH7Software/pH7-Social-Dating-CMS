@@ -482,6 +482,16 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
     if ($aDesign['sections'] !== '' || $aDesign['hero'] !== 'classic') {
         fail('The default design must keep the original homepage.');
     }
+    $sTheme = $sForm . '//select[@name="design[theme]"]';
+    if (!$oPage->evaluate('count(' . $sTheme . '[@required])')) {
+        fail('Studio must require a theme before publishing.');
+    }
+    if (!$oPage->evaluate('count(' . $sTheme . '/option[@value="current"])')) {
+        if (!$oPage->evaluate('count(' . $sTheme . '/option[@selected and @disabled and @value=""])')) {
+            fail('Studio silently replaced an unsupported theme.');
+        }
+        $aDesign['theme'] = 'base';
+    }
     unset($aDesign['icon'], $aDesign['cover']);
     $aDesign['name'] = 'Release gate studio';
     $aDesign['contrast'] = 'solid';
@@ -536,6 +546,11 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
         $aSample['design']['theme'] = $sTheme;
         $aResult = request($sSample, $sAdminCookie, ['screen' => 'home', 'device' => '390'] + $aSample);
         assertJourneyResponse('mobile theme ' . $sTheme, $aResult, ['marker' => 'themes/' . $sTheme . '/css/'], false);
+        if (!str_contains($aResult['body'], 'sample-login-email')) {
+            fail('The mobile homepage did not show the welcome layout for ' . $sTheme);
+        }
+        $aBrowse = request($sSample, $sAdminCookie, ['screen' => 'browse'] + $aSample);
+        assertJourneyResponse('member search theme ' . $sTheme, $aBrowse, ['marker' => 'Wellington'], false);
     }
 
     $sGuest = tempnam(sys_get_temp_dir(), 'studio-visitor-');
