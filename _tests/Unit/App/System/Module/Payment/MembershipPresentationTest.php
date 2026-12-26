@@ -181,6 +181,8 @@ final class MembershipPresentationTest extends TestCase
         ];
 
         $sEmpty = $this->renderTemplate($sTemplate, $aView);
+        self::assertStringContainsString('?days=30#checkout-activity', $sEmpty);
+        self::assertSame(1, substr_count($sEmpty, 'aria-current="page"'));
         self::assertStringContainsString('Neither week has any signups to compare.', $sEmpty);
         self::assertStringNotContainsString('0.0%', $sEmpty);
 
