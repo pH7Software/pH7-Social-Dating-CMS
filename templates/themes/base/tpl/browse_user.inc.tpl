@@ -27,7 +27,7 @@
             {{ $age = UserBirthDateCore::getAgeFromBirthDate($user->birthDate) }}
 
             <div class="col-xs-6 col-md-4 col-lg-3 thumb_photo">
-                {{ UserDesignCoreModel::userStatus($user->profileId) }}
+                {if empty($studio_sample)}{{ UserDesignCoreModel::userStatus($user->profileId) }}{/if}
 
                 {* Sex Icon *}
                 {if $user->sex === GenderTypeUserCore::MALE}
@@ -39,7 +39,11 @@
                 {/if}
 
                 <figure>
-                    {{ $avatarDesign->get($user->username, $user->firstName, $user->sex, 150) }}
+                    {if !empty($studio_sample)}
+                        <img src="{url_tpl_img}icon/visitor_no_picture-200.svg" width="150" height="150" alt="" />
+                    {else}
+                        {{ $avatarDesign->get($user->username, $user->firstName, $user->sex, 150) }}
+                    {/if}
                     <figcaption class="cy_ico">
                         <a href="{% (new UserCore)->getProfileLink($user->username) %}" title="{lang 'Name: %0%', $user->firstName}<br> {lang 'Gender: %0% %1%', t($user->sex), $sex_ico}<br> {lang 'Seeking: %0%', t($user->matchSex)}<br> {lang 'Age: %0%', $age}<br> {lang 'From: %0%', $country_name}<br> {lang 'City: %0%', $str->escapeAttribute($str->upperFirst($user->city))}<br> {lang 'State: %0%', $str->escapeAttribute($str->upperFirst($user->state))}">
                             <strong>{% $str->extract($user->username, PH7_MAX_USERNAME_LENGTH_SHOWN) %}</strong>
@@ -62,6 +66,6 @@
             </div>
         {/each}
 
-        {main_include 'page_nav.inc.tpl'}
+        {if empty($studio_sample)}{main_include 'page_nav.inc.tpl'}{/if}
     {/if}
 </div>

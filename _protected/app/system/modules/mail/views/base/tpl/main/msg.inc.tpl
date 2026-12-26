@@ -17,16 +17,7 @@
   {{ $label_txt = ($is_delete) ? t('Delete') : t('Trash') }}
 
   <div class="center">
-    <dl>
-      <dt>{if $is_outbox}{lang 'Recipient:'}{else}{lang 'Author:'}{/if}</dt>
-      <dd>{{ $avatarDesign->get($username_sender, $firstName_sender, null, 32) }}</dd>
-      <dt>{lang 'Subject:'}</dt>
-      <dd>{subject}</dd>
-      <dt>{lang 'Message:'}</dt>
-      <dd>{message}</dd>
-      <dt>{lang 'When:'}</dt>
-      <dd>{% Framework\Date\Various::textTimeStamp($msg->sendDate) %}</dd>
-    </dl>
+    {manual_include 'message_detail.inc.tpl'}
 
     <div>{if $can_reply}<a href="{{ $design->url('mail','main','compose',"$username_sender,$subject") }}">{lang 'Reply'}</a> |{/if} {{ LinkCoreForm::display($label_txt, 'mail', 'main', $set_to, array('id'=>$msg->messageId)) }}
     {if $is_trash} | {{ LinkCoreForm::display(t('Move to Inbox'), 'mail', 'main', 'setrestore', array('id'=>$msg->messageId)) }}{/if}

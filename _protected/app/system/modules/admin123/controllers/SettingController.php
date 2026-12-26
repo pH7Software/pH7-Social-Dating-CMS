@@ -145,8 +145,7 @@ class SettingController extends Controller
         $this->view->is_payment_enabled = isset($aPages['payment']);
         $this->view->is_guest_homepage = $sScreen === 'home';
         $this->view->users = [];
-        $this->view->step = 1;
-        $this->view->is_photo_required = (bool)DbConfig::getSetting('isPictureRequired');
+        $this->view->is_photo_required = (bool)DbConfig::getSetting('requireRegistrationAvatar');
         $this->view->signup_heading = escape(DbConfig::getLanguageSetting('signupHeading'));
         $this->view->user_ref = false;
         $this->view->show_guest_theme = (bool)DbConfig::getSetting('splashPage');
@@ -173,7 +172,7 @@ class SettingController extends Controller
         $this->view->promo_heading = escape(DbConfig::getLanguageSetting('promoHeading')) ?: t('Meet people who share your interests');
         $this->view->promo_text = t('Discover your community.');
         $this->view->theme_path = PH7_LAYOUT . PH7_TPL . $sTemplate . PH7_SH . PH7_CSS;
-        $this->view->memberships = [];
+        StudioEditor::examples($this->view, $sScreen);
         $this->view->display('setting/sample.tpl');
     }
 

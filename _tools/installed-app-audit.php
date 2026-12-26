@@ -406,10 +406,23 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
     if ($oScreens->length < 5) {
         fail('Missing core design previews.');
     }
+    $aExamples = [
+        'signup' => 'aria-valuenow="',
+        'profile' => 'itemprop="description"',
+        'browse' => 'Wellington',
+        'mail' => '<dl>',
+        'payment' => 'USD 12.00',
+        'forum' => '10 am'
+    ];
     foreach ($oScreens as $oScreen) {
         $sScreen = $oScreen->getAttribute('value');
         $aPreview = request($sSample, $sAdminCookie, ['screen' => $sScreen] + $aSample);
         assertJourneyResponse('design preview ' . $sScreen, $aPreview, ['marker' => '--ph7-primary:#123456'], false);
+        if (!str_contains($aPreview['body'], '</html>')
+            || (isset($aExamples[$sScreen]) && !str_contains($aPreview['body'], $aExamples[$sScreen]))
+        ) {
+            fail('Incomplete design preview for ' . $sScreen);
+        }
         if (str_contains($aPreview['body'], 'name="submit_join_user"')
             || str_contains($aPreview['body'], '<script')
             || str_contains($aPreview['body'], 'studio.css?v="')

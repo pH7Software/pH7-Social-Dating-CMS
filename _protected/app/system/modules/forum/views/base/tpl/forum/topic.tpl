@@ -1,8 +1,13 @@
 <div class="center">
     {if empty($error)}
         {each $topic in $topics}
-            {{ $total_views = Framework\Mvc\Model\Statistic::getView($topic->topicId,DbTableName::FORUM_TOPIC) }}
-            {{ $total_reply = (new ForumModel)->totalMessages($topic->topicId) }}
+            {if !empty($studio_sample)}
+                {{ $total_views = 12 }}
+                {{ $total_reply = 3 }}
+            {else}
+                {{ $total_views = Framework\Mvc\Model\Statistic::getView($topic->topicId,DbTableName::FORUM_TOPIC) }}
+                {{ $total_reply = (new ForumModel)->totalMessages($topic->topicId) }}
+            {/if}
 
             <h3>
                 <a href="{{ $design->url('forum', 'forum', 'post', "$topic->name,$topic->forumId,$topic->title,$topic->topicId") }}">
@@ -28,7 +33,9 @@
         {/if}
     </p>
 
-    {main_include 'page_nav.inc.tpl'}
+    {if empty($studio_sample)}
+        {main_include 'page_nav.inc.tpl'}
+    {/if}
 
     <p>
         <a href="{{ $design->url('xml','rss','xmlrouter','forum-topic') }}">

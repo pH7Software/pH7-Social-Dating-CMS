@@ -30,6 +30,45 @@ final class StudioEditor
         return $aPages;
     }
 
+    /** Use only fictional content. Do not run member controllers or resolve real IDs from the editor. */
+    public static function examples(object $oView, string $sScreen): void
+    {
+        if ($sScreen === 'signup') {
+            require_once PH7_PATH_SYS_MOD . 'user/controllers/SignupController.php';
+            $oView->progressbar_step = 1;
+            $oView->progressbar_total_steps = SignupController::TOTAL_SIGNUP_STEPS + (int)$oView->is_photo_required;
+            $oView->progressbar_percentage = intdiv(100, $oView->progressbar_total_steps);
+        } elseif ($sScreen === 'payment') {
+            require_once PH7_PATH_SYS_MOD . 'payment/inc/class/design/PaymentDesign.php';
+            $oView->memberships = [
+                (object)['name' => t('Example monthly plan'), 'description' => t('Join members in discussions and events.'),
+                    'isPurchasable' => true, 'expirationDays' => 30, 'totalPrice' => '12.00'],
+                (object)['name' => t('Example annual plan'), 'description' => t('A year of community access.'),
+                    'isPurchasable' => true, 'expirationDays' => 365, 'totalPrice' => '99.00']
+            ];
+        } elseif ($sScreen === 'forum') {
+            $oView->topics = [(object)[
+                'title' => t('Sunday photo walk'), 'message' => t('Meet at the station at 10 am. All cameras welcome.'),
+                'name' => 'photography', 'forumId' => 0, 'topicId' => 0
+            ]];
+        } elseif ($sScreen === 'mail') {
+            $oView->subject = escape(t('Sunday photo walk'));
+            $oView->message = escape(t('Want to join our Sunday walk?'));
+            $oView->is_outbox = false;
+            $oView->msg = (object)['sendDate' => date('Y-m-d H:i:s')];
+        } elseif ($sScreen === 'profile') {
+            $oView->first_name = 'Alex';
+            $oView->country_code = 'NZ';
+            $oView->punchline = escape(t('Photography, hiking and live music'));
+            $oView->description = escape(t('My favourite way to explore a new city is on foot.'));
+        } elseif ($sScreen === 'browse') {
+            $oView->users = array_map(static fn (string $sName): object => (object)[
+                'username' => $sName, 'firstName' => $sName, 'country' => 'NZ', 'city' => 'Wellington',
+                'state' => 'Wellington', 'birthDate' => '1993-09-11', 'sex' => 'other', 'matchSex' => 'other'
+            ], ['Alex', 'Morgan', 'Robin']);
+        }
+    }
+
     public static function choices(): array
     {
         $aThemes = in_array(DbConfig::getSetting('defaultTemplate'), DesignStudioCore::THEMES, true)

@@ -40,30 +40,17 @@
     {elseif $screen === 'browse'}
         {main_include 'browse_user.inc.tpl'}
     {elseif $screen === 'profile'}
-        <article class="panel panel-default">
-            <div class="panel-body">
-                <div class="avatar"><img width="96" height="96" src="{url_tpl_img}icon/visitor_no_picture-200.svg" alt="" /></div>
-                <h2>{sample_name}</h2>
-                <p>{lang 'Photography, hiking and live music'}</p>
-                <button class="btn btn-primary">{lang 'Send a message'}</button>
-            </div>
-        </article>
+        <div class="content">
+            <div class="avatar"><img width="96" height="96" src="{url_tpl_img}icon/visitor_no_picture-200.svg" alt="" /></div>
+            {{ $this->display('profile/member_name.inc.tpl', $sample_path) }}
+            {{ $this->display('profile/about_member.inc.tpl', $sample_path) }}
+        </div>
     {elseif $screen === 'mail'}
-        <section class="panel panel-default">
-            <h2 class="panel-heading">{sample_name}</h2>
-            <div class="panel-body">
-                <p>{lang 'Want to join our Sunday walk?'}</p>
-                <label for="sample-reply">{lang 'Reply'}</label>
-                <textarea class="form-control" id="sample-reply"></textarea>
-                <button class="btn btn-primary">{lang 'Send'}</button>
-            </div>
-        </section>
+        <div class="center">
+            {{ $this->display('main/message_detail.inc.tpl', PH7_PATH_SYS_MOD . 'mail/views/base/') }}
+        </div>
     {elseif $screen === 'forum'}
-        <section class="panel panel-default">
-            <h2 class="panel-heading">{lang 'Community discussions'}</h2>
-            <ul class="list-group"><li class="list-group-item"><a href="#">{lang 'Sunday photo walk'}</a></li></ul>
-            <button class="btn btn-primary">{lang 'Start a discussion'}</button>
-        </section>
+        {{ $this->display('forum/topic.tpl', PH7_PATH_SYS_MOD . 'forum/views/base/') }}
     {/if}
 </main>
 <footer><div role="contentinfo">
