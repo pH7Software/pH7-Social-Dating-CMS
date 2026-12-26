@@ -280,6 +280,14 @@ fields reset each month, an early `*/4` call can receive “already executed”;
 the job will not run twice. Monitor cron output and application logs rather
 than discarding errors.
 
+The Database job runs maintenance by default. To save a local SQL archive
+before maintenance, append `&option=backup` inside the quotes on the existing
+Database line. Both modes share the same 96-hour interval. Check for a new
+`Periodic-database-update.<date>.sql.gz` in Backup Manager and monitor free
+space as dated files accumulate. A failed save returns HTTP 500. Check the
+backup folder permissions and disk space. The 96-hour delay starts when the
+job starts, even on failure. Use Backup Manager for an immediate manual copy.
+
 ## 8. Configure mail delivery
 
 Admin → Settings → Email sets the sender name, admin address, feedback address,
@@ -364,8 +372,9 @@ prove inbox delivery.
    publicly reachable: pH7Builder supplies it as `notify_url`, verifies the IPN
    with PayPal, and fulfills the persisted checkout exactly once. Confirm that
    a duplicate sandbox IPN does not grant or commission the membership twice.
-6. Admin → Tools → Backup Manager: create and restore a test backup; also
-   configure independent off-server backups.
+6. Admin → Tools → Backup Manager: save a backup and test its restore
+   on an isolated installation. Saving the same format twice on the same day
+   replaces that day's manual copy. Keep independent off-server backups.
 
 ## 10. Move an evaluation installation to production
 

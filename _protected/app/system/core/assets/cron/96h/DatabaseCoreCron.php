@@ -111,7 +111,13 @@ class DatabaseCoreCron extends Cron
         $sBackupFilename = $this->generateBackupFilename();
         $sBackupPath = PH7_PATH_BACKUP_SQL . $sBackupFilename;
 
-        (new Backup($sBackupPath))->back()->saveArchive();
+        try {
+            (new Backup($sBackupPath))->back()->saveArchive();
+        } catch (\RuntimeException | \ErrorException) {
+            Http::setHeadersByCode(StatusCode::INTERNAL_SERVER_ERROR);
+            echo t('Could not save the database backup. Check disk space and backup folder permissions.') . '<br />';
+            return;
+        }
 
         echo t('Backup of the Database... Ok!') . '<br />';
     }
