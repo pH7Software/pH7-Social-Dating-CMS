@@ -25,7 +25,11 @@
     <div class="folio_block animated fadeInDown">
         <h1 class="red3 italic underline">{slogan}</h1>
 
-        {if empty($studio_sample)}
+        {if !empty($studio_sample)}
+            <div class="splash_slideshow">
+                <img class="img-responsive" src="{url_tpl_img}slideshow/1.jpg" alt="" />
+            </div>
+        {else}
             <div class="splash_slideshow">
                 <div class="window">
                     <div class="img_reel">

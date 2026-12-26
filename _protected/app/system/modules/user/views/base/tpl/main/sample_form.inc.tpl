@@ -1,4 +1,4 @@
-<form autocomplete="off" class="form-horizontal">
+<form id="{if $screen === 'login'}form_login_user{else}form_join_user{/if}" autocomplete="off" class="form-horizontal">
     {if $screen !== 'login'}<label for="sample-name">{lang 'First Name'}</label><input class="form-control" id="sample-name" />{/if}
     <label for="sample-email">{lang 'Email'}</label><input class="form-control" id="sample-email" type="email" />
     <label for="sample-secret">{lang 'Password'}</label><input class="form-control" id="sample-secret" type="password" autocomplete="new-password" />

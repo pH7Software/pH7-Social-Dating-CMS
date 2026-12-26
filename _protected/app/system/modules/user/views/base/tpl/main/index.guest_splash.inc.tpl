@@ -6,7 +6,17 @@
 {if !$is_admin_auth AND !$is_aff_auth}
     <div class="col-md-8 login_block animated fadeInDown">
         {if !empty($studio_sample)}
-            <a class="btn btn-primary" href="#">{lang 'Sign in'}</a>
+            <form id="form_login_user" autocomplete="off">
+                <div class="pfbc-element">
+                    <label class="sr-only" for="sample-login-email">{lang 'Email'}</label>
+                    <input type="email" id="sample-login-email" class="pfbc-textbox" placeholder="{lang 'Email'}" />
+                </div>
+                <div class="pfbc-element">
+                    <label class="sr-only" for="sample-login-password">{lang 'Password'}</label>
+                    <input type="password" id="sample-login-password" class="pfbc-textbox" placeholder="{lang 'Password'}" autocomplete="new-password" />
+                </div>
+                <div class="pfbc-element"><button type="submit">{lang 'Sign in'}</button></div>
+            </form>
         {else}
             {{ LoginSplashForm::display() }}
         {/if}

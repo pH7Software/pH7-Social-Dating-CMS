@@ -245,6 +245,7 @@
             <li><a href="{{ $design->url(PH7_ADMIN_MOD,'setting','ads') }}" title="{lang 'Add Banners on the best click-through-rate locations'}"><i class="fa fa-money"></i> {lang 'Ad Banners'}</a></li>
             <li><a href="{{ $design->url(PH7_ADMIN_MOD,'setting','analyticsapi') }}" title="{lang 'Analytics Code'}"><i class="fa fa-bar-chart"></i> {lang 'Analytics Code'}</a></li>
             {if $can_manage_design}
+                <li><a href="{{ $design->url(PH7_ADMIN_MOD,'setting','general') }}#p=design"><i class="fa fa-tint" aria-hidden="true"></i> {lang 'Customisation'}</a></li>
                 <li><a href="{{ $design->url(PH7_ADMIN_MOD,'setting','studio') }}"><i class="fa fa-paint-brush" aria-hidden="true"></i> {lang 'Smart Design Studio'}</a></li>
             {/if}
             <li><a href="{{ $design->url(PH7_ADMIN_MOD,'setting', 'style') }}" title="{lang 'Custom CSS Style'}"><i class="fa fa-code"></i> {lang 'Custom CSS'}</a></li>
