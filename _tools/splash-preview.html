@@ -72,8 +72,18 @@
     </div>
 </main>
 <footer>
-    <div class="ft_copy"><p>Powered by pH7Builder</p></div>
-    <nav class="bottom_nav"><a href="#">About</a> | <a href="#">Help</a> | <a href="#">Site map</a></nav>
+    <div role="contentinfo">
+        <div class="ft_copy"><p>Powered by <a href="#project">pH7Builder v20.2.0</a></p></div>
+        <nav class="bottom_nav">
+            <div class="dropdown_menu ft_dm">
+                <span class="dropdown_item_css"><a href="#about" class="dropdown_item">About</a></span>
+            </div> |
+            <div class="dropdown_menu ft_dm">
+                <span class="dropdown_item_css"><a href="#help" class="dropdown_item">Help</a></span>
+            </div> |
+            <a href="#sitemap">Site map</a>
+        </nav>
+    </div>
 </footer>
 <script>
 const parameters = new URLSearchParams(window.location.search);
@@ -89,7 +99,9 @@ window.addEventListener('load', () => {
     const loginBlock = document.querySelector('.login_block');
     const signupBlock = document.querySelector('.splash_signup_block');
     const footer = document.querySelector('footer').getBoundingClientRect();
-    const footerChildren = Array.from(document.querySelector('footer').children)
+    const credit = document.querySelector('.ft_copy p a').getBoundingClientRect();
+    const navigation = document.querySelector('.bottom_nav').getBoundingClientRect();
+    const footerChildren = Array.from(document.querySelector('footer [role="contentinfo"]').children)
         .map((element) => element.getBoundingClientRect());
 
     assert(
@@ -109,9 +121,18 @@ window.addEventListener('load', () => {
         );
     }
     assert(
-        footerChildren.every((child) => child.bottom <= footer.bottom),
-        'The footer must contain its floated content.'
+        footerChildren.every((child) => child.left >= footer.left && child.right <= footer.right
+            && child.bottom <= footer.bottom && child.top >= footer.top),
+        'Footer content must stay inside its edges.'
     );
+
+    assert(credit.height >= 36, 'The project link must have a comfortable click target.');
+    if (innerWidth < 768) {
+        assert(navigation.top >= credit.bottom, 'Mobile navigation must sit below the credit.');
+    } else {
+        assert(Math.abs(credit.top + credit.height / 2 - navigation.top - navigation.height / 2) < 2,
+            'Desktop footer links must line up with the project credit.');
+    }
 
     document.documentElement.dataset.auditStatus = failures.length ? 'failed' : 'passed';
     document.documentElement.dataset.auditFailures = failures.join(' ');
