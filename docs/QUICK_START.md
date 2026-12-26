@@ -262,6 +262,36 @@ production-mode checks before launch. A passing report does not prove external
 email delivery, scheduler execution, backups, or payment providers; complete
 the checks below and the [launch checklist](LAUNCH_CHECKLIST.md).
 
+### If admin sign-in keeps looping
+
+Open the admin URL you saved during installation in a private window.
+Allow cookies for your site. Sign in, open **Settings → General** and reload.
+If you can still see your settings, the session carried over to the next page.
+Sign out when you finish.
+
+If you return to the sign-in form, follow the matching step below.
+
+1. **An error on the form.** Check the admin email, username and password
+   you chose during setup. Complete any CAPTCHA or second sign-in step.
+   If the site shows a waiting period, let it expire before trying again.
+2. **A different hostname, protocol or port.** Check the
+   [public site address](#5-configure-the-canonical-host-https-and-web-server)
+   and any redirects. After a move,
+   [check the saved address](#10-move-an-evaluation-installation-to-production).
+   By default, the browser keeps separate cookies for `example.com` and
+   `www.example.com`.
+3. **The same address with no error.** Ask your host this question:
+   “Can the PHP process serving this site save a session and read it on the
+   next request?” For file sessions, have them check `session.save_path`,
+   write permissions and free space. If traffic goes to several servers,
+   check that each one can read the session.
+
+Repeat the settings check after any fix. If you still need help,
+[ask in Discussions](https://github.com/pH7Software/pH7-Social-Dating-CMS/discussions).
+Include the pH7Builder version, PHP version used by the website, hosting type
+and the step that failed. Keep your admin URL, passwords, cookies and raw
+logs private.
+
 ## 7. Configure cron
 
 In Admin → Settings → Automation, replace the default cron secret with a long,

@@ -27,6 +27,10 @@ mail-transport configuration, and old cache files. It does not send email, run
 cron, alter configuration, or change the database. External delivery,
 schedulers, backups, and providers still require the launch checklist.
 
+The web server can use different PHP settings from the command line.
+If the admin sign-in form keeps returning,
+[check browser sessions](../../docs/QUICK_START.md#if-admin-sign-in-keeps-looping).
+
 ## Prepare a module for installation
 
 From an installed pH7Builder project, run as the site deployment user:
