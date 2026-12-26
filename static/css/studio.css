@@ -1,0 +1,234 @@
+/* Generated tokens load after the selected theme. Scope all changes to opted-in pages. */
+body.ph7-studio {
+    color: var(--ph7-text) !important;
+    background: var(--ph7-bg) !important;
+    font-family: var(--ph7-font);
+    line-height: 1.55;
+}
+
+.ph7-studio :is(h1,h2,h3,h4,h5,legend,label,.control-label,.panel-title,strong,#promo_text h2,#logo a) {
+    color: var(--ph7-text) !important;
+    -webkit-text-fill-color: currentColor;
+    text-shadow: none;
+    overflow-wrap: anywhere;
+}
+
+.ph7-studio :is(.panel,.panel-heading,.panel-body,.well,.box,.thumbnail,.modal-content,.modal-body,
+    .dropdown-menu,.form-control,select,textarea,input:not([type=submit]),.list-group-item,
+    .table tr,.table td,.table th,.login_block,.splash_signup_block,#promo_text,.folio_block,
+    #logo,.navbar,.navbar-collapse,.navbar-nav > li,.navbar-header,.empty_state,.message,.btn-default) {
+    color: var(--ph7-text) !important;
+    background-color: var(--ph7-surface) !important;
+    border-color: var(--ph7-border);
+}
+
+.ph7-studio :is(.panel,.well,.box,.thumbnail,.modal-content,.login_block,.splash_signup_block,#promo_text,.folio_block) {
+    border-radius: var(--ph7-radius);
+    box-shadow: var(--ph7-shadow);
+    padding: var(--ph7-gap);
+}
+
+.ph7-studio :is(.panel-body,.list-group-item,.navbar-nav > li > a,.table > tbody > tr > td) {
+    padding-block: var(--ph7-gap);
+}
+
+.ph7-studio :is(.text-muted,small,.help-block,.help-inline) {
+    color: var(--ph7-text-muted) !important;
+}
+
+.ph7-studio :is(input,textarea)::placeholder {
+    color: var(--ph7-text-muted) !important;
+    opacity: 1;
+}
+
+.ph7-studio :is(input,textarea,select) {
+    font: inherit;
+    accent-color: var(--ph7-primary);
+    border-color: var(--ph7-border) !important;
+}
+
+.ph7-studio :is(.avatar img,.thumb_photo img,.profiles_window img,.thumbnail > img,.profile_photo img,.picture img) {
+    border-radius: var(--ph7-avatar);
+    object-fit: cover;
+}
+
+.ph7-studio :is(.navbar,footer [role="contentinfo"],.dropdown-menu,.dropdown-menu > li > a,.nav > li > a,#headings) {
+    background: var(--ph7-surface) !important;
+    color: var(--ph7-text) !important;
+}
+
+.ph7-studio :is(#content,footer,.navbar,#promo_text,#form_login_user .bt_login_forgot) a:not(.btn):not(.label) {
+    color: var(--ph7-link) !important;
+    text-decoration: underline;
+    text-underline-offset: .15em;
+    text-shadow: none;
+}
+
+.ph7-studio :is(#content,footer,.navbar,#promo_text,#form_login_user .bt_login_forgot) a:not(.btn):is(:hover,:focus-visible,:active) {
+    color: var(--ph7-link-hover) !important;
+}
+
+body.ph7-studio :is(.pagination > .active > a,.badge,.label-primary) {
+    background: var(--ph7-primary) !important;
+    color: var(--ph7-on-primary) !important;
+}
+
+.ph7-studio :is(button,.btn,input,textarea,select):is(:disabled,.disabled) {
+    color: var(--ph7-disabled) !important;
+    background: var(--ph7-surface) !important;
+    border: 1px dashed currentColor !important;
+    opacity: 1;
+    cursor: not-allowed;
+}
+
+.ph7-studio :focus-visible {
+    outline: 3px solid var(--ph7-focus) !important;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--ph7-surface) !important;
+}
+
+.ph7-studio :is(.alert,.pfbc-error) {
+    background: var(--ph7-surface) !important;
+    color: var(--ph7-text) !important;
+    border-left: 5px solid var(--ph7-accent);
+}
+
+.ph7-studio :is(.red,.red1,.red2,.error,.text-danger,.alert-danger,.has-error .help-block) { color: var(--ph7-error) !important; }
+.ph7-studio :is(.green,.text-success) { color: var(--ph7-success) !important; }
+.ph7-studio :is(.orange,.text-warning) { color: var(--ph7-warning) !important; }
+.ph7-studio .alert-success { border-left-color: var(--ph7-success); }
+.ph7-studio .alert-warning { border-left-color: var(--ph7-warning); }
+.ph7-studio :is(.alert-danger,.pfbc-error) { border-left-color: var(--ph7-error); }
+.ph7-studio .navbar-toggle { border-color: var(--ph7-border) !important; }
+.ph7-studio .navbar-toggle .icon-bar { background: var(--ph7-text) !important; }
+.ph7-studio footer [role="contentinfo"] { padding: var(--ph7-gap); }
+.ph7-studio footer .ft_copy p { color: var(--ph7-text) !important; }
+.ph7-studio.studio-footer-columns .bottom_nav { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; }
+.ph7-studio.studio-navigation-flow .navbar-fixed-top { position: static; }
+body.ph7-studio.studio-navigation-flow { padding-top: 0; }
+.ph7-studio :is(.login_block,.splash_signup_block,.folio_block,#promo_text,.splash_signup_block form,.counter,.block_txt) { background: var(--ph7-surface) !important; }
+body.ph7-studio :is(.counter,.block_txt) { color: var(--ph7-text) !important; }
+body.ph7-studio :is(.splash_signup_block,.login_block) .btn-primary strong { color: inherit !important; }
+.ph7-studio :is(.splash_signup_block,.login_block,#promo_text) :is(p,label,strong,em) { color: var(--ph7-text) !important; }
+.ph7-studio .studio-sections { clear: both; display: grid; gap: var(--ph7-gap); padding-block: var(--ph7-gap); }
+.ph7-studio .studio-sections > section { padding: var(--ph7-gap); border-radius: var(--ph7-radius); background: var(--ph7-surface); }
+.ph7-studio .studio-sections a { display: inline-flex; align-items: center; min-height: 44px; }
+.ph7-studio:not(.studio-hero-classic) #content:has(> .splash_signup_block) { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; }
+.ph7-studio:not(.studio-hero-classic) #content:has(> .splash_signup_block) > :is(.login_block,.studio-sections) { flex-basis: 100%; }
+.ph7-studio.studio-hero-join #content > .splash_signup_block { order: -1; }
+.ph7-studio.studio-hero-join #content > .login_block { order: -2; }
+.ph7-studio.studio-hero-center #content:has(> .splash_signup_block) { justify-content: center; text-align: center; }
+.ph7-studio.studio-hero-center #content > :is(.splash_signup_block,.pull-left) { width: 100%; max-width: 42rem; margin-inline: auto; flex-basis: 100%; }
+.ph7-studio.studio-hero-center #content form { text-align: start; }
+@media (max-width: 767px) {
+    .ph7-studio :is(.btn,.navbar-nav a,form button[type=submit]) { min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
+    .ph7-studio.studio-mobile-roomy :is(.btn,.navbar-nav a,.form-control,form button[type=submit]) { min-height: 52px; font-size: max(16px,1em); }
+    .ph7-studio :is(.navbar-brand,#logo h1,#logo h1 a) { max-width: 100%; height: auto; overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ph7-studio *, .ph7-studio *::before, .ph7-studio *::after { animation: none !important; transition: none !important; }
+}
+
+/* Text over splash photos always gets its own fully opaque backing. */
+body.ph7-studio #content:has(> .splash_signup_block) > :is(.pull-left,.splash_signup_block,.login_block),
+body.ph7-studio #content:has(> .splash_signup_block) .splash_signup_block > :is(#promo_text,h1),
+body.ph7-studio :is(.splash_signup_block,.login_block) form,
+body.ph7-studio :is(#headings,footer [role="contentinfo"],.block_txt,.counter) {
+    color: var(--ph7-text) !important;
+    background: var(--ph7-surface) !important;
+    text-shadow: none !important;
+    border-radius: var(--ph7-radius);
+}
+body.ph7-studio #content:has(> .splash_signup_block) > .pull-left {
+    padding: var(--ph7-gap);
+    margin-block: var(--ph7-gap);
+}
+body.ph7-studio #content:has(> .splash_signup_block) :is(h1,h2,p,label,strong) {
+    text-shadow: none !important;
+    -webkit-text-fill-color: currentColor !important;
+}
+body.ph7-studio #content:has(> .splash_signup_block) :is(h1,h2,p,label):not(.btn *) {
+    color: var(--ph7-text) !important;
+}
+body.ph7-studio #logo h1 a { color: var(--ph7-text) !important; text-decoration: none; }
+body.ph7-studio .navbar .navbar-header { background-color: var(--ph7-surface) !important; }
+body.ph7-studio #content :is(button[type=submit],.btn-primary,.btn-success) :is(strong,span) {
+    color: var(--ph7-on-primary) !important;
+}
+body.ph7-studio :is(#content,footer,header,.modal,form) :is(.btn-primary,.btn-success,button[type=submit]:not(.btn)) {
+    background: var(--ph7-primary) !important;
+    color: var(--ph7-on-primary) !important;
+    border-color: var(--ph7-primary) !important;
+    text-shadow: none !important;
+    border-radius: var(--ph7-radius-pill);
+    filter: none;
+}
+body.ph7-studio :is(#content,footer,header,.modal,form) :is(.btn-primary,.btn-success,button[type=submit]:not(.btn)):is(:hover,:focus-visible,:active):not(:disabled):not(.disabled) {
+    background: var(--ph7-primary-dark) !important;
+    border-color: var(--ph7-primary-dark) !important;
+}
+body.ph7-studio :is(#content,footer,header,.modal,form) :is(.btn-primary,.btn-success,button[type=submit]):is(.disabled,:disabled) {
+    background: var(--ph7-surface) !important;
+    color: var(--ph7-disabled) !important;
+    border: 1px dashed var(--ph7-disabled) !important;
+    opacity: 1 !important;
+}
+@media (max-width: 767px) {
+    body.ph7-studio #content > :is(.splash_signup_block,.login_block,.pull-left) { min-width: 0; width: 100%; }
+    body.ph7-studio #content { max-width: 100%; overflow-wrap: anywhere; }
+    body.ph7-studio #logo h1 a { font-size: clamp(1.5rem,5vw,2.2rem); }
+}
+
+/* Keep the project credit readable as a secondary link on both video and classic footers. */
+body.ph7-studio footer .ft_copy p a {
+    display: inline-flex;
+    align-items: center;
+    gap: .35em;
+    min-height: 36px;
+    padding: .3em .8em;
+    margin-inline-start: .25em;
+    color: var(--ph7-link) !important;
+    background: var(--ph7-surface) !important;
+    border: 1px solid currentColor !important;
+    border-radius: 999px;
+    font-weight: 600;
+    text-decoration: none;
+}
+body.ph7-studio footer .ft_copy p a:is(:hover,:focus-visible,:active) {
+    color: var(--ph7-on-primary) !important;
+    background: var(--ph7-primary-dark) !important;
+}
+body.ph7-studio :is(.btn-primary,.btn-success,form button[type=submit]) {
+    min-height: 44px;
+    padding: .65em 1.35em;
+    line-height: 1.4;
+    font-weight: 600;
+    box-shadow: var(--ph7-shadow-sm);
+    white-space: normal;
+}
+body.ph7-studio :is(#content,.login_block,.splash_signup_block) :is(.btn-primary,.btn-success,button[type=submit]) :is(.ui-button-text,strong,span) {
+    color: inherit !important;
+}
+body.ph7-studio footer .ft_copy p {
+    color: var(--ph7-text) !important;
+    text-shadow: none;
+}
+
+/* Keep the welcome page's original grid and spacing for the default hero. */
+body.ph7-studio #content .splash_signup_block :is(.btn-primary,button[type=submit]),
+body.ph7-studio #content .login_block form button[type=submit] {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .45em;
+    line-height: 1.35;
+    text-align: center;
+    text-decoration: none;
+    font-size: max(1em, 16px);
+    margin-block: .5em;
+}
+body.ph7-studio #content .splash_signup_block form button[type=submit] {
+    min-width: min(100%, 12em);
+}
+body.ph7-studio .splash_signup_block form input:not([type=checkbox],[type=radio],[type=hidden]) { margin-bottom: .65em; }

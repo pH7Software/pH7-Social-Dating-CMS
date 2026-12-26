@@ -38,8 +38,12 @@
     {if $is_pwa_enabled}
       <link rel="manifest" href="{{ $design->url('pwa','main','manifest') }}" />
       <meta name="msapplication-config" content="{{ $design->url('pwa','main','browserconfig') }}" />
+      {if !empty($studio)}
+        <meta name="theme-color" content="{% $studio['chrome'] ?: $studio['primary'] %}" />
+      {else}
       <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
       <meta name="theme-color" content="#15151c" media="(prefers-color-scheme: dark)" />
+      {/if}
       {{ $design->staticFiles('js', PH7_LAYOUT . PH7_SYS . PH7_MOD . 'pwa/' . PH7_TPL . PH7_DEFAULT_THEME . PH7_SH . PH7_JS, 'sw-register.js') }}
       {def_main_include 'pwa-icon-tags.inc.tpl'}
     {/if}
@@ -63,7 +67,7 @@
     {* System font stack is defined in design_system.css — no external font request (better privacy/performance) *}
 
     {* Custom CSS code *}
-    {{ $design->externalCssFile(PH7_RELATIVE.'asset/css/color.css') }}
+    {{ $design->externalCssFile(PH7_RELATIVE.'asset/css/color.css?v='.DesignStudioCore::colourVersion()) }}
     {{ $design->externalCssFile(PH7_RELATIVE.'asset/css/style.css') }}
 
     {if $is_user_auth AND $is_im_enabled}
@@ -77,6 +81,7 @@
     <!-- Other sheet CSS for modules etc. -->
     {{ $design->css() }}
     {designModel.files('css')}
+    {if !empty($studio)}{{ DesignStudioCore::head() }}{/if}
     <!-- End CSS -->
 
     <!-- Begin Header JavaScript -->
@@ -90,7 +95,7 @@
 
     {designModel.analyticsApi()}
   </head>
-  <body itemscope="itemscope" itemtype="http://schema.org/WebPage">
+  <body{if !empty($studio)} class="{studio_classes}"{/if} itemscope="itemscope" itemtype="http://schema.org/WebPage">
 
     <!-- Begin Header -->
     <header>

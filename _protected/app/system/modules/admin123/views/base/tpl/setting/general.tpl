@@ -1,3 +1,6 @@
+{if $can_manage_design}
+    <p><a class="btn btn-default" href="{{ $design->url(PH7_ADMIN_MOD,'setting','studio') }}">{lang 'Smart Design Studio'}</a></p>
+{/if}
 <ol id="toc">
     <li><a href="#general"><span>{lang 'General Settings'}</span></a></li>
     <li><a href="#icon"><span>{lang 'Logo'}</span></a></li>

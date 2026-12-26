@@ -1,7 +1,11 @@
 <div class="col-xs-12 col-sm-10 col-md-10 col-lg-10">
     <div class="pull-left col-xs-12 col-sm-7 col-md-6 col-lg-7 animated fadeInLeft">
         {include 'progressbar.inc.tpl'}
-        {{ JoinForm::step1() }}
+        {if !empty($studio_sample)}
+            {{ $this->display('main/sample_form.inc.tpl', $sample_path) }}
+        {else}
+            {{ JoinForm::step1() }}
+        {/if}
     </div>
 
     <div class="pull-right col-xs-12 col-sm-5 col-md-5 col-md-offset-1 col-lg-4 animated fadeInRight">
@@ -37,9 +41,11 @@
                     />
                 </a>
             {else}
-                <div class="s_tMarg">
-                    {{ $userDesignModel->profilesBlock() }}
-                </div>
+                {if empty($studio_sample)}
+                    <div class="s_tMarg">
+                        {{ $userDesignModel->profilesBlock() }}
+                    </div>
+                {/if}
             {/if}
         </div>
     </div>

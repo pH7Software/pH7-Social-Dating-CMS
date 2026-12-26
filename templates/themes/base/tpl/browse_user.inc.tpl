@@ -1,7 +1,13 @@
 <div class="box-left col-md-3 col-lg-3 col-xl-2">
     <div role="search" class="design-box">
         <h2>{lang 'Quick Search'}</h2>
-        {{ SearchUserCoreForm::quick(PH7_WIDTH_SEARCH_FORM) }}
+        {if !empty($studio_sample)}
+            <label for="sample-town">{lang 'City'}</label>
+            <input id="sample-town" class="form-control" />
+            <button type="button" class="btn btn-primary">{lang 'Search'}</button>
+        {else}
+            {{ SearchUserCoreForm::quick(PH7_WIDTH_SEARCH_FORM) }}
+        {/if}
     </div>
 </div>
 

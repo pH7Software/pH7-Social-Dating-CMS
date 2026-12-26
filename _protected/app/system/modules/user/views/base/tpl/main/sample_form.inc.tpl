@@ -1,0 +1,6 @@
+<form autocomplete="off" class="form-horizontal">
+    {if $screen !== 'login'}<label for="sample-name">{lang 'First Name'}</label><input class="form-control" id="sample-name" />{/if}
+    <label for="sample-email">{lang 'Email'}</label><input class="form-control" id="sample-email" type="email" />
+    <label for="sample-secret">{lang 'Password'}</label><input class="form-control" id="sample-secret" type="password" autocomplete="new-password" />
+    <button class="btn btn-primary" type="submit">{if $screen === 'login'}{lang 'Sign in'}{else}{lang 'Join for free'}{/if}</button>
+</form>

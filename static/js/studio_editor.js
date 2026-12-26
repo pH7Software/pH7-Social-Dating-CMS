@@ -1,0 +1,335 @@
+/* A draft is rendered by the same PHP palette generator and template engine as the site. */
+(() => {
+    'use strict';
+
+    function initStudio() {
+        const form = document.getElementById('studio');
+        if (!form || form.dataset.ready) return;
+        form.dataset.ready = 'yes';
+        const defaults = JSON.parse(form.dataset.defaults);
+        const field = key => form.elements.namedItem('design[' + key + ']');
+        const keys = Object.keys(defaults).filter(field);
+        const get = id => document.getElementById('studio-' + id);
+        const status = get('status');
+        const report = get('report');
+        const page = get('page');
+        const device = get('device');
+        const light = get('light');
+        const canvas = get('canvas');
+        const frame = canvas.querySelector('iframe');
+        const blocks = get('sections');
+        const presets = {
+            dating: { primary: '#b02458', secondary: '#8b3fc5', style: 'rounded', sections: 'intro,profiles,plans' },
+            match: { primary: '#203e62', secondary: '#92562d', font: 'serif', style: 'square', hero: 'center', sections: 'intro,plans' },
+            clubs: { primary: '#116153', secondary: '#995600', density: 'airy', hero: 'join', sections: 'profiles,intro' },
+            members: { primary: '#483db4', secondary: '#126979', style: 'soft', sections: 'plans,profiles,intro' }
+        };
+        let timer;
+        let request;
+        let currentPalette;
+
+        function resize() {
+            if (!canvas.clientWidth) return;
+            const width = Number(device.value);
+            const scale = Math.min(1, canvas.clientWidth / width);
+            frame.style.width = width + 'px';
+            frame.style.height = Math.ceil(canvas.clientHeight / scale) + 'px';
+            frame.style.transform = 'scale(' + scale + ')';
+        }
+
+        function sync() {
+            form.querySelectorAll('[data-color]').forEach(picker => {
+                picker.value = field(picker.dataset.color).value || field('primary').value;
+            });
+            const order = field('sections').value.split(',');
+            for (const section of Array.from(blocks.children)) {
+                section.querySelector('input').checked = order.includes(section.dataset.section);
+            }
+            for (const key of order) {
+                const item = Array.from(blocks.children).find(li => li.dataset.section === key);
+                if (item) blocks.append(item);
+            }
+            for (const item of blocks.children) {
+                item.querySelector('[data-step="-1"]').disabled = !item.previousElementSibling;
+                item.querySelector('[data-step="1"]').disabled = !item.nextElementSibling;
+            }
+        }
+
+        function palette() {
+            return Object.fromEntries(keys.map(key => [key, field(key).value]));
+        }
+
+        function apply(values) {
+            for (const key of keys) {
+                if (Object.hasOwn(values, key)) field(key).value = values[key];
+            }
+            sync();
+            schedule();
+        }
+
+        form.addEventListener('submit', event => {
+            if (['restore', 'reset'].includes(event.submitter?.value) && !window.confirm(form.dataset.confirm)) {
+                event.preventDefault();
+            }
+        });
+
+        function contrast(a, b) {
+            const lum = hex => {
+                const channels = Array.isArray(hex) ? hex : hex.match(/[a-f0-9]{2}/gi).map(part => parseInt(part, 16));
+                const rgb = channels.slice(0, 3).map(value => value / 255)
+                    .map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+                return .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
+            };
+            const x = lum(a);
+            const y = lum(b);
+            return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
+        }
+
+        // Measure text in the rendered preview. Never guess the colour behind a photo or gradient.
+        function measure(doc) {
+            const styles = new Map();
+            const style = el => {
+                if (!styles.has(el)) styles.set(el, doc.defaultView.getComputedStyle(el));
+                return styles.get(el);
+            };
+            const rgba = color => color.match(/^rgba?\(([\d., ]+)\)$/)?.[1].split(',').map(Number);
+            function composite(fg, bg) {
+                return fg.slice(0, 3).map((c, i) => c * (fg[3] ?? 1) + bg[i] * (1 - (fg[3] ?? 1)));
+            }
+            function background(el) {
+                if (!el || style(el).backgroundImage !== 'none') return null;
+                const color = rgba(style(el).backgroundColor);
+                if (!color || color[3] === undefined || color[3] === 1) return color;
+                const parent = background(el.parentElement);
+                return parent && composite(color, parent);
+            }
+
+            let lowest = Infinity;
+            let unknown = false;
+            const warnings = [];
+            for (const el of doc.body.querySelectorAll('*')) {
+                if (!Array.from(el.childNodes).some(n => n.nodeType === 3 && n.textContent.trim())
+                    || !el.getClientRects().length || style(el).visibility !== 'visible') continue;
+                const fg = rgba(style(el).color);
+                const bg = background(el);
+                if (!fg || !bg || el.closest('video') || style(el).mixBlendMode !== 'normal') {
+                    unknown = true;
+                    continue;
+                }
+                let opacity = 1;
+                for (let node = el; node; node = node.parentElement) opacity *= Number(style(node).opacity);
+                if (opacity === 0) continue;
+                if (opacity < 1) {
+                    unknown = true;
+                    continue;
+                }
+                const size = parseFloat(style(el).fontSize);
+                const large = size >= 24 || (size >= 18.67 && Number(style(el).fontWeight) >= 700);
+                const ratio = contrast(composite(fg, bg), bg);
+                lowest = Math.min(lowest, ratio);
+                if (ratio < (large ? 3 : 4.5)) {
+                    el.style.outline = '3px dashed var(--ph7-error)';
+                    warnings.push(el.textContent.trim().slice(0, 42));
+                }
+            }
+            const summary = [];
+            if (Number.isFinite(lowest)) summary.push(report.dataset.measured + ' ' + (Math.floor(lowest * 100) / 100).toFixed(2) + ':1');
+            if (warnings.length) summary.push(report.dataset.warning + ' ' + warnings.slice(0, 3).join(', '));
+            if (unknown) summary.push(report.dataset.unknown);
+            return summary.join('. ');
+        }
+
+        function describe(colors) {
+            currentPalette = colors;
+            const target = colors[field('mode').value === 'system' ? light.value : field('mode').value];
+            const adjusted = field('button').type !== 'hidden' && ((field('button').value || field('primary').value).toLowerCase() !== target.primary
+                || (field('label').value && field('label').value.toLowerCase() !== target['on-primary'])
+                || (field('hover').value && field('hover').value.toLowerCase() !== target['primary-dark']));
+            const pair = (fg, bg) => (Math.floor(100 * contrast(target[fg], target[bg])) / 100).toFixed(2) + ':1';
+            report.textContent = (adjusted ? report.dataset.fixed + ' · ' : '') + report.dataset.check + ' · ' +
+                [pair('on-primary', 'primary'), pair('on-primary', 'primary-dark'), pair('link', 'surface'),
+                    pair('text', 'bg'), pair('focus', 'surface'), pair('border', 'surface')].join(' / ') + '. ' + report.dataset.note;
+            get('fix').disabled = !adjusted;
+        }
+
+        async function preview() {
+            request?.abort();
+            clearTimeout(timer);
+            if (!form.checkValidity()) {
+                report.textContent = '';
+                currentPalette = null;
+                canvas.removeAttribute('aria-busy');
+                status.textContent = status.dataset.failed;
+                return;
+            }
+            const payload = new FormData();
+            payload.set('preview_token', form.dataset.previewToken);
+            payload.set('screen', page.value);
+            payload.set('device', device.value);
+            for (const [key, value] of Object.entries(palette())) {
+                payload.set('design[' + key + ']', key === 'mode' && value === 'system' ? light.value : value);
+            }
+            for (const key of ['icon', 'cover']) {
+                if (form.elements['remove_' + key]?.checked) payload.set('remove_' + key, '1');
+            }
+            const job = new AbortController();
+            request = job;
+            try {
+                const response = await fetch(form.dataset.preview, {
+                    method: 'POST', body: payload, signal: job.signal, credentials: 'same-origin', redirect: 'error'
+                });
+                if (!response.ok || !response.headers.has('X-Studio-Palette')) throw new Error();
+                const markup = await response.text();
+                if (job.signal.aborted) return;
+                frame.srcdoc = markup;
+                describe(JSON.parse(response.headers.get('X-Studio-Palette')));
+            } catch (error) {
+                if (!job.signal.aborted) {
+                    status.textContent = status.dataset.failed;
+                    report.textContent = '';
+                    currentPalette = null;
+                }
+            } finally {
+                if (!job.signal.aborted) canvas.removeAttribute('aria-busy');
+            }
+        }
+
+        function schedule() {
+            request?.abort();
+            clearTimeout(timer);
+            get('fix').disabled = true;
+            status.textContent = status.dataset.changed;
+            canvas.setAttribute('aria-busy', 'true');
+            timer = setTimeout(preview, 220);
+        }
+
+        form.addEventListener('input', event => {
+            const control = event.target;
+            if (['icon', 'cover'].includes(control.name) && form.elements['remove_' + control.name]) {
+                form.elements['remove_' + control.name].checked = false;
+            }
+            if (control.name?.startsWith('remove_') && control.checked) form.elements[control.name.slice(7)].value = '';
+            if (control.dataset.color) field(control.dataset.color).value = control.value;
+            if (control.matches('[name^="design["]') && /^#[0-9a-f]{6}$/i.test(control.value)) {
+                const picker = form.querySelector('[data-color="' + control.name.slice(7, -1) + '"]');
+                if (picker) picker.value = control.value;
+            }
+            if (control.closest('#studio-sections')) {
+                field('sections').value = Array.from(blocks.children)
+                    .filter(item => item.querySelector('input').checked).map(item => item.dataset.section).join(',');
+            }
+            if (control === device) resize();
+            if (control === page || control === light || control === device) return schedule();
+            if (control.name || control.dataset.color || control.closest('#studio-sections')) schedule();
+        });
+        blocks.addEventListener('click', event => {
+            const button = event.target.closest('[data-step]');
+            if (!button) return;
+            const item = button.parentElement;
+            const sibling = button.dataset.step === '-1' ? item.previousElementSibling : item.nextElementSibling;
+            if (!sibling) return;
+            if (button.dataset.step === '-1') sibling.before(item);
+            else sibling.after(item);
+            item.querySelector('input').dispatchEvent(new Event('input', {bubbles: true}));
+            sync();
+            if (!button.disabled) button.focus();
+            else item.querySelector('input').focus();
+        });
+        form.querySelectorAll('[data-show]').forEach(btn => btn.addEventListener('click', () => {
+            page.value = btn.dataset.show;
+            page.focus();
+            preview();
+        }));
+        get('preset').addEventListener('change', event => {
+            const preset = presets[event.target.value];
+            if (preset) apply({ ...defaults, ...preset, theme: field('theme').value, name: field('name').value, tagline: field('tagline').value });
+            event.target.value = '';
+        });
+        get('fix').addEventListener('click', () => {
+            if (!currentPalette) return;
+            const palette = currentPalette[field('mode').value === 'system' ? light.value : field('mode').value];
+            apply({button: palette.primary, label: palette['on-primary'], hover: palette['primary-dark']});
+            status.textContent = status.dataset.fix;
+        });
+        keys.forEach(key => {
+            const label = field(key).closest('label') || field(key).closest('.studio-color')?.querySelector('.studio-colour-name');
+            if (label) get('property').add(new Option(label.firstChild.textContent.trim(), key));
+        });
+        get('reset-one').addEventListener('click', () => {
+            const key = get('property').value;
+            apply({[key]: defaults[key]});
+        });
+        get('clear').addEventListener('click', () => {
+            for (const key of ['icon', 'cover']) {
+                form.elements[key].value = '';
+                const remove = form.elements['remove_' + key];
+                if (remove) remove.checked = true;
+            }
+            apply(defaults);
+        });
+        get('export').addEventListener('click', () => {
+            if (!form.reportValidity()) return;
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(new Blob([JSON.stringify({version: 1, design: palette()}, null, 2)], {type:'application/json'}));
+            link.download = 'community-design.json';
+            link.click();
+            URL.revokeObjectURL(link.href);
+        });
+        get('import').addEventListener('change', async event => {
+            try {
+                const file = event.target.files[0];
+                if (!file || file.size > 16000) throw new Error();
+                const data = JSON.parse(await file.text());
+                if (data.version !== 1 || !data.design || Object.keys(data.design).length !== keys.length) throw new Error();
+                for (const key of keys) {
+                    const value = data.design[key];
+                    const control = field(key).cloneNode(true);
+                    if (typeof value !== 'string' || /[<>{}\x00-\x1f]/.test(value)) throw new Error();
+                    control.value = value;
+                    if (control.value !== value || !control.checkValidity() || (control.maxLength > 0 && value.length > control.maxLength)) throw new Error();
+                }
+                const sections = data.design.sections ? data.design.sections.split(',') : [];
+                if (new Set(sections).size !== sections.length || sections.some(key => !['intro', 'profiles', 'plans'].includes(key))) throw new Error();
+                apply(data.design);
+            } catch {
+                status.textContent = status.dataset.import;
+            }
+            event.target.value = '';
+        });
+        frame.addEventListener('load', () => {
+            const doc = frame.contentDocument;
+            if (!doc?.body || !doc.body.classList.contains('ph7-studio')) return;
+            doc.body.inert = true;
+            doc.addEventListener('click', event => event.preventDefault(), true);
+            for (const key of ['cover', 'icon']) {
+                const file = form.elements[key].files[0];
+                if (!file || file.size > 2097152 || !['image/png', 'image/jpeg'].includes(file.type)) continue;
+                const image = new Image();
+                const url = URL.createObjectURL(file);
+                image.onload = () => {
+                    if (doc !== frame.contentDocument) {
+                        URL.revokeObjectURL(url);
+                        return;
+                    }
+                    const target = key === 'cover' ? doc.body : doc.getElementById('logo');
+                    if (target && (key !== 'cover' || doc.querySelector('.splash_signup_block'))) {
+                        target.style.setProperty('background-image', 'url("' + url + '")', 'important');
+                        target.style.backgroundSize = key === 'cover' ? 'cover' : '42px 42px';
+                        target.style.backgroundRepeat = 'no-repeat';
+                    }
+                    frame.addEventListener('load', () => URL.revokeObjectURL(url), {once: true});
+                };
+                image.onerror = () => URL.revokeObjectURL(url);
+                image.src = url;
+            }
+            report.textContent += ' ' + measure(doc);
+        });
+        new ResizeObserver(resize).observe(canvas);
+        sync();
+        resize();
+        preview();
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initStudio);
+    else initStudio();
+})();

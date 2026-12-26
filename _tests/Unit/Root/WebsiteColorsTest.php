@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace PH7\Test\Unit\Root;
 
 use PH7\Framework\Mvc\Model\DbConfig;
+use PH7\DesignStudioCore;
 use PHPUnit\Framework\TestCase;
 
 final class WebsiteColorsTest extends TestCase
@@ -44,6 +45,33 @@ final class WebsiteColorsTest extends TestCase
         self::assertStringContainsString('.btn-primary', $sCss);
         self::assertStringContainsString('footer .ft_copy p a', $sCss);
         self::assertStringNotContainsString('.btn-danger', $sCss);
+    }
+
+    public function testSiteButtonsOverrideOnlyTheStudioButtonsAndRefreshTheStylesheet(): void
+    {
+        $aDefaults = ['button' => '#263544', 'primary' => '#b02458'];
+        self::$aSettings = [];
+        self::assertSame($aDefaults, DesignStudioCore::withButtons($aDefaults));
+        $sDefaultVersion = DesignStudioCore::colourVersion();
+
+        self::$aSettings = [
+            'buttonColor' => '#175242',
+            'buttonTextColor' => '#ffffff',
+            'buttonHoverColor' => '#143228'
+        ];
+        $aDesign = DesignStudioCore::withButtons($aDefaults);
+        self::assertSame('#175242', $aDesign['button']);
+        self::assertSame('#ffffff', $aDesign['label']);
+        self::assertSame('#143228', $aDesign['hover']);
+        self::assertSame($aDefaults['primary'], $aDesign['primary']);
+        $sCustom = DesignStudioCore::colourVersion();
+        self::assertNotSame($sDefaultVersion, $sCustom);
+
+        self::$aSettings['buttonHoverColor'] = '#112233';
+        self::assertNotSame($sCustom, DesignStudioCore::colourVersion());
+        self::$aSettings['buttonHoverColor'] = 'invalid';
+        self::assertSame($sDefaultVersion, DesignStudioCore::colourVersion());
+        self::assertSame($aDefaults, DesignStudioCore::withButtons($aDefaults));
     }
 
     public function testInvalidHoverColorCannotReplacePartOfTheTheme(): void

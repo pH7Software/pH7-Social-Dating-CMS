@@ -5,13 +5,21 @@
 
 {if !$is_admin_auth AND !$is_aff_auth}
     <div class="col-md-8 login_block animated fadeInDown">
-        {{ LoginSplashForm::display() }}
+        {if !empty($studio_sample)}
+            <a class="btn btn-primary" href="#">{lang 'Sign in'}</a>
+        {else}
+            {{ LoginSplashForm::display() }}
+        {/if}
     </div>
 {/if}
 
 {if !$is_mobile}
     <div class="pull-left col-lg-7 col-md-8 col-sm-7 col-xs-11 animated fadeInLeft">
-        {manual_include 'user_promo_block.inc.tpl'}
+        {if !empty($studio_sample)}
+            {{ $this->display('main/user_promo_block.inc.tpl', $sample_path) }}
+        {else}
+            {manual_include 'user_promo_block.inc.tpl'}
+        {/if}
     </div>
 {/if}
 
@@ -28,10 +36,21 @@
         </div>
     {/if}
 
-    {{ JoinForm::step1() }}
+    {if !empty($studio_sample)}
+        {{ $this->display('main/sample_form.inc.tpl', $sample_path) }}
+    {else}
+        {{ JoinForm::step1() }}
+    {/if}
 
     {if $is_mobile}
         <div class="s_tMarg"></div>
-        {manual_include 'user_promo_block.inc.tpl'}
+        {if !empty($studio_sample)}
+            {{ $this->display('main/user_promo_block.inc.tpl', $sample_path) }}
+        {else}
+            {manual_include 'user_promo_block.inc.tpl'}
+        {/if}
     {/if}
 </div>
+{if !empty($home_design)}
+    {{ DesignStudioCore::sections($home_design, $is_payment_enabled) }}
+{/if}
