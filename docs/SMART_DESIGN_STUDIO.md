@@ -66,6 +66,27 @@ For a custom theme, test a bundled base in a draft before switching. The editor
 uses the selected theme's CSS with shared templates. Theme-specific overrides,
 third-party scripts, video and real member data require a staging check.
 
+### Keeping a customised 20.2.0 homepage
+
+Rehearse on a [restored staging copy](RELEASE_PROCESS.md#restore-rehearsal).
+Keep your custom theme in its own directory. Record the current template, a
+translated heading, a signup button and the footer before replacing core files.
+Keep your existing configuration, database and uploads together. Clear compiled
+templates and application caches so the new files take effect.
+
+1. Before opening Studio, compare the signed-out homepage with the original.
+   Changing a heading or a button in General Settings does not require a preset.
+2. If your layout still links to an unversioned `asset/css/color.css`, compare
+   it with the [base layout](../templates/themes/base/tpl/layout.tpl). Copy the
+   stylesheet link using `DesignStudioCore::colourVersion()` or invalidate the
+   old stylesheet in your cache. Verify the new colour as a returning visitor.
+3. Save a bundled theme as a draft. The custom template should still render
+   for visitors. Publish on staging, then choose **Restore previous design**.
+   Check the original template, translated text, custom CSS and uploaded logo.
+4. Before a release, back up every design slot and the artwork together.
+   Restoring a Studio design changes the appearance only. To reverse a software
+   upgrade, restore the matching application files, database and media.
+
 ## Images and installed apps
 
 Upload a square icon of at least 512 pixels and a welcome cover as PNG or JPEG,
