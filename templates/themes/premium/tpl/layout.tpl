@@ -180,6 +180,11 @@
         </div>
         {{ $design->langList() }}
         {main_include 'bottom_menu.inc.tpl'}
+        {if $is_pwa_enabled}
+          <p id="pwa-install" hidden>
+            <button type="button" class="btn btn-default btn-lg">{lang 'Install app'}</button>
+          </p>
+        {/if}
       </div>
 
       {if isDebug()}

@@ -41,15 +41,22 @@ window.pH7Pwa = {
         return this.deferredPrompt !== null;
     },
 
-    promptInstall: function () {
+    setInstallPrompt: function (event) {
+        this.deferredPrompt = event;
+        const container = document.getElementById('pwa-install');
+        if (container) {
+            container.hidden = !this.isInstallable();
+        }
+    },
+
+    promptInstall: async function () {
         if (!this.deferredPrompt) {
-            return Promise.resolve(null);
+            return null;
         }
 
         const promptEvent = this.deferredPrompt;
-        this.deferredPrompt = null;
-
-        promptEvent.prompt();
+        this.setInstallPrompt(null);
+        await promptEvent.prompt();
         return promptEvent.userChoice;
     }
 };
@@ -57,11 +64,31 @@ window.pH7Pwa = {
 window.addEventListener('beforeinstallprompt', function (event) {
     // Chrome shows a mini-infobar otherwise; defer so the site controls the moment
     event.preventDefault();
-    window.pH7Pwa.deferredPrompt = event;
+    window.pH7Pwa.setInstallPrompt(event);
     document.dispatchEvent(new CustomEvent('ph7:pwa-installable'));
 });
 
 window.addEventListener('appinstalled', function () {
-    window.pH7Pwa.deferredPrompt = null;
+    window.pH7Pwa.setInstallPrompt(null);
     document.dispatchEvent(new CustomEvent('ph7:pwa-installed'));
 });
+
+function bindPwaInstallButton() {
+    const container = document.getElementById('pwa-install');
+    if (!container) {
+        return;
+    }
+
+    container.hidden = !window.pH7Pwa.isInstallable();
+    container.querySelector('button').addEventListener('click', function () {
+        window.pH7Pwa.promptInstall().catch(function (error) {
+            console.warn('Could not open the install prompt:', error);
+        });
+    });
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindPwaInstallButton);
+} else {
+    bindPwaInstallButton();
+}
