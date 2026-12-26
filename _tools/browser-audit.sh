@@ -97,6 +97,7 @@ if ! curl --fail --silent "$AUDIT_ORIGIN/_tools/theme-preview.html" >/dev/null; 
 fi
 
 audit_page '_tools/theme-preview.html?theme=base&audit=1' '1280,900' 'base theme desktop'
+audit_page '_tools/theme-preview.html?theme=base&inverse=1&audit=1' '667,375' 'inverse phone menu landscape'
 audit_page '_tools/theme-preview.html?theme=base&audit=1' '390,844' 'base theme mobile'
 audit_page '_tools/splash-preview.html?audit=1' '1280,900' 'base splash desktop'
 audit_page '_tools/splash-preview.html?audit=1' '1210,900' 'base splash desktop breakpoint'
