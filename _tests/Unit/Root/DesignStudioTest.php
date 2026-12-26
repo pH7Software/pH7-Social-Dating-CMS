@@ -56,7 +56,7 @@ final class DesignStudioTest extends TestCase
         foreach ([
             ['primary' => '#fff'], ['primary' => "#abcdef\n"], ['secondary' => 'var(--ph7-brand)'],
             ['short' => ['malformed']], ['tagline' => '</style>'], ['name' => '{php}'],
-            ['theme' => '../base'], ['button' => 'red;position:fixed'], ['cover' => 'url(abc)'],
+            ['contrast' => 'solid other-class'], ['theme' => '../base'], ['button' => 'red;position:fixed'], ['cover' => 'url(abc)'],
             ['icon' => 'x.svg'], ['sections' => 'intro,profiles,intro'], ['sections' => 'custom'],
             ['mode' => 'dusk'], ['text' => 'expression()'], ['font' => 'system;color:red']
         ] as $aInput) {
@@ -89,6 +89,16 @@ final class DesignStudioTest extends TestCase
         foreach (DesignStudioCore::THEMES as $sTheme) {
             self::assertFileExists(dirname(__DIR__, 3) . '/templates/themes/' . $sTheme . '/config/config.ini');
         }
+    }
+
+    public function testOldDesignsOnlyGetOpaqueBackgroundsWhenRequested(): void
+    {
+        $aPrevious = DesignStudioCore::validate(['primary' => '#112233']);
+        self::assertSame('theme', $aPrevious['contrast']);
+        self::assertStringNotContainsString('studio-contrast-solid', DesignStudioCore::bodyClass($aPrevious));
+        $aReadable = DesignStudioCore::validate(['contrast' => 'solid'] + $aPrevious);
+        self::assertStringContainsString('studio-contrast-solid', DesignStudioCore::bodyClass($aReadable));
+        self::assertSame(DesignStudioCore::css($aPrevious), DesignStudioCore::css($aReadable));
     }
 
     public function testCustomHoverAndLabelAreCheckedTogether(): void

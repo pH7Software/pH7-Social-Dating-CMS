@@ -26,12 +26,17 @@ Leave these fields empty to retain the existing text for each language.
    to change its order. Membership links depend on the payment module.
 3. Open **Colours and typography** to set buttons, hover and text. An active
    site-wide button override takes precedence. The editor adjusts colours that
-   make text hard to read. Auto-Fix Contrast copies the displayed button colours into
-   the draft. Check light and dark separately when following the device.
+   make text hard to read. Auto-Fix Contrast copies the corrected button colours
+   into the editor where available. If the rendered page shows low contrast,
+   it can also apply solid text backgrounds and stronger form edges. Review
+   the new measurements. Return **Text backgrounds** to **Theme surfaces** to
+   undo that option. Check light and dark separately when following the device.
 4. Review the desktop, tablet and phone previews. Use the page selector to
    check registration, member search and other enabled modules. The templates
    use illustrative content and inactive forms. Some signed-in pages show
-   representative components. No test account, subscription or message is created.
+   representative components. The member, message, forum and membership
+   examples are fictional. The amounts in this preview are sample USD prices.
+   No test account, subscription or message is created.
 5. Save a draft to keep your work private. Preview it again before publishing.
    A later save in another tab invalidates an older editor. Reload and review
    the saved version before continuing.

@@ -37,7 +37,13 @@
             frame.style.transform = 'scale(' + scale + ')';
         }
 
+        function syncLighting() {
+            light.disabled = field('mode').value !== 'system';
+            if (light.disabled) light.value = field('mode').value;
+        }
+
         function sync() {
+            syncLighting();
             form.querySelectorAll('[data-color]').forEach(picker => {
                 picker.value = field(picker.dataset.color).value || field('primary').value;
             });
@@ -97,7 +103,7 @@
                 return fg.slice(0, 3).map((c, i) => c * (fg[3] ?? 1) + bg[i] * (1 - (fg[3] ?? 1)));
             }
             function background(el) {
-                if (!el || style(el).backgroundImage !== 'none') return null;
+                if (!el || style(el).backgroundImage !== 'none' || style(el).filter !== 'none') return null;
                 const color = rgba(style(el).backgroundColor);
                 if (!color || color[3] === undefined || color[3] === 1) return color;
                 const parent = background(el.parentElement);
@@ -105,43 +111,63 @@
             }
 
             let lowest = Infinity;
+            let edge = Infinity;
             let unknown = false;
             const warnings = [];
             for (const el of doc.body.querySelectorAll('*')) {
-                if (!Array.from(el.childNodes).some(n => n.nodeType === 3 && n.textContent.trim())
-                    || !el.getClientRects().length || style(el).visibility !== 'visible') continue;
-                const fg = rgba(style(el).color);
+                if (!el.getClientRects().length || style(el).visibility !== 'visible') continue;
+                const input = el.matches('textarea,select,input:not([type=hidden],[type=checkbox],[type=radio],' +
+                    '[type=file],[type=submit],[type=button],[type=reset])');
+                if (input && !el.disabled) {
+                    const behind = background(el.parentElement);
+                    const line = rgba(style(el).borderTopColor);
+                    if (!behind || !line || !parseFloat(style(el).borderTopWidth) || style(el).opacity !== '1') {
+                        unknown = true;
+                    } else {
+                        const ratio = contrast(composite(line, behind), behind);
+                        edge = Math.min(edge, ratio);
+                        if (ratio < 3) {
+                            warnings.push(el.getAttribute('aria-label') || el.name || el.tagName);
+                            el.style.outline = '3px dashed var(--ph7-error)';
+                        }
+                    }
+                }
+                if (!input && !Array.from(el.childNodes).some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+                if (input && !el.value && !el.placeholder && !el.matches('select')) continue;
+                const text = el.matches(':placeholder-shown') ? doc.defaultView.getComputedStyle(el, '::placeholder') : style(el);
+                const fg = rgba(text.color);
                 const bg = background(el);
                 if (!fg || !bg || el.closest('video') || style(el).mixBlendMode !== 'normal') {
                     unknown = true;
                     continue;
                 }
-                let opacity = 1;
+                let opacity = text === style(el) ? 1 : Number(text.opacity);
                 for (let node = el; node; node = node.parentElement) opacity *= Number(style(node).opacity);
                 if (opacity === 0) continue;
                 if (opacity < 1) {
                     unknown = true;
                     continue;
                 }
-                const size = parseFloat(style(el).fontSize);
-                const large = size >= 24 || (size >= 18.67 && Number(style(el).fontWeight) >= 700);
+                const size = parseFloat(text.fontSize);
+                const large = size >= 24 || (size >= 18.67 && Number(text.fontWeight) >= 700);
                 const ratio = contrast(composite(fg, bg), bg);
                 lowest = Math.min(lowest, ratio);
                 if (ratio < (large ? 3 : 4.5)) {
                     el.style.outline = '3px dashed var(--ph7-error)';
-                    warnings.push(el.textContent.trim().slice(0, 42));
+                    warnings.push((el.textContent.trim() || el.placeholder || el.name || el.tagName).slice(0, 42));
                 }
             }
             const summary = [];
             if (Number.isFinite(lowest)) summary.push(report.dataset.measured + ' ' + (Math.floor(lowest * 100) / 100).toFixed(2) + ':1');
+            if (Number.isFinite(edge)) summary.push(report.dataset.edge + ' ' + (Math.floor(edge * 100) / 100).toFixed(2) + ':1');
             if (warnings.length) summary.push(report.dataset.warning + ' ' + warnings.slice(0, 3).join(', '));
             if (unknown) summary.push(report.dataset.unknown);
-            return summary.join('. ');
+            return {summary: summary.join('. '), warnings: warnings.length};
         }
 
         function describe(colors) {
             currentPalette = colors;
-            const target = colors[field('mode').value === 'system' ? light.value : field('mode').value];
+            const target = colors[light.value];
             const adjusted = field('button').type !== 'hidden' && ((field('button').value || field('primary').value).toLowerCase() !== target.primary
                 || (field('label').value && field('label').value.toLowerCase() !== target['on-primary'])
                 || (field('hover').value && field('hover').value.toLowerCase() !== target['primary-dark']));
@@ -150,6 +176,8 @@
                 [pair('on-primary', 'primary'), pair('on-primary', 'primary-dark'), pair('link', 'surface'),
                     pair('text', 'bg'), pair('focus', 'surface'), pair('border', 'surface')].join(' / ') + '. ' + report.dataset.note;
             get('fix').disabled = !adjusted;
+            get('fix').dataset.adjust = adjusted ? 'yes' : 'no';
+            get('fix').dataset.solid = 'no';
         }
 
         async function preview() {
@@ -162,6 +190,7 @@
                 status.textContent = status.dataset.failed;
                 return;
             }
+            syncLighting();
             const payload = new FormData();
             payload.set('preview_token', form.dataset.previewToken);
             payload.set('screen', page.value);
@@ -198,6 +227,7 @@
             request?.abort();
             clearTimeout(timer);
             get('fix').disabled = true;
+            currentPalette = null;
             status.textContent = status.dataset.changed;
             canvas.setAttribute('aria-busy', 'true');
             timer = setTimeout(preview, 220);
@@ -218,6 +248,7 @@
                 field('sections').value = Array.from(blocks.children)
                     .filter(item => item.querySelector('input').checked).map(item => item.dataset.section).join(',');
             }
+            if (control === field('mode')) syncLighting();
             if (control === device) resize();
             if (control === page || control === light || control === device) return schedule();
             if (control.name || control.dataset.color || control.closest('#studio-sections')) schedule();
@@ -247,8 +278,13 @@
         });
         get('fix').addEventListener('click', () => {
             if (!currentPalette) return;
-            const palette = currentPalette[field('mode').value === 'system' ? light.value : field('mode').value];
-            apply({button: palette.primary, label: palette['on-primary'], hover: palette['primary-dark']});
+            const palette = currentPalette[light.value];
+            const changes = {};
+            if (get('fix').dataset.adjust === 'yes') {
+                Object.assign(changes, {button: palette.primary, label: palette['on-primary'], hover: palette['primary-dark']});
+            }
+            if (get('fix').dataset.solid === 'yes') changes.contrast = 'solid';
+            apply(changes);
             status.textContent = status.dataset.fix;
         });
         keys.forEach(key => {
@@ -280,6 +316,11 @@
                 const file = event.target.files[0];
                 if (!file || file.size > 16000) throw new Error();
                 const data = JSON.parse(await file.text());
+                // Original v1 files predate the optional solid-surface control.
+                if (data.version === 1 && data.design && typeof data.design === 'object'
+                    && !Object.hasOwn(data.design, 'contrast')) {
+                    data.design.contrast = defaults.contrast;
+                }
                 if (data.version !== 1 || !data.design || Object.keys(data.design).length !== keys.length) throw new Error();
                 for (const key of keys) {
                     const value = data.design[key];
@@ -322,7 +363,11 @@
                 image.onerror = () => URL.revokeObjectURL(url);
                 image.src = url;
             }
-            report.textContent += ' ' + measure(doc);
+            const result = measure(doc);
+            report.textContent += ' ' + result.summary;
+            const solid = result.warnings > 0 && field('contrast').value !== 'solid';
+            get('fix').dataset.solid = solid ? 'yes' : 'no';
+            if (solid && currentPalette && !canvas.hasAttribute('aria-busy')) get('fix').disabled = false;
         });
         new ResizeObserver(resize).observe(canvas);
         sync();

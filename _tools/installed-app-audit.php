@@ -389,7 +389,9 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
     }
     unset($aDesign['icon'], $aDesign['cover']);
     $aDesign['name'] = 'Release gate studio';
-    $aDesign['button'] = '#123456';
+    $aDesign['contrast'] = 'solid';
+    // Site-wide button colours can override the design. The brand always comes from the draft.
+    $aDesign['primary'] = '#123456';
     $aDesign['label'] = '#ffffff';
     $aDesign['hover'] = '#001122';
     $aDesign['mode'] = 'light';
@@ -399,7 +401,7 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
         'design' => $aDesign
     ];
     $aInvalid = request($sSample, $sAdminCookie, ['screen' => 'home', 'preview_token' => 'missing'] + $aSample);
-    if (str_contains($aInvalid['body'], '--ph7-primary:#123456')) {
+    if (str_contains($aInvalid['body'], '--ph7-brand:#123456')) {
         fail('Design preview accepted a missing preview token.');
     }
     $oScreens = $oPage->query('//select[@id="studio-page"]/option');
@@ -417,13 +419,16 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
     foreach ($oScreens as $oScreen) {
         $sScreen = $oScreen->getAttribute('value');
         $aPreview = request($sSample, $sAdminCookie, ['screen' => $sScreen] + $aSample);
-        assertJourneyResponse('design preview ' . $sScreen, $aPreview, ['marker' => '--ph7-primary:#123456'], false);
-        if (!str_contains($aPreview['body'], '</html>')
+        assertJourneyResponse('design preview ' . $sScreen, $aPreview, ['marker' => '--ph7-brand:#123456'], false);
+        if (!str_contains($aPreview['body'], 'studio-contrast-solid')
+            || !str_contains($aPreview['body'], '</html>')
             || (isset($aExamples[$sScreen]) && !str_contains($aPreview['body'], $aExamples[$sScreen]))
         ) {
             fail('Incomplete design preview for ' . $sScreen);
         }
         if (str_contains($aPreview['body'], 'name="submit_join_user"')
+            || str_contains($aPreview['body'], 'name="mail_action"')
+            || str_contains($aPreview['body'], 'name="submit_login_user"')
             || str_contains($aPreview['body'], '<script')
             || str_contains($aPreview['body'], 'studio.css?v="')
             || str_contains($aPreview['body'], '{url_relative}')

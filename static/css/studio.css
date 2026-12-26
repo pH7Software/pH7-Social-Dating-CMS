@@ -32,13 +32,8 @@ body.ph7-studio {
     padding-block: var(--ph7-gap);
 }
 
-.ph7-studio :is(.text-muted,small,.help-block,.help-inline) {
+.ph7-studio :is(.text-muted,small,.small,.help-block,.help-inline) {
     color: var(--ph7-text-muted) !important;
-}
-
-.ph7-studio :is(input,textarea)::placeholder {
-    color: var(--ph7-text-muted) !important;
-    opacity: 1;
 }
 
 .ph7-studio :is(input,textarea,select) {
@@ -232,3 +227,55 @@ body.ph7-studio #content .splash_signup_block form button[type=submit] {
     min-width: min(100%, 12em);
 }
 body.ph7-studio .splash_signup_block form input:not([type=checkbox],[type=radio],[type=hidden]) { margin-bottom: .65em; }
+
+/* The sign-in and signup forms already have a card in the splash theme. */
+body.ph7-studio #content:has(> .splash_signup_block) > :is(.login_block,.splash_signup_block) {
+    box-shadow: none;
+    background: transparent !important;
+}
+body.ph7-studio #content .splash_signup_block > :is(h1,#promo_text) {
+    padding: .55em .8em;
+}
+body.ph7-studio #content .splash_signup_block > h1 {
+    margin-bottom: 0;
+    border-radius: var(--ph7-radius) var(--ph7-radius) 0 0;
+}
+body.ph7-studio #content .splash_signup_block #form_join_user {
+    border-top: 0;
+    border-radius: 0 0 var(--ph7-radius) var(--ph7-radius);
+}
+body.ph7-studio #content .list-group-item :is(.small,.text-muted) {
+    display: inline-block;
+    margin-inline-start: .3em;
+    color: var(--ph7-text-muted) !important;
+}
+
+/* Optional opaque surfaces for legacy theme rules and text over photographs. */
+body.ph7-studio.studio-contrast-solid :is(#content,header,footer,.modal,.dropdown-menu)
+    :is(p,h1,h2,h3,h4,h5,legend,dt,dd,label,li,figcaption,td,th,.help-block,.panel-heading,.small,.text-muted):not(.btn,.btn *) {
+    background: var(--ph7-surface) !important;
+    color: var(--ph7-text) !important;
+    text-shadow: none !important;
+    -webkit-text-fill-color: currentColor;
+}
+
+body.ph7-studio.studio-contrast-solid :is(#content,header,footer,.modal) :is(input,select,textarea):not([type=submit],[type=checkbox],[type=radio]) {
+    color: var(--ph7-text) !important;
+    background: var(--ph7-surface) !important;
+    border: 2px solid var(--ph7-border) !important;
+}
+
+body.ph7-studio.studio-contrast-solid :is(#content,header,footer,.modal) a:not(.btn,.label,.ft_copy a) {
+    background: var(--ph7-surface) !important;
+    color: var(--ph7-link) !important;
+    text-decoration: underline;
+}
+
+body.ph7-studio.studio-contrast-solid :is(#content,header,footer,.modal) a:not(.btn,.label,.ft_copy a):is(:hover,:focus-visible) {
+    color: var(--ph7-link-hover) !important;
+}
+
+body.ph7-studio :is(input,textarea)::placeholder {
+    color: var(--ph7-text-muted) !important;
+    opacity: 1 !important;
+}

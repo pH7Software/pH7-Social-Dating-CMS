@@ -21,7 +21,7 @@ final class DesignStudioCore
         'style' => 'rounded', 'mode' => 'system', 'font' => 'system', 'density' => 'normal',
         'button' => '', 'label' => '', 'hover' => '', 'hero' => 'classic', 'sections' => '',
         'navigation' => 'standard', 'footer' => 'standard', 'profiles' => 'rounded',
-        'mobile' => 'normal', 'name' => '', 'tagline' => '', 'short' => '',
+        'mobile' => 'normal', 'contrast' => 'theme', 'name' => '', 'tagline' => '', 'short' => '',
         'chrome' => '', 'launch' => '', 'icon' => '', 'cover' => '',
     ];
     private const OPTIONS = [
@@ -30,6 +30,7 @@ final class DesignStudioCore
         'density' => ['compact', 'normal', 'airy'], 'navigation' => ['standard', 'flow'],
         'hero' => ['classic', 'center', 'join'], 'footer' => ['standard', 'columns'],
         'profiles' => ['rounded', 'square', 'circle'], 'mobile' => ['normal', 'roomy'],
+        'contrast' => ['theme', 'solid'],
     ];
 
     private static ?array $aLive = null;
@@ -78,7 +79,8 @@ final class DesignStudioCore
                 $aLive = DesignStoreCore::read('live');
                 $oCache->put($aLive);
             }
-            self::$aLive = $aLive ? self::withButtons($aLive) : [];
+            // A persisted cache entry can predate a newly introduced optional control.
+            self::$aLive = $aLive ? self::withButtons($aLive + self::DEFAULTS) : [];
         }
 
         return self::$aLive;
@@ -173,7 +175,7 @@ final class DesignStudioCore
             return '';
         }
         $aClasses = ['ph7-studio'];
-        foreach (['hero', 'navigation', 'footer', 'mobile'] as $sKey) {
+        foreach (['hero', 'navigation', 'footer', 'mobile', 'contrast'] as $sKey) {
             $aClasses[] = 'studio-' . $sKey . '-' . $aDesign[$sKey];
         }
 

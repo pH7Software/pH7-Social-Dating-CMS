@@ -15913,3 +15913,21 @@ msgstr ""
 
 msgid "Customisation"
 msgstr ""
+
+msgid "Review the updated contrast in this preview before publishing."
+msgstr ""
+
+msgid "Check highlighted text and controls in this preview."
+msgstr ""
+
+msgid "Lowest measured control edge contrast"
+msgstr ""
+
+msgid "Text backgrounds"
+msgstr ""
+
+msgid "Theme surfaces"
+msgstr ""
+
+msgid "Solid surfaces for readability"
+msgstr ""

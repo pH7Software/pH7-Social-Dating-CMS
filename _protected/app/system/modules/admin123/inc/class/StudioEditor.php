@@ -86,6 +86,7 @@ final class StudioEditor
             'mode' => [t('Appearance'), ['system' => t('Follow the device'), 'light' => t('Light'), 'dark' => t('Dark')]],
             'font' => [t('Type'), ['system' => t('System sans'), 'serif' => t('Editorial serif'), 'humanist' => t('Humanist')]],
             'density' => [t('Spacing'), ['compact' => t('Compact'), 'normal' => t('Balanced'), 'airy' => t('Spacious')]],
+            'contrast' => [t('Text backgrounds'), ['theme' => t('Theme surfaces'), 'solid' => t('Solid surfaces for readability')]],
             'profiles' => [t('Member photos'), ['rounded' => t('Rounded'), 'circle' => t('Circle'), 'square' => t('Square')]],
             'hero' => [t('Welcome layout'), ['classic' => t('Theme layout'), 'center' => t('Centred'), 'join' => t('Signup first')]],
             'navigation' => [t('Navigation'), ['standard' => t('Fixed at the top'), 'flow' => t('Scroll with the page')]],
