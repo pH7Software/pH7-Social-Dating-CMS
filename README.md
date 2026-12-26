@@ -197,6 +197,8 @@ before installing or upgrading.
 ## From install to launch
 
 Sign in at the admin URL saved during installation (by default `/admin123/`).
+[If the sign-in form keeps returning](docs/QUICK_START.md#if-admin-sign-in-keeps-looping),
+check the site address and browser session.
 
 1. **Branding:** Settings → General, Meta Tags/Homepage Texts, and your theme.
 2. **Registration:** Settings → Registration; choose activation and moderation
