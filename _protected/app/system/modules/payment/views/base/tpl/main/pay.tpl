@@ -1,4 +1,4 @@
-<div class="center">
+<div class="membership-review">
     {{ $is_paypal = $payment_gateways['paypal'] }}
     {{ $is_stripe = $payment_gateways['stripe'] }}
     {{ $is_2co = $payment_gateways['2co'] }}
@@ -17,13 +17,9 @@
         {if $is_purchasable_membership}
             {{ $oDesign = new PaymentDesign }}
 
-            <div class="paypal_logo left">
-                <img src="{url_tpl_mod_img}payment-icon.png" alt="" />
-            </div>
-
             <h3>{% escape($membership->name) %}</h3>
             <p>{% escape(PaymentDesign::membershipTerms((int)$membership->expirationDays)) %}</p>
-            <p class="bold">
+            <p class="bold membership-total">
                 {lang 'Total:'}
                 {% escape($config->values['module.setting']['currency_sign']) %}{% $total_price %}
                 {if $config->values['module.setting']['vat_rate'] > 0}
@@ -31,26 +27,36 @@
                 {/if}
             </p>
 
+            {if !empty($current_expiry)}
+                <div class="alert alert-warning">
+                    <strong>{lang 'Your current membership expires on %0%.', escape($current_expiry)}</strong>
+                    <p>{lang 'Your new plan starts when we confirm payment. Unused time does not carry over.'}</p>
+                    <a class="alert-link" href="{{ $design->url('payment', 'main', 'info') }}">
+                        {lang 'View my current plan'}
+                    </a>
+                </div>
+            {/if}
+
             {if $is_paypal}
-                <div class="left vs_marg">
+                <div class="vs_marg">
                     {{ $oDesign->buttonPayPal($membership, $paypal_checkout_reference) }}
                 </div>
             {/if}
 
             {if $is_stripe}
-                <div class="left vs_marg">
+                <div class="vs_marg">
                     {{ $oDesign->buttonStripe($membership, $checkout_token) }}
                 </div>
             {/if}
 
             {if $is_2co}
-                <div class="left vs_marg">
+                <div class="vs_marg">
                     {{ $oDesign->button2CheckOut($membership, $checkout_token) }}
                 </div>
             {/if}
 
             {if $is_ccbill}
-                <div class="left vs_marg">
+                <div class="vs_marg">
                     {{ $oDesign->buttonCCBill($membership, $checkout_token) }}
                 </div>
             {/if}

@@ -4,6 +4,27 @@
  * License:       MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
  */
 
-.paypal_logo {
-    margin: -48px 40px 12px;
+.membership-review {
+    max-width: 32em;
+    margin: 1em auto;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.membership-review .membership-total {
+    font-size: 1.25em;
+}
+
+.membership-review .alert {
+    text-align: left;
+}
+
+.membership-review .alert p {
+    margin: .4em 0;
+}
+
+.membership-review .btn {
+    width: 100%;
+    min-height: 44px;
+    white-space: normal;
 }
