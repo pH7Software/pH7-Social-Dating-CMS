@@ -46,9 +46,7 @@
             {{ $this->display('profile/about_member.inc.tpl', $sample_path) }}
         </div>
     {elseif $screen === 'mail'}
-        <div class="center">
-            {{ $this->display('main/message_detail.inc.tpl', PH7_PATH_SYS_MOD . 'mail/views/base/') }}
-        </div>
+        {{ $this->display('main/msg.inc.tpl', PH7_PATH_SYS_MOD . 'mail/views/base/') }}
     {elseif $screen === 'forum'}
         {{ $this->display('forum/topic.tpl', PH7_PATH_SYS_MOD . 'forum/views/base/') }}
     {/if}
