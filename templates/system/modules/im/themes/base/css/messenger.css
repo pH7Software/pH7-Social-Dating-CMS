@@ -1,6 +1,7 @@
 .chatbox {
     position: fixed;
     width: 220px;
+    max-width: calc(100vw - 40px);
     display: none;
     z-index: 10009;
 }
@@ -27,6 +28,7 @@
     font-size: 13px;
     color: #333333;
     height: 200px;
+    max-height: 36dvh;
     overflow-y: auto;
     overflow-x: auto;
     padding: 7px;
@@ -35,26 +37,51 @@
     border-bottom: 1px solid #eeeeee;
     background-color: #ffffff;
     line-height: 1.3em;
+    overflow-wrap: anywhere;
 }
 
 .chatboxinput {
-    background-color: #eee;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    background-color: var(--ph7-surface, #eee);
     padding: 5px;
     border: 1px solid #ccc;
 }
 
 .chatboxtextarea {
-    width: 206px;
-    height: 44px;
-    padding: 3px 0pt 3px 3px;
+    box-sizing: border-box;
+    width: 100%;
+    font-size: 16px;
+    height: 60px;
+    padding: 5px;
     border: 1px solid #777;
-    margin: 1px;
-    overflow: hidden;
+    margin: 0;
+    overflow: auto;
+}
+
+.chatboxinput button {
+    min-height: 44px;
+    min-width: 44px;
+    max-width: 7em;
+    padding-inline: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.chatboxinput [role="status"] {
+    grid-column: 1 / -1;
+    color: var(--ph7-text, #333);
+    font-size: 14px;
+}
+
+.chatboxinput [role="status"]:empty {
+    display: none;
 }
 
 .chatboxtextareaselected {
-    border: 2px solid #f99d39;
-    margin: 0;
+    border-color: #f99d39;
 }
 
 .chatboxmessage {
@@ -90,4 +117,10 @@
 
 .chatboxmessagefrom, .chatboxtitle, .chatboxoptions a {
     font-weight: bold;
+}
+
+@media (max-width: 479px) {
+    .chatbox {
+        width: calc(100vw - 40px);
+    }
 }
