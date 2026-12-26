@@ -160,13 +160,19 @@ mail service. You can still sign in if the welcome email fails.
    Users → Add User** for a second account you control. This keeps the
    same-IP registration limit in place. Use separate browser sessions or
    sign out between accounts.
-2. **As the second member**, find the first profile, send a private message
-   and check that the first member receives it. Try blocking the sender and
-   check what they can still do.
-3. **Test moderation** by reporting a test profile. As an administrator,
+2. **Check what a new member gets before paying.** Sign in as the member
+   who used the public form. Try sending a private message to the second
+   account. If it arrives, open it from that account. Swap roles. Stop at
+   checkout. Compare what happened with the offer you made at signup.
+3. **Check the permissions** if either result surprises you. Find the
+   **Default Membership Group** in **General Settings → Registration**.
+   Under **Billing → Memberships List**, choose **Edit** for each account’s
+   group. Check **Send Mails** for the sender and **Read Mails** for the
+   recipient. Try blocking the sender and see what changes.
+4. **Test moderation** by reporting a test profile. As an administrator,
    open **User/Admin → Users → Reports** and check that the report points
    to the right profile.
-4. **As the owner**, open **Launch readiness** in the admin dashboard. Review
+5. **As the owner**, open **Launch readiness** in the admin dashboard. Review
    the server checks and record the steps you tried. Check mail delivery and
    restore a backup on staging before inviting anyone.
 
@@ -275,6 +281,12 @@ theme and enabled configuration.
 Search existing issues before opening a bug report. Use Discussions for setup
 questions and ideas. Report vulnerabilities privately as described in
 `SECURITY.md`.
+
+**Running a community?** What took the most work last month?
+[Email me one example](mailto:hello@ph7builder.com?subject=pH7Builder%20operator%20review)
+if you’d like to help shape pH7Builder. What happened last time, how did you
+handle it and how often did it come up? Leave out member details, logs and
+payment references. Let me know if you’re open to a follow-up question.
 
 ## Contributing
 
