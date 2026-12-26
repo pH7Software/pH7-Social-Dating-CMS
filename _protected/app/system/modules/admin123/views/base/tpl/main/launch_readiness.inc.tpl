@@ -4,7 +4,7 @@
             <a href="{{ $design->url(PH7_ADMIN_MOD, 'info', 'launchreadiness') }}">{lang 'Launch readiness'}</a>
             {if $launch_needs_attention}
                 <span class="label label-danger">{lang 'Server checks need attention'}</span>
-            {else}
+            {elseif !$cron_starts_to_review}
                 <span class="label label-success">{lang 'Server checks passed'}</span>
             {/if}
         </h2>
@@ -17,7 +17,7 @@
             {launch_readiness_completed}/{launch_readiness_total}
         </progress>
         <p id="launch-readiness-progress" class="bold">
-            {lang '%0% of %1% essential checks complete.', $launch_readiness_completed, $launch_readiness_total}
+            {lang '%0% of %1% setup checks complete.', $launch_readiness_completed, $launch_readiness_total}
         </p>
 
         <ul class="launch-readiness-list">
@@ -35,6 +35,14 @@
                 </li>
             {/each}
         </ul>
+
+        {if $cron_starts_to_review}
+            <p class="alert alert-warning">
+                <strong>{lang 'Review scheduled jobs'}</strong><br />
+                {lang 'No recent start recorded for %0%.', escape($cron_starts_to_review)}
+                <a href="{{ $design->url(PH7_ADMIN_MOD, 'info', 'launchreadiness') }}">{lang 'Review start times'}</a>
+            </p>
+        {/if}
 
         <p>
             {lang 'These checks describe configured settings and cannot verify public access or operational readiness.'}

@@ -275,6 +275,13 @@ below with your real HTTPS domain and URL-encoded secret:
 35 2 */4 * * curl --fail --silent --show-error 'https://example.com/asset/cron/96h/General/?secret_word=REPLACE_WITH_CRON_SECRET'
 ```
 
+After the first scheduled runs, check **Admin → Launch readiness** for each
+job’s last recorded start. You can also [monitor recent starts from the command
+line](../_tools/cli/README.md#detect-missed-scheduled-jobs). Review the logs to
+verify completion. If you enabled scheduled local database backups with
+`option=backup`, [verify the resulting archive](../_tools/cli/README.md#verify-the-scheduled-database-archive)
+after the job finishes.
+
 The URL declares and enforces the minimum interval. Because calendar day
 fields reset each month, an early `*/4` call can receive “already executed”;
 the job will not run twice. Monitor cron output and application logs rather

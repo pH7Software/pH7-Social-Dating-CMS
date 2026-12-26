@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace PH7\Test\Unit\Tools\Cli\Health;
 
 use PH7\Cli\Health\HealthReport;
+use PH7\Cli\Health\ScheduledBackup;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -23,6 +24,7 @@ final class HealthReportTest extends TestCase
         $this->sProjectRoot = sys_get_temp_dir() . '/ph7-health-' . bin2hex(random_bytes(8));
         foreach ([
             '_protected/app/configs',
+            '_protected/app/system/core/assets/cron/_delay',
             '_protected/data/cache',
             '_protected/data/log',
             '_protected/data/tmp',
@@ -63,6 +65,180 @@ final class HealthReportTest extends TestCase
         self::assertSame('pass', $this->checkStatus($aChecks, 'Email transport'));
         self::assertSame('pass', $this->checkStatus($aChecks, 'Cache age'));
         self::assertStringNotContainsString('database-password', json_encode($aChecks, JSON_THROW_ON_ERROR));
+    }
+
+    public function testBackupCheckRequiresACompleteArchiveFromTheLatestDatabaseRun(): void
+    {
+        $this->writeConfig('production');
+        $iNow = 1_800_000_000;
+        $oReport = new HealthReport(
+            $this->sProjectRoot,
+            static fn (): array => [
+                'version' => '8.4.7',
+                'schema' => HealthReport::CURRENT_SCHEMA_VERSION,
+                'cron_secret' => 'a-unique-cron-secret'
+            ],
+            'null://null',
+            $iNow
+        );
+        $sRoot = $this->sProjectRoot . '/_protected';
+        $sMarker = $sRoot . '/app/system/core/assets/cron/_delay/database.txt';
+        file_put_contents($sMarker, (string)($iNow - 60));
+        $aDefault = $oReport->collect();
+        self::assertSame('pass', $this->checkStatus($aDefault, '96h/Database'));
+        self::assertNotContains('Scheduled database backup', array_column($aDefault, 'name'));
+        self::assertFalse(HealthReport::hasFailures($aDefault));
+
+        $aStrict = $oReport->collect(bRequireScheduledBackup: true);
+        self::assertTrue(HealthReport::hasFailures($aStrict));
+        self::assertSame('fail', $this->checkStatus($aStrict, 'Scheduled database backup'));
+
+        $sFolder = $sRoot . '/data/backup/sql/';
+        self::assertTrue(mkdir($sFolder));
+        $sDump = $this->archiveContents();
+        $sGzip = gzencode($sDump, 0);
+        self::assertIsString($sGzip);
+        $sFile = $sFolder . 'Periodic-database-update.2027-01-15.sql.gz';
+        file_put_contents($sFile, $sGzip);
+        touch($sFile, $iNow - 61);
+        file_put_contents($sFolder . 'Manual.sql.gz', $sGzip);
+        touch($sFolder . 'Manual.sql.gz', $iNow);
+        self::assertTrue(HealthReport::hasFailures($oReport->collect(bRequireScheduledBackup: true)));
+
+        touch($sFile, $iNow - 60);
+        clearstatcache();
+        $aVerified = $oReport->collect(bRequireScheduledBackup: true);
+        self::assertSame('pass', $this->checkStatus($aVerified, 'Scheduled database backup'));
+        self::assertFalse(HealthReport::hasFailures($aVerified));
+        self::assertStringNotContainsString($sRoot, json_encode($aVerified, JSON_THROW_ON_ERROR));
+        self::assertSame($sGzip, file_get_contents($sFile));
+        self::assertSame((string)($iNow - 60), file_get_contents($sMarker));
+
+        file_put_contents($sMarker, (string)($iNow - 194 * 3600));
+        touch($sFile, $iNow);
+        clearstatcache();
+        $aLate = $oReport->collect(bRequireScheduledBackup: true);
+        self::assertSame('fail', $this->checkStatus($aLate, '96h/Database'));
+        self::assertSame('fail', $this->checkStatus($aLate, 'Scheduled database backup'));
+    }
+
+    public function testTheNewestArchiveMustBeIntactEvenWhenAnEarlierCopyExists(): void
+    {
+        $sFolder = $this->sProjectRoot . '/_protected/data/backup/sql/';
+        self::assertTrue(mkdir($sFolder));
+        $sDump = $this->archiveContents();
+        $sGzip = gzencode($sDump, 0);
+        self::assertIsString($sGzip);
+        $sOld = $sFolder . 'Periodic-database-update.2026-12-01.sql.gz';
+        $sNew = $sFolder . 'Periodic-database-update.2026-12-05.sql.gz';
+        file_put_contents($sOld, $sGzip);
+        touch($sOld, 100);
+        $sPartial = gzencode(substr($sDump, 0, -10));
+        self::assertIsString($sPartial);
+        $sDamaged = $sGzip;
+        $sDamaged[9000] = 'y';
+        foreach (['', 'invalid', $sPartial, substr($sGzip, 0, -1), $sDamaged, $sGzip . 'trailing data'] as $sBadCopy) {
+            file_put_contents($sNew, $sBadCopy);
+            touch($sNew, 120);
+            clearstatcache();
+            self::assertFalse(ScheduledBackup::isComplete($sFolder, 100, 125));
+        }
+
+        file_put_contents($sNew, $sGzip);
+        touch($sNew, 130);
+        clearstatcache();
+        self::assertFalse(ScheduledBackup::isComplete($sFolder, 100, 125));
+        unlink($sNew);
+        self::assertTrue(symlink($sOld, $sNew));
+        self::assertFalse(ScheduledBackup::isComplete($sFolder, 101, 125));
+    }
+
+    public function testJobStartsRespectTheScheduleWithoutChangingDelayFiles(): void
+    {
+        $this->writeConfig('production');
+        $iNow = 1_800_000_000;
+        $sDir = $this->sProjectRoot . '/_protected/app/system/core/assets/cron/_delay/';
+        $oReport = new HealthReport(
+            $this->sProjectRoot,
+            static fn (): array => [
+                'version' => '8.4.7',
+                'schema' => HealthReport::CURRENT_SCHEMA_VERSION,
+                'cron_secret' => 'a-unique-cron-secret'
+            ],
+            'null://null',
+            $iNow
+        );
+
+        self::assertSame(
+            ['24h/Birthday', '96h/BannedIp', '96h/Database', '96h/General'],
+            $oReport->cronStartsToReview()
+        );
+        $aFirstRun = $oReport->collect();
+        self::assertFalse(HealthReport::hasFailures($aFirstRun));
+        self::assertSame('warning', $this->checkStatus($aFirstRun, '24h/Birthday'));
+        self::assertSame([], glob($sDir . '*.txt'));
+
+        $sTime = (string)($iNow - 49 * 3600);
+        file_put_contents($sDir . 'birthday.txt', $sTime);
+        file_put_contents($sDir . 'bannedip.txt', (string)($iNow - 193 * 3600));
+        file_put_contents($sDir . 'general.txt', (string)($iNow - 193 * 3600 - 1));
+        file_put_contents($sDir . 'database.txt', (string)($iNow + 1));
+        $aChecks = $oReport->collect();
+        self::assertSame('pass', $this->checkStatus($aChecks, '24h/Birthday'));
+        self::assertSame('pass', $this->checkStatus($aChecks, '96h/BannedIp'));
+        self::assertSame('warning', $this->checkStatus($aChecks, '96h/General'));
+        self::assertSame('warning', $this->checkStatus($aChecks, '96h/Database'));
+        self::assertFalse(HealthReport::hasFailures($aChecks));
+        self::assertStringContainsString(gmdate('Y-m-d H:i:s', (int)$sTime), json_encode($aChecks, JSON_THROW_ON_ERROR));
+
+        self::assertSame(['96h/Database', '96h/General'], $oReport->cronStartsToReview());
+
+        $aStrict = $oReport->collect(true);
+        self::assertTrue(HealthReport::hasFailures($aStrict));
+        self::assertSame('fail', $this->checkStatus($aStrict, '96h/General'));
+        self::assertSame('fail', $this->checkStatus($aStrict, '96h/Database'));
+        self::assertSame($sTime, file_get_contents($sDir . 'birthday.txt'));
+
+        file_put_contents($sDir . 'general.txt', (string)$iNow);
+        file_put_contents($sDir . 'database.txt', (string)$iNow);
+        self::assertSame([], $oReport->cronStartsToReview());
+        self::assertFalse(HealthReport::hasFailures($oReport->collect(true)));
+    }
+
+    public function testInvalidMarkerIsNeverPrintedOrTreatedAsActivity(): void
+    {
+        $this->writeConfig('production');
+        $sDir = $this->sProjectRoot . '/_protected/app/system/core/assets/cron/_delay/';
+        $oReport = new HealthReport($this->sProjectRoot, static fn (): array => [], 'null://null', 1_800_000_000);
+        foreach (['', '1800000000secret', '170000000000000', '0', '-1', "1800000000\n"] as $sValue) {
+            file_put_contents($sDir . 'birthday.txt', $sValue);
+            $aChecks = $oReport->collect(true);
+            self::assertSame('fail', $this->checkStatus($aChecks, '24h/Birthday'));
+            self::assertStringNotContainsString('1800000000secret', json_encode($aChecks, JSON_THROW_ON_ERROR));
+        }
+    }
+
+    public function testRelocatedProtectedDirectoryUsesOnlyItsOwnJobMarkers(): void
+    {
+        $this->writeConfig('production');
+        $sProtected = $this->sProjectRoot . '/private-site';
+        self::assertTrue(rename($this->sProjectRoot . '/_protected', $sProtected));
+        $sDir = $sProtected . '/app/system/core/assets/cron/_delay/';
+        file_put_contents($sDir . 'birthday.txt', '1800000000');
+        file_put_contents($sDir . 'custom.txt', 'unrelated-content');
+        $oReport = new HealthReport(
+            $this->sProjectRoot,
+            static fn (): array => [],
+            'null://null',
+            1_800_000_000,
+            $sProtected
+        );
+
+        $aChecks = $oReport->collect();
+        self::assertSame('pass', $this->checkStatus($aChecks, '24h/Birthday'));
+        self::assertSame('warning', $this->checkStatus($aChecks, '96h/Database'));
+        self::assertStringNotContainsString('unrelated-content', json_encode($aChecks, JSON_THROW_ON_ERROR));
+        self::assertStringNotContainsString($sProtected, json_encode($aChecks, JSON_THROW_ON_ERROR));
     }
 
     public function testPhpSupportMatchesTheSupportedMinorSeries(): void
@@ -156,6 +332,12 @@ final class HealthReportTest extends TestCase
         self::assertSame('warning', $this->checkStatus($aChecks, 'Cache age'));
         self::assertTrue(HealthReport::hasFailures($aChecks));
         self::assertFileExists($this->sProjectRoot . '/_protected/data/cache/old.cache');
+    }
+
+    private function archiveContents(): string
+    {
+        // Store enough uncompressed bytes to exercise several reads and the gzip trailer.
+        return "-- Database Backup\n-- Private test data\n" . str_repeat('x', 25000) . "SET FOREIGN_KEY_CHECKS=1;\r\n";
     }
 
     private function writeConfig(string $sEnvironment): void

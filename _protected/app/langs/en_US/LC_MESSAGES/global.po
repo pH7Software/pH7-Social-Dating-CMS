@@ -15875,6 +15875,22 @@ msgstr ""
 msgid "Your paid membership checkout is ready for a complete sandbox purchase test."
 msgstr ""
 
+#: _tools/cli/Health/HealthReport.php:306
+msgid "Scheduled database backup"
+msgstr ""
+
+#: _tools/cli/Health/HealthReport.php:308
+msgid "Check the database job start time before verifying its archive."
+msgstr ""
+
+#: _tools/cli/Health/HealthReport.php:316
+msgid "No complete local archive since the last database start. Check option=backup, free space and the job log."
+msgstr ""
+
+#: _tools/cli/Health/HealthReport.php:323
+msgid "A recent local database archive passed the gzip check. Test a restore separately."
+msgstr ""
+
 #: _protected/app/system/modules/admin123/views/base/tpl/main/revenue_readiness.inc.tpl
 msgid "Complete these essentials before promoting paid memberships to members."
 msgstr ""

@@ -47,7 +47,16 @@ final class LaunchReadinessTest extends TestCase
         $this->assertTrue($oReadiness->isComplete());
     }
 
-    public function testDashboardReadinessActionsAreEscapedWhenRendered(): void
+    public static function dashboardStatusProvider(): iterable
+    {
+        yield 'basic error' => [true, '', 'Server checks need attention'];
+        yield 'unconfirmed job' => [false, '96h/Database <script>alert(2)</script>', 'Review scheduled jobs'];
+        yield 'error and missing start' => [true, '24h/Birthday', 'Server checks need attention'];
+        yield 'recent starts' => [false, '', 'Server checks passed'];
+    }
+
+    #[DataProvider('dashboardStatusProvider')]
+    public function testDashboardReadinessReportsTheNextAction(bool $bServerError, string $sJobs, string $sStatus): void
     {
         $oSyntax = new Curly();
         $oSyntax->setCode(file_get_contents(
@@ -63,7 +72,8 @@ final class LaunchReadinessTest extends TestCase
         };
         $launch_readiness_completed = 0;
         $launch_readiness_total = 1;
-        $launch_needs_attention = true;
+        $launch_needs_attention = $bServerError;
+        $cron_starts_to_review = $sJobs;
         $launch_readiness_checks = [[
             'is_complete' => false,
             'label' => 'Review <script>alert(1)</script>',
@@ -82,15 +92,27 @@ final class LaunchReadinessTest extends TestCase
         }
 
         $oDocument = new \DOMDocument();
-        $oDocument->loadHTML($sHtml, LIBXML_NOERROR | LIBXML_NOWARNING);
+        $oDocument->loadHTML('<meta charset="UTF-8">' . $sHtml, LIBXML_NOERROR | LIBXML_NOWARNING);
 
         $this->assertSame(0, $oDocument->getElementsByTagName('script')->length);
-        $this->assertSame(3, $oDocument->getElementsByTagName('a')->length);
+        $this->assertSame($sJobs === '' ? 3 : 4, $oDocument->getElementsByTagName('a')->length);
         $this->assertSame(
             'admin123/info/launchreadiness',
             $oDocument->getElementsByTagName('a')->item(0)->getAttribute('href')
         );
-        $this->assertStringContainsString('Server checks need attention', $oDocument->textContent);
+        $this->assertStringContainsString($sStatus, $oDocument->textContent);
+        $this->assertStringContainsString('0 of 1 setup checks complete.', $oDocument->textContent);
+        if ($sJobs !== '') {
+            $this->assertStringContainsString('No recent start recorded for ' . $sJobs, $oDocument->textContent);
+            $this->assertStringContainsString('Review scheduled jobs', $oDocument->textContent);
+            $this->assertSame(
+                'admin123/info/launchreadiness',
+                $oDocument->getElementsByTagName('a')->item(2)->getAttribute('href')
+            );
+            $this->assertStringNotContainsString('Server checks passed', $oDocument->textContent);
+        } else {
+            $this->assertStringNotContainsString('No recent start recorded', $oDocument->textContent);
+        }
         $this->assertFalse($oDocument->getElementsByTagName('a')->item(1)->hasAttribute('onmouseover'));
         $this->assertSame(
             'https://example.test/" onmouseover="alert(1)',

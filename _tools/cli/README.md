@@ -27,6 +27,63 @@ mail-transport configuration, and old cache files. It does not send email, run
 cron, alter configuration, or change the database. External delivery,
 schedulers, backups, and providers still require the launch checklist.
 
+### Detect missed scheduled jobs
+
+The admin dashboard names jobs without a recent recorded start. Select
+**Review start times** to see the last start in UTC or a suggested check.
+A new installation can show this notice until the first scheduled runs.
+The setup checklist tracks site configuration separately.
+
+Open **Admin → Launch readiness** or run the report on the server that handles
+the cron requests. Check the UTC start times for `24h/Birthday` and the three
+96-hour jobs, `BannedIp`, `Database` and `General`. A start means the request
+passed the delay check. Verify job output separately, especially before relying
+on a backup or email delivery.
+
+On a new site, allow the [documented jobs](../../docs/QUICK_START.md#7-configure-cron)
+to start once. Missing, unreadable, invalid, future or overdue times produce
+warnings by default. To have your monitoring service alert on a non-zero exit
+code after setup, schedule this read-only command independently of the web jobs:
+
+```console
+php _tools/cli/ph7cms health:report --require-recent-cron --json
+```
+
+This mode treats missing or unreliable start evidence as a failure. The
+threshold is 49 hours for Birthday and 193 hours for each four-day job. This
+allows a missed interval and one hour for clock changes. Other warnings keep
+their normal severity. On a cluster, inspect the server or shared filesystem
+that holds the scheduler's delay files. After a restore, check the first new
+run. If a time is stale, inspect the scheduler, the HTTP response and write
+permissions before running the job again. Keep the secret out of shared logs.
+
+### Verify the scheduled database archive
+
+If you use `option=backup` on the 96-hour Database job, run this on the
+same host after the first backup finishes.
+
+```console
+php _tools/cli/ph7cms health:report --require-scheduled-backup --json
+```
+
+The command returns a nonzero exit code if the database job lacks a recent
+start or its newest local archive fails verification. It compares the file’s
+modification time with the latest job start. An older dump or a new manual
+backup cannot cover a missed run.
+
+It reads the compressed archive in chunks, checks the gzip checksum and
+looks for the beginning and end of a pH7Builder dump. The output omits
+paths, archive names and SQL. Reading the whole file takes time. Schedule the
+check after the job finishes and before moving the archive off the server.
+
+If it fails, check the scheduler response, available space and backup folder
+permissions. A backup may still be running. If you need a copy now, use
+**Backup Manager**. Avoid clearing the scheduler’s delay file.
+
+Sites using only external backups can leave this option off. Keep independent
+off-server copies and test restores on an isolated site. A readable archive
+alone cannot tell you whether every table will restore.
+
 ## Prepare a module for installation
 
 From an installed pH7Builder project, run as the site deployment user:

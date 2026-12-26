@@ -20,6 +20,7 @@ final class HealthReport
     private const REQUIRED_MYSQL_VERSION = '8.0.0';
     private const DEFAULT_CRON_SECRET = 'change_this_secret_cron_word_by_yours';
     private const STALE_CACHE_SECONDS = 30 * 86400;
+    private const CRON_INTERVAL_HOURS = ['Birthday' => 24, 'BannedIp' => 96, 'Database' => 96, 'General' => 96];
     private const REQUIRED_EXTENSIONS = [
         'curl',
         'dom',
@@ -102,7 +103,7 @@ final class HealthReport
         return $aChecks;
     }
 
-    public function collect(): array
+    public function collect(bool $bRequireRecentCron = false, bool $bRequireScheduledBackup = false): array
     {
         $aChecks = $this->collectQuickChecks();
         $sConfigPath = $this->sProtectedRoot . '/app/configs/config.ini';
@@ -193,9 +194,28 @@ final class HealthReport
                 : 'Configure PH7_MAILER_DSN or a working server sendmail transport.'
         );
 
-        $aChecks[] = $this->checkCacheAge();
+        return [
+            ...$aChecks,
+            ...$this->collectCronStarts($bRequireRecentCron, $bRequireScheduledBackup),
+            $this->checkCacheAge()
+        ];
+    }
 
-        return $aChecks;
+    /**
+     * Read only the four local delay markers for the admin dashboard.
+     *
+     * @return list<string>
+     */
+    public function cronStartsToReview(): array
+    {
+        $aJobs = [];
+        foreach ($this->collectCronStarts(false) as $aCheck) {
+            if ($aCheck['status'] === 'warning') {
+                $aJobs[] = $aCheck['name'];
+            }
+        }
+
+        return $aJobs;
     }
 
     public static function hasFailures(array $aChecks): bool
@@ -255,6 +275,94 @@ final class HealthReport
         ];
     }
 
+    /** @return list<array{name: string, status: string, detail: string}> */
+    private function collectCronStarts(bool $bRequireRecentCron, bool $bRequireScheduledBackup = false): array
+    {
+        $aChecks = [];
+        foreach (self::CRON_INTERVAL_HOURS as $sJob => $iHours) {
+            $bCheckArchive = $bRequireScheduledBackup && $sJob === 'Database';
+            $iStartedAt = $this->readCronStart($sJob);
+            $aStart = $this->checkCronStart($sJob, $iHours, $bRequireRecentCron || $bCheckArchive, $iStartedAt);
+            $aChecks[] = $aStart;
+            if ($bCheckArchive) {
+                $aChecks[] = $this->checkScheduledBackup($aStart['status'] === 'pass' ? $iStartedAt : null);
+            }
+        }
+
+        return $aChecks;
+    }
+
+    private function readCronStart(string $sJob): ?int
+    {
+        $sFile = $this->sProtectedRoot . '/app/system/core/assets/cron/_delay/' . strtolower($sJob) . '.txt';
+        $sStart = !is_link($sFile) && is_file($sFile) ? @file_get_contents($sFile, false, null, 0, 12) : false;
+
+        return $sStart !== false && preg_match('/\A[1-9][0-9]{0,10}\z/', $sStart) ? (int)$sStart : null;
+    }
+
+    /** @return array{name: string, status: string, detail: string} */
+    private function checkScheduledBackup(?int $iStartedAt): array
+    {
+        $sName = 'Scheduled database backup';
+        if ($iStartedAt === null) {
+            return $this->check($sName, 'fail', 'Check the database job start time before verifying its archive.');
+        }
+
+        $sDirectory = $this->sProtectedRoot . '/data/backup/sql';
+        if (!ScheduledBackup::isComplete($sDirectory, $iStartedAt, $this->iNow)) {
+            return $this->check(
+                $sName,
+                'fail',
+                'No complete local archive since the last database start. Check option=backup, free space and the job log.'
+            );
+        }
+
+        return $this->check(
+            $sName,
+            'pass',
+            'A recent local database archive passed the gzip check. Test a restore separately.'
+        );
+    }
+
+    /**
+     * The scheduler writes its delay marker before the job body runs.
+     *
+     * @return array{name: string, status: string, detail: string}
+     */
+    private function checkCronStart(string $sJob, int $iHours, bool $bRequired, ?int $iStartedAt): array
+    {
+        $sName = $iHours . 'h/' . $sJob;
+        $sProblem = $bRequired ? 'fail' : 'warning';
+        if ($iStartedAt === null) {
+            return $this->check($sName, $sProblem, 'No readable start time. Check the schedule and delay directory permissions.');
+        }
+
+        $iAge = $this->iNow - $iStartedAt;
+        if ($iAge < 0) {
+            return $this->check($sName, $sProblem, 'The recorded start is in the future. Check the server clock.');
+        }
+
+        // Allow one missed interval and an hour for daylight saving changes.
+        $iLimitHours = 2 * $iHours + 1;
+        $sStartedAt = gmdate('Y-m-d H:i:s', $iStartedAt);
+        if ($iAge > $iLimitHours * 3600) {
+            return $this->check(
+                $sName,
+                $sProblem,
+                'Last start: %0% UTC. Over %1% hours ago. Check the scheduler and HTTP logs.',
+                $sStartedAt,
+                (string)$iLimitHours
+            );
+        }
+
+        return $this->check(
+            $sName,
+            'pass',
+            'Last start: %0% UTC. Check the job log to confirm completion.',
+            $sStartedAt
+        );
+    }
+
     private function checkCacheAge(): array
     {
         try {
@@ -287,6 +395,7 @@ final class HealthReport
         $aChecks[] = $this->check($sName, $bPassed ? 'pass' : 'fail', $sDetail, ...$aValues);
     }
 
+    /** @return array{name: string, status: string, detail: string} */
     private function check(string $sName, string $sStatus, string $sDetail, string ...$aValues): array
     {
         return [

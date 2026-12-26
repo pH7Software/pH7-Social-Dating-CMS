@@ -52,8 +52,10 @@ class MainController extends Controller
         }
         $this->view->is_payment_enabled = SysMod::isEnabled('payment');
         $this->view->is_profile_faker_enabled = SysMod::isEnabled('profile-faker');
+        $oHealthReport = new HealthReport(PH7_PATH_ROOT, sProtectedRoot: PH7_PATH_PROTECTED);
+        $this->view->cron_starts_to_review = implode(', ', $oHealthReport->cronStartsToReview());
         $this->view->launch_needs_attention = HealthReport::hasFailures(
-            (new HealthReport(PH7_PATH_ROOT))->collectQuickChecks()
+            $oHealthReport->collectQuickChecks()
         );
         $this->addRevenueReadiness();
         $this->checkUpdates();
