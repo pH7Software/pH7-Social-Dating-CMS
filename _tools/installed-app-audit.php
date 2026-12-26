@@ -299,6 +299,10 @@ function assertCheckoutReportHidden(string $sBaseUrl, string $sCookiePath): void
     if (str_contains($aPage['body'], 'first-week-payments') || str_contains($aPage['body'], 'Paying members')) {
         fail('Membership payment counts were visible without an administrator session.');
     }
+    $aPage = request($sBaseUrl . '/payment/admin/membershiplist?period=months', $sCookiePath);
+    if (str_contains($aPage['body'], 'Live PayPal payments in the last two full months')) {
+        fail('The monthly comparison requires an administrator session.');
+    }
 }
 
 function auditAdminJourneys(string $sBaseUrl): void
@@ -327,8 +331,8 @@ function auditAdminJourneys(string $sBaseUrl): void
 
         $aWeek = request($sBaseUrl . '/payment/admin/membershiplist', $sAdminCookie);
         assertJourneyResponse('weekly checkout activity', $aWeek, ['marker' => 'Live PayPal checkouts started in the last 7 days'], false);
-        if (str_contains($aWeek['body'], 'first-week-payments')) {
-            fail('The default checkout list must skip the signup comparison.');
+        if (str_contains($aWeek['body'], 'first-week-payments') || str_contains($aWeek['body'], 'Live PayPal payments in the last two full months')) {
+            fail('The default view must show only the weekly checkout report.');
         }
         $aThirtyDays = request($sBaseUrl . '/payment/admin/membershiplist?days=30', $sAdminCookie);
         assertJourneyResponse('first-week payments', $aThirtyDays, ['marker' => 'first-week-payments'], false);
@@ -340,6 +344,19 @@ function auditAdminJourneys(string $sBaseUrl): void
         ) {
             fail('Expected distinct live PayPal payers within seven days of joining, grouped by signup week.');
         }
+        $aMonths = request($sBaseUrl . '/payment/admin/membershiplist?period=months', $sAdminCookie);
+        assertJourneyResponse('monthly payments', $aMonths, ['marker' => 'Live PayPal payments in the last two full months'], false);
+        $sReport = htmlXPath($aMonths['body'])->evaluate('normalize-space(//section[@id="checkout-activity"])');
+        if (!is_string($sReport)
+            || !str_contains($sReport, 'EUR')
+            || !str_contains($sReport, '1 of 2 members who paid in ')
+            || !str_contains($sReport, 'They paid 40.00 of the second month')
+            || !str_contains($sReport, 'Gross: 60.00')
+            || str_contains($aMonths['body'], 'first-week-payments')
+        ) {
+            fail('The monthly comparison must separate repeat payers from repeated charges.');
+        }
+        fwrite(STDOUT, "PASS: only admins can compare full months with repeat payments grouped by member and currency.\n");
         fwrite(STDOUT, "PASS: only admins can compare weeks, excluding repeat payments, late confirmations, pending, other providers and sandbox.\n");
 
         $aSettings = request($sBaseUrl . '/admin123/setting/general', $sAdminCookie);

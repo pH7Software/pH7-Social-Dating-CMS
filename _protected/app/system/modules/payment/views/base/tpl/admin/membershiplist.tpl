@@ -1,4 +1,4 @@
-<div class="table-responsive" role="region" aria-label="{lang 'Memberships List'}" tabindex="0">
+<div id="membership-plans" class="table-responsive" role="region" aria-label="{lang 'Memberships List'}" tabindex="0">
     <table class="table table-striped">
         <tr>
             <th>{lang 'Group ID#'}</th>
@@ -46,7 +46,13 @@
 
 <section id="checkout-activity" class="panel panel-default">
     <div class="panel-heading">
-        <h3 class="panel-title">{lang 'Live PayPal checkouts started in the last %0% days', $checkout_days}</h3>
+        <h3 class="panel-title">
+            {if $checkout_days}
+                {lang 'Live PayPal checkouts started in the last %0% days', $checkout_days}
+            {else}
+                {lang 'Live PayPal payments in the last two full months'}
+            {/if}
+        </h3>
     </div>
     <div class="panel-body">
         <div class="list-group">
@@ -60,9 +66,44 @@
                {if $checkout_days == 30}aria-current="page"{/if}>
                 {lang 'Last 30 days and first-week payments'}
             </a>
+            <a class="list-group-item{if !$checkout_days} active{/if}"
+               href="{{ $design->url('payment', 'admin', 'membershiplist') }}?period=months#checkout-activity"
+               {if !$checkout_days}aria-current="page"{/if}>
+                {lang 'Compare two full months'}
+            </a>
         </div>
         {if !$checkout_available}
             <p>{lang 'Checkout history is unavailable. Check the database upgrade status.'}</p>
+        {elseif !$checkout_days}
+            <p>{lang 'Live PayPal payments confirmed in %0% and %1%, before refunds and fees.', escape($checkout_months['earlier']), escape($checkout_months['later'])}</p>
+            {if empty($checkout_months['rows'])}
+                <p>{lang 'No confirmed payments on file for either month.'}</p>
+            {else}
+                {each $row in $checkout_months['rows']}
+                    <h4>{% escape($row->currency) %}</h4>
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <strong>{% escape($checkout_months['earlier']) %}</strong>
+                            <p>{lang 'Gross: %0%', escape((string)$row->earlier_gross)}<br />
+                                {lang 'Paying members: %0%', (int)$row->earlier_payers}</p>
+                        </div>
+                        <div class="col-sm-6">
+                            <strong>{% escape($checkout_months['later']) %}</strong>
+                            <p>{lang 'Gross: %0%', escape((string)$row->later_gross)}<br />
+                                {lang 'Paying members: %0%', (int)$row->later_payers}</p>
+                        </div>
+                    </div>
+                    {if $row->earlier_payers > 0}
+                        <p><strong>{lang '%0% of %1% members who paid in %2% paid again in %3%.', (int)$row->both_payers, (int)$row->earlier_payers, escape($checkout_months['earlier']), escape($checkout_months['later'])}</strong>
+                            {lang 'They paid %0% of the second month’s %1% total.', escape((string)$row->repeat_gross), escape((string)$row->later_gross)}
+                        </p>
+                    {else}
+                        <p>{lang 'Nobody paid in this currency in the earlier month. There is no group to compare.'}</p>
+                    {/if}
+                {/each}
+                <p>{lang 'A member can pay twice for a plan change or skip a month on a longer plan. Compare plan lengths before following up.'}</p>
+                <a href="#membership-plans">{lang 'Review plan lengths'}</a>
+            {/if}
         {elseif empty($checkout_activity)}
             <p>{lang 'No live PayPal checkouts recorded for this period.'}</p>
         {else}

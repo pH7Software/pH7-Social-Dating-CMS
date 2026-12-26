@@ -137,6 +137,51 @@ class PaymentModel extends UserCoreModel
     }
 
     /**
+     * Compare the last two complete calendar months by confirmation, regardless of checkout start.
+     * One subtotal per member and currency keeps extra purchases in gross without counting a payer twice.
+     *
+     * @return array{earlier: string, later: string, rows: list<object>}
+     */
+    public function getMonthlyPayPalActivity(\DateTimeImmutable $oToday): array
+    {
+        $oEnd = $oToday->modify('first day of this month midnight');
+        $oLater = $oEnd->modify('-1 month');
+        $oEarlier = $oEnd->modify('-2 months');
+        $sTable = Db::prefix(DbTableName::PAYMENT_TRANSACTION);
+        $rStmt = Db::getInstance()->prepare(
+            "SELECT currency, COUNT(earlier_total) AS earlier_payers, COUNT(later_total) AS later_payers,
+                COALESCE(SUM(earlier_total), 0) AS earlier_gross, COALESCE(SUM(later_total), 0) AS later_gross,
+                COUNT(CASE WHEN earlier_total IS NOT NULL THEN later_total END) AS both_payers,
+                COALESCE(SUM(CASE WHEN earlier_total IS NOT NULL THEN later_total END), 0) AS repeat_gross
+            FROM (
+                SELECT expected_currency AS currency, profile_id,
+                    SUM(CASE WHEN completed_at < :earlierEnd THEN expected_amount END) AS earlier_total,
+                    SUM(CASE WHEN completed_at >= :laterStart THEN expected_amount END) AS later_total
+                FROM{$sTable}
+                WHERE provider = :provider AND sandbox = 0 AND status = 'completed'
+                    AND completed_at >= :start AND completed_at < :end
+                GROUP BY expected_currency, profile_id
+            ) AS monthly_payments
+            GROUP BY currency ORDER BY currency"
+        );
+        $rStmt->execute([
+            'provider' => self::PAYPAL_PROVIDER,
+            'start' => $oEarlier->format('Y-m-d'),
+            'earlierEnd' => $oLater->format('Y-m-d'),
+            'laterStart' => $oLater->format('Y-m-d'),
+            'end' => $oEnd->format('Y-m-d')
+        ]);
+        $aRows = $rStmt->fetchAll(\PDO::FETCH_OBJ);
+        Db::free($rStmt);
+
+        return [
+            'earlier' => $oEarlier->format('Y-m'),
+            'later' => $oLater->format('Y-m'),
+            'rows' => $aRows
+        ];
+    }
+
+    /**
      * Allow every signup seven full days before comparing the two preceding weeks.
      * Only aggregate counts leave the database. A second payment cannot add another member.
      *

@@ -52,16 +52,23 @@ class AdminController extends MainController
 
     private function addCheckoutActivity(): void
     {
-        $iDays = $this->httpRequest->get('days') === '30' ? 30 : 7;
         $sNow = $this->dateTime->get()->dateTime(UserCoreModel::DATETIME_FORMAT);
         $oEnd = new \DateTimeImmutable($sNow);
-        $oStart = $oEnd->modify("-$iDays days");
-        $this->view->checkout_days = $iDays;
+        $this->view->checkout_days = null;
         $this->view->checkout_available = true;
         $this->view->checkout_activity = [];
         $this->view->signup_weeks = [];
 
         try {
+            if ($this->httpRequest->get('period') === 'months') {
+                $this->view->checkout_months = $this->oPayModel->getMonthlyPayPalActivity($oEnd);
+
+                return;
+            }
+
+            $iDays = $this->httpRequest->get('days') === '30' ? 30 : 7;
+            $this->view->checkout_days = $iDays;
+            $oStart = $oEnd->modify("-$iDays days");
             $this->view->checkout_activity = $this->oPayModel->getPayPalActivity(
                 $oStart->format(UserCoreModel::DATETIME_FORMAT),
                 $sNow

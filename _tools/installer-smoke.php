@@ -157,10 +157,10 @@ try {
         sprintf("SELECT COUNT(*) FROM %sadmins WHERE username = 'releasegate'", $sDatabasePrefix)
     )->fetchColumn();
     $aMemberIds = $oDatabase->query(
-        sprintf("SELECT profileId FROM %smembers WHERE profileId > 1 ORDER BY profileId LIMIT 3", $sDatabasePrefix)
+        sprintf('SELECT profileId FROM %smembers WHERE profileId > 1 ORDER BY profileId LIMIT 6', $sDatabasePrefix)
     )->fetchAll(PDO::FETCH_COLUMN);
 
-    if ($sSchemaVersion !== '1.6.7' || $iAdminCount !== 1 || count($aMemberIds) !== 3) {
+    if ($sSchemaVersion !== '1.6.7' || $iAdminCount !== 1 || count($aMemberIds) !== 6) {
         fail('The installer did not persist the expected schema, administrator, and sample profiles.');
     }
 
@@ -168,7 +168,7 @@ try {
     $oJoin = $oDatabase->prepare(
         "UPDATE {$sDatabasePrefix}members SET joinDate = CURRENT_DATE - INTERVAL :days DAY WHERE profileId = :id"
     );
-    foreach ([18, 12, 11] as $iMember => $iDays) {
+    foreach ([18, 12, 11, 90, 90, 90] as $iMember => $iDays) {
         $oJoin->execute(['days' => $iDays, 'id' => $aMemberIds[$iMember]]);
     }
     $oPayment = $oDatabase->prepare(
@@ -193,6 +193,25 @@ try {
             'sandbox' => $iSandbox,
             'status' => $sStatus,
             'seconds' => $iSeconds,
+            'id' => $aMemberIds[$iMember]
+        ]);
+    }
+
+    // Both months have two payers. Only one paid in both, twice in the later month.
+    $oMonthly = $oDatabase->prepare(
+        "INSERT INTO {$sDatabasePrefix}payment_transactions
+            (checkout_reference_hash, provider, profile_id, membership_id, membership_amount, expected_amount,
+             expected_currency, merchant_account, sandbox, status, created_at, completed_at)
+         SELECT :reference, 'paypal', profileId, 6, 20, 20, 'EUR', 'fixture@ph7builder.test',
+             0, 'completed', paid - INTERVAL 1 HOUR, paid
+         FROM (SELECT profileId, DATE_FORMAT(CURRENT_DATE, '%Y-%m-01') - INTERVAL :months MONTH + INTERVAL :days DAY AS paid
+               FROM {$sDatabasePrefix}members WHERE profileId = :id) AS fixture"
+    );
+    foreach ([[3, 2, 8], [4, 2, 9], [3, 1, 7], [3, 1, 18], [5, 1, 8]] as $iRow => [$iMember, $iMonths, $iDays]) {
+        $oMonthly->execute([
+            'reference' => hash('sha256', 'monthly-' . $iRow),
+            'months' => $iMonths,
+            'days' => $iDays,
             'id' => $aMemberIds[$iMember]
         ]);
     }

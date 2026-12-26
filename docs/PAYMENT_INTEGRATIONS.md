@@ -41,6 +41,32 @@ can affect the comparison. Check that the same plans were available to each
 group before investigating a change. Refunds and fees matter when reviewing
 actual revenue.
 
+## Compare two full months of payments
+
+In **Admin → Billing → Memberships List**, choose **Compare two full months**.
+The two labels use year and month on the site clock. On 31 March the report
+compares January with February, including leap day when present. March is still
+in progress. The seven and thirty day views track when checkout started.
+This comparison uses the time the site confirmed the live PayPal payment.
+A checkout started on 31 January and confirmed on 1 February belongs to February.
+
+For each currency, check the two gross amounts and the number of distinct
+paying accounts. A member who pays twice in February counts once. If the
+same account also paid in that currency in January, both February payments
+are included in the amount from members who paid in both months. That amount
+is already part of February’s total. Keep currencies separate.
+
+For example, two members paid EUR 20 each in January. One of those members
+made two EUR 20 purchases in February, and another member paid EUR 20 for the
+first time. Both months have two payers. One paid in both months and accounted
+for EUR 40 of February’s EUR 60 gross.
+
+Review plan lengths and changes before following up. A long plan can skip a
+month and an upgrade can generate a second payment. The ledger records gross
+payments before refunds, fees and disputes. Missing history can understate
+overlap. These figures alone cannot establish renewals, cancellations, payment
+recovery or the effect of a particular campaign.
+
 ## Subscription platform decision
 
 Recurring billing needs a confirmed operator requirement. Before offering a
