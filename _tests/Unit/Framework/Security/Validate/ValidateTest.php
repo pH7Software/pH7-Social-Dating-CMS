@@ -95,6 +95,22 @@ final class ValidateTest extends TestCase
         $this->assertFalse($this->oValidate->url($sUrl));
     }
 
+    public function testUnresponsiveWebsiteIsUnavailable(): void
+    {
+        // Accept a connection on loopback but never send response headers.
+        $rServer = stream_socket_server('tcp://127.0.0.1:0');
+        self::assertIsResource($rServer);
+        try {
+            $sAddress = stream_socket_get_name($rServer, false);
+            self::assertIsString($sAddress);
+            $iStart = hrtime(true);
+            self::assertFalse($this->oValidate->url('http://' . $sAddress, true));
+            self::assertLessThan(2_000_000_000, hrtime(true) - $iStart);
+        } finally {
+            fclose($rServer);
+        }
+    }
+
     #[DataProvider('validFloatsProvider')]
     public function testValidFloat($fFloat): void
     {
