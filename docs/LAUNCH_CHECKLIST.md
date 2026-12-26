@@ -142,7 +142,8 @@ you serve.
       check that the page still works. In Safari on iPhone, expand **Add to
       Home Screen** for manual steps. Use a private device for the installation
       check. The site name and icon are visible to anyone using that device.
-      Launch from the icon and confirm the installation hint is gone.
+      Launch from the icon and confirm the installation hint is gone. Go offline,
+      open a page, then reconnect and confirm the page loads again.
 - [ ] Complete the expected free or paid membership journey.
 - [ ] Delete the account and verify the documented retention/deletion outcome.
 - [ ] Review browser console/network errors, application logs, email delivery,

@@ -22,6 +22,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Check offline navigation and asset delivery
+        run: node --test _tests/service-worker.test.mjs
+
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
