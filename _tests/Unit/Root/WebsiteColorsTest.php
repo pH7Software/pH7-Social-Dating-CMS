@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace PH7\Test\Unit\Root;
 
+use PH7\Framework\Layout\Html\Design;
 use PH7\Framework\Mvc\Model\DbConfig;
 use PH7\DesignPaletteCore;
 use PH7\DesignStudioCore;
@@ -73,6 +74,26 @@ final class WebsiteColorsTest extends TestCase
         self::$aSettings['buttonHoverColor'] = 'invalid';
         self::assertSame($sDefaultVersion, DesignStudioCore::colourVersion());
         self::assertSame($aDefaults, DesignStudioCore::withButtons($aDefaults));
+    }
+
+    public function testExistingLayoutsRefreshOnlyTheLocalUnversionedPalette(): void
+    {
+        self::$aSettings = [];
+        $sUrl = PH7_RELATIVE . 'asset/css/color.css';
+        $oDesign = new Design;
+        ob_start();
+        try {
+            $oDesign->externalCssFile($sUrl);
+            $oDesign->externalCssFile($sUrl . '?v=owner', 'screen');
+            $oDesign->externalCssFile('https://example.org/asset/css/color.css');
+            $sHtml = (string)ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
+
+        self::assertStringContainsString('href="' . $sUrl . '?v=' . DesignStudioCore::colourVersion() . '"', $sHtml);
+        self::assertStringContainsString('href="' . $sUrl . '?v=owner" media="screen"', $sHtml);
+        self::assertStringContainsString('href="https://example.org/asset/css/color.css"', $sHtml);
     }
 
     public function testPaleHomepageButtonsRetainTheirBackgroundAndReadableTextInBothStates(): void

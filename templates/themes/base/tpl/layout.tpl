@@ -67,7 +67,7 @@
     {* System font stack is defined in design_system.css — no external font request (better privacy/performance) *}
 
     {* Custom CSS code *}
-    {{ $design->externalCssFile(PH7_RELATIVE.'asset/css/color.css?v='.DesignStudioCore::colourVersion()) }}
+    {{ $design->externalCssFile(PH7_RELATIVE.'asset/css/color.css') }}
     {{ $design->externalCssFile(PH7_RELATIVE.'asset/css/style.css') }}
 
     {if $is_user_auth AND $is_im_enabled}
