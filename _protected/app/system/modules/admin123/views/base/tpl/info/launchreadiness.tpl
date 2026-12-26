@@ -104,6 +104,12 @@
                     {if $payment_readiness && $payment_readiness['mode_notice']}
                         <p>{% escape($payment_readiness['mode_notice']) %}</p>
                     {/if}
+                    {if $payment_readiness && $payment_readiness['signup_notice']}
+                        <p>
+                            {% escape($payment_readiness['signup_notice']) %}
+                            <a href="{{ $design->url(PH7_ADMIN_MOD, 'setting', 'general') }}#p=registration">{lang 'Default Membership Group'}</a>
+                        </p>
+                    {/if}
                     <a href="{{ $design->url('payment', 'admin', 'membershiplist') }}">{lang 'Memberships List'}</a> ·
                     <a href="{{ $design->url('payment', 'admin', 'config') }}">{lang 'Configure Payment Gateways'}</a>
                 </div>

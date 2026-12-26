@@ -196,6 +196,28 @@ final class MembershipPresentationTest extends TestCase
         }
     }
 
+    public function testBothAdminViewsIdentifyThePaidPlanAssignedAtSignup(): void
+    {
+        $aPlans = [(object)['groupId' => 4, 'name' => 'Gold <Plus>', 'enable' => 1, 'price' => '12.00']];
+        $aView = [
+            'launch_checks' => [], 'launch_signup_url' => '', 'str' => new Str(),
+            'is_mail_enabled' => true, 'is_payment_enabled' => true
+        ];
+
+        foreach (['info/launchreadiness.tpl', 'main/revenue_readiness.inc.tpl'] as $sFile) {
+            $sTemplate = 'admin123/views/base/tpl/' . $sFile;
+            $aView['payment_readiness'] = RevenueReadiness::evaluate(true, $aPlans, ['paypal' => true], 1, 4);
+            $sHtml = $this->renderTemplate($sTemplate, $aView);
+            self::assertStringContainsString('Gold &lt;Plus&gt;', $sHtml);
+            self::assertStringContainsString('before checkout', $sHtml);
+            self::assertStringContainsString('admin123/setting/general/#p=registration', $sHtml);
+            self::assertStringNotContainsString('Gold <Plus>', $sHtml);
+
+            $aView['payment_readiness'] = RevenueReadiness::evaluate(true, $aPlans, ['paypal' => true], 1, 3);
+            self::assertStringNotContainsString('before checkout', $this->renderTemplate($sTemplate, $aView));
+        }
+    }
+
     public function testLaunchChecklistHidesSignupLinkDuringMaintenance(): void
     {
         $sHtml = $this->renderTemplate('admin123/views/base/tpl/info/launchreadiness.tpl', [

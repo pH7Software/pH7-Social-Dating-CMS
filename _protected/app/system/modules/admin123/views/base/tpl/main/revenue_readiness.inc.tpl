@@ -11,6 +11,12 @@
             {if $payment_readiness['mode_notice']}
                 <p class="alert {if $payment_readiness['payment_gateway']}alert-info{else}alert-warning{/if}">{% escape($payment_readiness['mode_notice']) %}</p>
             {/if}
+            {if $payment_readiness['signup_notice']}
+                <p class="alert alert-warning">
+                    {% escape($payment_readiness['signup_notice']) %}
+                    <a href="{{ $design->url(PH7_ADMIN_MOD, 'setting', 'general') }}#p=registration">{lang 'Default Membership Group'}</a>
+                </p>
+            {/if}
             <p>
                 {lang '%0% of %1% payment settings are in place.', $payment_readiness['ready_count'], $payment_readiness['total_count']}
             </p>

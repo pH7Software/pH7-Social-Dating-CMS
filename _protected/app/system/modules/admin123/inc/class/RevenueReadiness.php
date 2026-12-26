@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace PH7;
 
+use PH7\Framework\Mvc\Model\DbConfig;
+
 final class RevenueReadiness
 {
     private const TOTAL_STEPS = 3;
@@ -50,7 +52,8 @@ final class RevenueReadiness
                 true,
                 $mMemberships instanceof \stdClass ? [$mMemberships] : $mMemberships,
                 PaymentGatewayConfig::getAvailability($aSettings),
-                $aSettings['sandbox.enabled'] ?? null
+                $aSettings['sandbox.enabled'] ?? null,
+                (int)DbConfig::getSetting('defaultMembershipGroupId')
             );
         } catch (\Throwable) {
             // An unavailable check must not hide the rest of the dashboard.
@@ -67,6 +70,7 @@ final class RevenueReadiness
      *     paid_membership:bool,
      *     payment_gateway:bool,
      *     mode_notice:string,
+     *     signup_notice:string,
      *     ready_count:int,
      *     total_count:int,
      *     percentage:int
@@ -76,9 +80,12 @@ final class RevenueReadiness
         bool $bPaymentModuleEnabled,
         iterable $mMemberships,
         array $aGatewayAvailability,
-        mixed $mSandbox = null
+        mixed $mSandbox = null,
+        int $iDefaultGroupId = 0
     ): array {
-        $bPaidMembership = $bPaymentModuleEnabled && self::hasPaidMembership($mMemberships);
+        [$bPaidMembership, $sSignupNotice] = $bPaymentModuleEnabled
+            ? self::checkPlans($mMemberships, $iDefaultGroupId)
+            : [false, ''];
         $bGatewayConfigured = $bPaymentModuleEnabled && in_array(true, $aGatewayAvailability, true);
         $bSandbox = match ($mSandbox) {
             1, true, '1' => true,
@@ -93,6 +100,7 @@ final class RevenueReadiness
             'paid_membership' => $bPaidMembership,
             'payment_gateway' => $bPaymentGateway,
             'mode_notice' => $bGatewayConfigured ? self::modeNotice($bSandbox, $bPaidMembership) : '',
+            'signup_notice' => $sSignupNotice,
             'ready_count' => $iReadyCount,
             'total_count' => self::TOTAL_STEPS,
             'percentage' => (int)round(($iReadyCount / self::TOTAL_STEPS) * 100)
@@ -112,17 +120,25 @@ final class RevenueReadiness
 
     /**
      * @param iterable<mixed> $mMemberships
+     *
+     * @return array{bool, string}
      */
-    private static function hasPaidMembership(iterable $mMemberships): bool
+    private static function checkPlans(iterable $mMemberships, int $iDefaultGroupId): array
     {
         require_once PH7_PATH_SYS_MOD . 'payment/inc/class/PaymentCheckout.php';
 
+        $bPaidMembership = false;
         foreach ($mMemberships as $mMembership) {
-            if (PaymentCheckout::isPurchasableMembership($mMembership)) {
-                return true;
+            if (!PaymentCheckout::isPurchasableMembership($mMembership)) {
+                continue;
+            }
+
+            $bPaidMembership = true;
+            if ($iDefaultGroupId > 0 && (int)($mMembership->groupId ?? 0) === $iDefaultGroupId) {
+                return [true, t('New members get the paid plan “%0%” at signup, before checkout. If you sell this plan as an upgrade, choose a different starting plan.', $mMembership->name)];
             }
         }
 
-        return false;
+        return [$bPaidMembership, ''];
     }
 }
