@@ -129,11 +129,12 @@ class MainController extends Controller
                     $oCurrent->membershipDate ?? null,
                     (int)($oCurrent->expirationDays ?? 0)
                 );
-                if ($oExpiry !== null && $oExpiry > new \DateTimeImmutable()) {
-                    $this->view->current_expiry = $oExpiry->format(
-                        $this->config->values['language.application']['textual_date_format']
-                    );
-                }
+                $this->view->checkout_dates = MembershipCalendar::checkoutDates(
+                    $oExpiry,
+                    new \DateTimeImmutable(),
+                    (int)$oMembershipData->expirationDays,
+                    $this->config->values['language.application']
+                );
 
                 $this->view->checkout_token = (new Token())->generate(
                     PaymentCheckout::getTokenName($iMembershipId)

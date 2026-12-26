@@ -62,14 +62,56 @@ final class MembershipPresentationTest extends TestCase
         self::assertStringContainsString('www.sandbox.paypal.com', $sHtml);
         self::assertStringNotContainsString('Unused time', $sHtml);
 
-        $aCheckout['current_expiry'] = 'Feb 29, 2028 <local>';
+        $oNow = new DateTimeImmutable('2028-01-30 14:15:00');
+        $aCheckout['checkout_dates'] = MembershipCalendar::checkoutDates(
+            new DateTimeImmutable('2028-03-05 14:15:00'), $oNow, 30, ['textual_date_format' => 'M d, Y <\l\o\c\a\l>']
+        );
         $sReview = $this->render('pay', $aCheckout);
-        self::assertStringContainsString('Feb 29, 2028 &lt;local&gt;', $sReview);
+        self::assertStringContainsString('Mar 05, 2028 &lt;local&gt;', $sReview);
+        self::assertStringContainsString('end earlier on Feb 29, 2028 &lt;local&gt;', $sReview);
         self::assertStringContainsString('payment/main/info', $sReview);
         self::assertStringContainsString('$12.00', $sReview);
         self::assertStringContainsString('Unused time does not carry over.', $sReview);
         self::assertStringContainsString('www.sandbox.paypal.com', $sReview);
         self::assertLessThan(strpos($sReview, 'www.sandbox.paypal.com'), strpos($sReview, 'Unused time'));
+
+        $aCheckout['checkout_dates'] = MembershipCalendar::checkoutDates(
+            new DateTimeImmutable('2028-02-03'), $oNow, 30, ['textual_date_format' => 'M d, Y']
+        );
+        $sReview = $this->render('pay', $aCheckout);
+        self::assertStringContainsString('would end on Feb 29, 2028.', $sReview);
+        self::assertStringNotContainsString('earlier', $sReview);
+
+        $aCheckout['membership']->expirationDays = '0';
+        $aCheckout['checkout_dates'] = MembershipCalendar::checkoutDates(
+            new DateTimeImmutable('2028-02-03'), $oNow, 0, ['textual_date_format' => 'M d, Y']
+        );
+        $sReview = $this->render('pay', $aCheckout);
+        self::assertStringContainsString('One-time payment with no expiry', $sReview);
+        self::assertStringContainsString('Your new plan starts when we confirm payment.', $sReview);
+        self::assertStringNotContainsString('would end', $sReview);
+    }
+
+    public function testCheckoutComparesOnlyActiveTermsAndDistinguishesTimesOnTheSameDay(): void
+    {
+        $oNow = new DateTimeImmutable('2028-02-24 14:15:00');
+        $oExpiry = new DateTimeImmutable('2028-02-29 16:15:00');
+        $aFormats = ['textual_date_format' => 'Y-m-d', 'time_format' => 'g:i A'];
+        self::assertNull(MembershipCalendar::checkoutDates(null, $oNow, 5, $aFormats));
+        self::assertNull(MembershipCalendar::checkoutDates($oNow, $oNow, 5, $aFormats));
+        $aEqual = MembershipCalendar::checkoutDates($oNow->modify('+5 days'), $oNow, 5, $aFormats);
+        self::assertFalse($aEqual['shorter']);
+        self::assertSame($aEqual['current'], $aEqual['proposed']);
+        self::assertSame([
+            'current' => '2028-02-29 4:15 PM',
+            'proposed' => '2028-02-29 2:15 PM',
+            'shorter' => true
+        ], MembershipCalendar::checkoutDates($oExpiry, $oNow, 5, $aFormats));
+        self::assertSame([
+            'current' => '2028-02-29',
+            'proposed' => null,
+            'shorter' => false
+        ], MembershipCalendar::checkoutDates($oExpiry, $oNow, 0, $aFormats));
     }
 
     public function testPlansShowOneTimePricesForEachDuration(): void

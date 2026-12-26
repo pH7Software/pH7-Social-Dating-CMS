@@ -27,10 +27,17 @@
                 {/if}
             </p>
 
-            {if !empty($current_expiry)}
+            {if !empty($checkout_dates)}
                 <div class="alert alert-warning">
-                    <strong>{lang 'Your current membership expires on %0%.', escape($current_expiry)}</strong>
-                    <p>{lang 'Your new plan starts when we confirm payment. Unused time does not carry over.'}</p>
+                    <strong>{lang 'Your current membership expires on %0%.', escape($checkout_dates['current'])}</strong>
+                    {if $checkout_dates['shorter']}
+                        <p>{lang 'If we confirm payment now, your new plan would end earlier on %0%.', escape($checkout_dates['proposed'])}</p>
+                    {elseif !empty($checkout_dates['proposed'])}
+                        <p>{lang 'If we confirm payment now, your new plan would end on %0%.', escape($checkout_dates['proposed'])}</p>
+                    {else}
+                        <p>{lang 'Your new plan starts when we confirm payment.'}</p>
+                    {/if}
+                    <p>{lang 'Unused time does not carry over.'}</p>
                     <a class="alert-link" href="{{ $design->url('payment', 'main', 'info') }}">
                         {lang 'View my current plan'}
                     </a>
