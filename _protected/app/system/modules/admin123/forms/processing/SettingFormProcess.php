@@ -152,11 +152,43 @@ class SettingFormProcess extends Form
 
         $this->updateLogo();
         $this->updateGenericFields();
+        if ($this->noErrors()) {
+            $this->updateVisitorHeadings();
+        }
 
         DbConfig::clearCache();
 
         if ($this->noErrors()) {
             \PFBC\Form::setSuccess('form_setting', t('Configurations successfully updated!'));
+        }
+    }
+
+    private function updateVisitorHeadings(): void
+    {
+        // Share the existing per-language values with the Meta Tags editor.
+        $oMeta = DbConfig::getMetaMain(PH7_LANG_NAME);
+        foreach (['headline', 'slogan'] as $sField) {
+            if ($this->httpRequest->postExists($sField)) {
+                $sValue = trim($this->httpRequest->post($sField));
+                if ($sValue !== '' && $sValue !== $oMeta->$sField) {
+                    DbConfig::setMetaMain($sField, $sValue, $oMeta->langId);
+                }
+            }
+        }
+
+        $aHeadings = [
+            'promo_heading' => 'promoHeading',
+            'members_heading' => 'membersHeading',
+            'signup_title' => 'signupTitle',
+            'signup_heading' => 'signupHeading'
+        ];
+        foreach ($aHeadings as $sField => $sSetting) {
+            if ($this->httpRequest->postExists($sField)) {
+                $sValue = trim($this->httpRequest->post($sField));
+                if ($sValue !== DbConfig::getLanguageSetting($sSetting)) {
+                    DbConfig::setLanguageSetting($sSetting, $sValue);
+                }
+            }
         }
     }
 

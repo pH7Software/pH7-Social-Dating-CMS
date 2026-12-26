@@ -12,7 +12,7 @@
     {{ JoinForm::step1() }}
 
     <div class="counter center">
-        <h2 class="red3">{lang 'Community members'}</h2>
+        <h2 class="red3">{if !empty($members_heading)}{members_heading}{else}{lang 'Community members'}{/if}</h2>
         {{ $userDesign->userCounter() }}
     </div>
 </div>
@@ -42,7 +42,7 @@
     </div>
 
     <div class="block_txt">
-        <h2>{lang 'Meet people near %0% who share your interests', $design->geoIp(false)}</h2>
+        <h2>{if !empty($promo_heading)}{promo_heading}{else}{lang 'Meet people near %0% who share your interests', $design->geoIp(false)}{/if}</h2>
         {promo_text}
     </div>
 

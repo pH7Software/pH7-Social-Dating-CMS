@@ -66,6 +66,7 @@ class SignupController extends Controller
             $this->view->userDesignModel = new UserDesignCoreModel();
         }
 
+        $this->view->signup_heading = escape(DbConfig::getLanguageSetting('signupHeading'));
         $this->view->page_title = $this->getSignupPageTitle($bUserRef, $sFirstName);
         $this->view->meta_description = t('Create your profile on %site_name% to meet new people nearby or around the world. Discover profiles, conversations, photos, and communities that match your interests.');
 
@@ -195,13 +196,13 @@ class SignupController extends Controller
      */
     private function getSignupHeading($bUserRef, $sFirstName, $sUsername)
     {
-        $sHeading = t('Create your profile on %site_name%');
-
         if ($bUserRef) {
-            $sHeading = t('Join <span class="pink2">%site_name%</span> to connect with <span class="pink2">%0%</span> (<span class="pink1">%1%</span>)', $sFirstName, $this->str->upperFirst($sUsername));
+            return t('Join <span class="pink2">%site_name%</span> to connect with <span class="pink2">%0%</span> (<span class="pink1">%1%</span>)', $sFirstName, $this->str->upperFirst($sUsername));
         }
 
-        return $sHeading;
+        $sHeading = DbConfig::getLanguageSetting('signupTitle');
+
+        return $sHeading !== '' ? escape($sHeading) : t('Create your profile on %site_name%');
     }
 
     /**
