@@ -15910,3 +15910,30 @@ msgstr ""
 #: _protected/app/system/modules/admin123/forms/processing/SettingFormProcess.php
 msgid "Choose all three button colors or use theme colors."
 msgstr ""
+
+#: _tools/cli/Health/HealthReport.php:213
+#: _tools/cli/Health/HealthReport.php:228
+#: _tools/cli/Health/HealthReport.php:236
+#: _tools/cli/Health/HealthReport.php:243
+msgid "Email transport"
+msgstr ""
+
+#: _tools/cli/Health/HealthReport.php:216
+msgid "PHP lists a sendmail command. Check that a test registration email reaches your inbox."
+msgstr ""
+
+#: _tools/cli/Health/HealthReport.php:217
+msgid "Configure PH7_MAILER_DSN or a working server sendmail transport."
+msgstr ""
+
+#: _tools/cli/Health/HealthReport.php:230
+msgid "Check the provider and URL in PH7_MAILER_DSN. This PHP process cannot load it and will not fall back to server mail."
+msgstr ""
+
+#: _tools/cli/Health/HealthReport.php:238
+msgid "PH7_MAILER_DSN includes a test transport that discards email. Remove it before launch."
+msgstr ""
+
+#: _tools/cli/Health/HealthReport.php:245
+msgid "PH7_MAILER_DSN loaded. Check that a test registration email reaches your inbox."
+msgstr ""
