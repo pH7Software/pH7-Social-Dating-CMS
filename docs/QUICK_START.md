@@ -352,7 +352,9 @@ prove inbox delivery.
    background, text and hover background for login, signup and other primary
    buttons. Check the text against both backgrounds before saving. Switch back
    to **Use theme colors** to restore just the buttons. **Reset Colors** clears
-   all color overrides.
+   the original colour overrides. To try a full palette, open
+   [Smart Design Studio](SMART_DESIGN_STUDIO.md) from Settings. Use the theme
+   layout and leave extra sections unchecked to keep the homepage familiar.
 2. Admin → Settings → Meta Tags/Homepage Texts: replace every placeholder with
    the actual brand and proposition.
 3. Admin → Billing → Memberships List: verify the free and paid groups,

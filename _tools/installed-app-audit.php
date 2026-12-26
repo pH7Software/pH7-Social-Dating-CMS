@@ -338,6 +338,8 @@ function auditAdminJourneys(string $sBaseUrl): void
         }
         fwrite(STDOUT, "PASS: button colors are available in the design settings.\n");
 
+        auditDesignStudio($sBaseUrl, $sAdminCookie);
+
         $aReadiness = request($sBaseUrl . '/admin123/info/launchreadiness', $sAdminCookie);
         assertJourneyResponse('launch readiness', $aReadiness, ['marker' => 'Public signup link'], false);
         $sSignupUrl = htmlXPath($aReadiness['body'])->evaluate('string(//input[@id="launch-signup-url" and @readonly]/@value)');
@@ -369,6 +371,108 @@ function auditAdminJourneys(string $sBaseUrl): void
     }
 
     fwrite(STDOUT, "PASS: the moderator queue shows the single report and its message.\n");
+}
+
+function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
+{
+    $sUrl = $sBaseUrl . '/admin123/setting/studio';
+    $aPage = request($sUrl, $sAdminCookie);
+    $sForm = '//form[@id="studio"]';
+    $oPage = htmlXPath($aPage['body']);
+    $sSample = $oPage->evaluate('string(' . $sForm . '/@data-preview)');
+    if (!str_starts_with($sSample, $sBaseUrl . '/')) {
+        fail('Missing local design preview.');
+    }
+    $aDesign = json_decode($oPage->evaluate('string(' . $sForm . '/@data-defaults)'), true, 8, JSON_THROW_ON_ERROR);
+    if ($aDesign['sections'] !== '' || $aDesign['hero'] !== 'classic') {
+        fail('The default design must keep the original homepage.');
+    }
+    unset($aDesign['icon'], $aDesign['cover']);
+    $aDesign['name'] = 'Release gate studio';
+    $aDesign['button'] = '#123456';
+    $aDesign['label'] = '#ffffff';
+    $aDesign['hover'] = '#001122';
+    $aDesign['mode'] = 'light';
+    $aDesign['sections'] = 'profiles,intro';
+    $aSample = [
+        'preview_token' => $oPage->evaluate('string(' . $sForm . '/@data-preview-token)'),
+        'design' => $aDesign
+    ];
+    $aInvalid = request($sSample, $sAdminCookie, ['screen' => 'home', 'preview_token' => 'missing'] + $aSample);
+    if (str_contains($aInvalid['body'], '--ph7-primary:#123456')) {
+        fail('Design preview accepted a missing preview token.');
+    }
+    $oScreens = $oPage->query('//select[@id="studio-page"]/option');
+    if ($oScreens->length < 5) {
+        fail('Missing core design previews.');
+    }
+    foreach ($oScreens as $oScreen) {
+        $sScreen = $oScreen->getAttribute('value');
+        $aPreview = request($sSample, $sAdminCookie, ['screen' => $sScreen] + $aSample);
+        assertJourneyResponse('design preview ' . $sScreen, $aPreview, ['marker' => '--ph7-primary:#123456'], false);
+        if (str_contains($aPreview['body'], 'name="submit_join_user"')
+            || str_contains($aPreview['body'], '<script')
+            || str_contains($aPreview['body'], 'studio.css?v="')
+            || str_contains($aPreview['body'], '{url_relative}')
+        ) {
+            fail('Preview exposed a submission handler or script.');
+        }
+    }
+
+    foreach (['base', 'cartoon', 'datelove', 'premium', 'zendate'] as $sTheme) {
+        $aSample['design']['theme'] = $sTheme;
+        $aResult = request($sSample, $sAdminCookie, ['screen' => 'home', 'device' => '390'] + $aSample);
+        assertJourneyResponse('mobile theme ' . $sTheme, $aResult, ['marker' => 'themes/' . $sTheme . '/css/'], false);
+    }
+
+    $sGuest = tempnam(sys_get_temp_dir(), 'studio-visitor-');
+    if (!$sGuest) {
+        fail('Could not create the visitor fixture.');
+    }
+    try {
+        $fnCheckHome = static function (bool $bPublished) use ($sBaseUrl, $sGuest): void {
+            $aHome = request($sBaseUrl . '/', $sGuest);
+            if ($aHome['status'] !== 200 || containsPhpFailure($aHome['body'])
+                || str_contains($aHome['body'], 'css/studio.css') !== $bPublished
+                || str_contains($aHome['body'], 'Release gate studio') !== $bPublished
+            ) {
+                fail('Unexpected design on the public homepage.');
+            }
+        };
+        $fnCheckHome(false);
+        $aHidden = hiddenFormFields($aPage['body'], $sForm);
+        $aPost = ['intent' => 'publish', 'design' => $aDesign] + $aHidden;
+        request($sUrl, $sAdminCookie, ['security_token' => 'missing'] + $aPost);
+        $fnCheckHome(false);
+        $aSteps = [
+            'draft' => false, 'invalid' => false, 'publish' => true, 'reset' => false,
+            'restore' => true, 'original' => false
+        ];
+        foreach ($aSteps as $sStep => $bLive) {
+            $aPage = request($sUrl, $sAdminCookie);
+            $aFields = hiddenFormFields($aPage['body'], $sForm);
+            $aFields['intent'] = ['invalid' => 'publish', 'original' => 'reset'][$sStep] ?? $sStep;
+            $aFields['design'] = $aDesign;
+            if ($sStep === 'invalid') {
+                $aFields['design']['primary'] = 'bad-colour';
+            }
+            request($sUrl, $sAdminCookie, $aFields);
+            $fnCheckHome($bLive);
+            if ($sStep === 'draft') {
+                $aDraft = request($sUrl, $sAdminCookie);
+                // Reuse the current form token with the old revision to simulate an open tab.
+                if (!str_contains($aDraft['body'], 'Release gate studio')) {
+                    fail('Saved draft was lost.');
+                }
+                $aPost['security_token'] = hiddenFormFields($aDraft['body'], $sForm)['security_token'];
+                request($sUrl, $sAdminCookie, $aPost);
+                $fnCheckHome(false);
+            }
+        }
+    } finally {
+        unlink($sGuest);
+    }
+    fwrite(STDOUT, "PASS: studio previews, draft isolation, publication and rollback.\n");
 }
 
 function htmlXPath(string $sHtml): DOMXPath

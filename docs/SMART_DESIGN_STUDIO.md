@@ -1,0 +1,101 @@
+# Smart Design Studio
+
+## Keep your homepage and change the buttons
+
+Sign in with the original administrator account. In **Settings → General →
+Design (colors)** select custom primary buttons. Pick the background, text
+and hover colours, then save. Check sign-in, signup and the footer credit.
+The stylesheet address changes with the palette, so visitors can see the new
+colours on their next page load. Choose theme colours to remove this override.
+
+To edit the welcome headline or signup text, open **General → Visitor headings**
+in the language you want to change. The Studio has a shortcut to those fields.
+A Studio display name or tagline overrides the public name or translated slogan.
+Leave these fields empty to retain the existing text for each language.
+
+## Publish a design
+
+1. Open **Settings → Smart Design Studio** as the site owner. The original theme
+   stays in use until you publish. Choose a bundled theme and a brand colour.
+   Presets change several fields at once. Apply one before customising.
+2. Keep the theme layout and leave extra sections unchecked for the existing
+   homepage structure. On the splash layout you can also centre the welcome
+   area or put signup first. Check a section to show it and use the arrows
+   to change its order. Membership links depend on the payment module.
+3. Open **Colours and typography** to set buttons, hover and text. An active
+   site-wide button override takes precedence. The editor adjusts colours that
+   make text hard to read. Auto-Fix Contrast copies the displayed button colours into
+   the draft. Check light and dark separately when following the device.
+4. Review the desktop, tablet and phone previews. Use the page selector to
+   check registration, member search and other enabled modules. The templates
+   use illustrative content and inactive forms. Some signed-in pages show
+   representative components. No test account, subscription or message is created.
+5. Save a draft to keep your work private. Preview it again before publishing.
+   A later save in another tab invalidates an older editor. Reload and review
+   the saved version before continuing.
+6. Publish, then open the homepage as a signed-out visitor. Check the real
+   forms, mobile navigation and keyboard focus, especially with custom CSS,
+   ads, extensions, photos or video. Empty, hidden or animated content may
+   escape the preview's measurements.
+
+## Rollback and upgrades
+
+**Restore previous design** swaps the last two published appearances. **Restore
+original theme** returns control to the existing owner settings. Both discard
+the draft. The editor keeps one previous version. Export an extra copy before
+experimenting. Importing a settings file changes only the editor until saved.
+Files, translated copy, site-wide colours and custom CSS stay on the site.
+
+The existing settings table holds individual validated values under
+`studio.live.`, `studio.draft.` and `studio.previous.`. No schema migration is
+required. Back up the database together with `data/system/studio/`. Use a
+transactional settings table. Older installations can keep their original
+theme files and colour settings. Publishing clears the configuration cache.
+Refresh separately cached public pages or a CDN after publishing or rolling back.
+
+The five shipped themes share layouts and design tokens. A member's explicit
+template choice can still apply. Third-party themes keep their own styles.
+For a custom theme, test a bundled base in a draft before switching. The editor
+uses the selected theme's CSS with shared templates. Theme-specific overrides,
+third-party scripts, video and real member data require a staging check.
+
+## Images and installed apps
+
+Upload a square icon of at least 512 pixels and a welcome cover as PNG or JPEG,
+up to 2 MB, 6 megapixels and 4096 pixels per side. Image processing requires GD.
+A saved image is re-encoded as PNG. Public artwork uses random file names.
+Only use images you can publish. Removing an image from a draft does not erase
+the file needed by another revision. Include these files in storage planning.
+
+Enable the PWA module to set the short name, browser bar and launch background.
+Check the manifest and the 192 and 512 pixel icons after publishing. The device
+decides how to present the launch screen. Existing installs may require a
+refresh or reinstall.
+
+## Extending the design
+
+Opted-in public pages carry the `.ph7-studio` class. Use the CSS variables in
+[studio.css](../static/css/studio.css) for extension surfaces, links, focus,
+spacing, radii and states. Give controls a theme fallback. Keep the foreground
+and background together, including hover states. Run the palette and image
+tests in [DesignStudioTest.php](../_tests/Unit/Root/DesignStudioTest.php).
+The installed application audit exercises drafts, publishing and rollback
+on a disposable installation.
+
+
+## Verify a change
+
+On a fresh disposable installation, follow the existing installed application
+audit in [the release tools](../_tools/installed-app-audit.php). It temporarily
+publishes sample branding, exercises the previous design and resets the theme.
+Run it only on test data. Run unit tests from a separate, uninstalled checkout
+so the local domain and cookie settings come from the unit test fixture.
+
+For a manual check, sign out in another browser window before editing. Verify
+the classic homepage stays familiar, then change the button background, text
+and hover colour. Check sign-in, signup and the project credit with a mouse
+and keyboard. Use the device menu at 1280, 768 and 390 pixels. Check the
+published homepage separately with a phone and a keyboard. Verify hover,
+focus, errors, disabled controls, application icons and dark mode after
+publishing, then restore the original appearance. Confirm that the other
+window never showed the draft.
