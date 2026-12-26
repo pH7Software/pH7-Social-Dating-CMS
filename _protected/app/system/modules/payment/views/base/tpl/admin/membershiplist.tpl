@@ -49,7 +49,7 @@
     <div class="panel-body">
         <p>
             <a href="{{ $design->url('payment', 'admin', 'membershiplist') }}">{lang 'Last 7 days'}</a> ·
-            <a href="{{ $design->url('payment', 'admin', 'membershiplist') }}?days=30">{lang 'Last 30 days'}</a>
+            <a href="{{ $design->url('payment', 'admin', 'membershiplist') }}?days=30">{lang 'Last 30 days and first-week payments'}</a>
         </p>
         {if !$checkout_available}
             <p>{lang 'Checkout history is unavailable. Check the database upgrade status.'}</p>
@@ -86,3 +86,33 @@
         {/if}
     </div>
 </section>
+
+{if $checkout_available && $checkout_days == 30}
+    <section id="first-week-payments" class="panel panel-default">
+        <div class="panel-heading">
+            <h3 class="panel-title">{lang 'How many new members paid in their first week?'}</h3>
+        </div>
+        <div class="panel-body">
+            {if empty($signup_weeks)}
+                <p>{lang 'Neither week has any signups to compare.'}</p>
+            {else}
+                <p>{lang 'Compare two weeks of signups. We leave out the most recent week to give everyone seven days to pay.'}</p>
+                <div class="row">
+                    {each $week in $signup_weeks}
+                        <div class="col-sm-6">
+                            <h4>{lang 'Week starting %0%', escape($week->week_start)}</h4>
+                            <p><strong>{% number_format(100 * $week->payers / $week->signups, 1) %}%</strong>
+                                {lang '%0% of %1% new accounts paid through PayPal', (int)$week->payers, (int)$week->signups}
+                            </p>
+                        </div>
+                    {/each}
+                </div>
+                {if count($signup_weeks) == 1}
+                    <p>{lang 'Only one week had signups. There is no second rate to compare.'}</p>
+                {/if}
+                <p>{lang 'We count each account still on file once. Only live PayPal payments confirmed in the first week qualify.'}</p>
+                <p>{lang 'If the rate drops, check which plans new members can buy. Test the checkout in sandbox mode on a staging site.'}</p>
+            {/if}
+        </div>
+    </section>
+{/if}

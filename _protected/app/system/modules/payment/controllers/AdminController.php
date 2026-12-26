@@ -59,12 +59,16 @@ class AdminController extends MainController
         $this->view->checkout_days = $iDays;
         $this->view->checkout_available = true;
         $this->view->checkout_activity = [];
+        $this->view->signup_weeks = [];
 
         try {
             $this->view->checkout_activity = $this->oPayModel->getPayPalActivity(
                 $oStart->format(UserCoreModel::DATETIME_FORMAT),
                 $sNow
             );
+            if ($iDays === 30) {
+                $this->view->signup_weeks = $this->oPayModel->getFirstWeekPayPalActivity($oEnd);
+            }
         } catch (PDOException) {
             // Keep plan management usable on installations missing the transaction table.
             $this->view->checkout_available = false;

@@ -168,6 +168,33 @@ final class MembershipPresentationTest extends TestCase
         self::assertStringNotContainsString('id="launch-signup-url"', $sHtml);
     }
 
+    public function testFirstWeekReportDistinguishesMissingSignupsFromNoPayments(): void
+    {
+        $sTemplate = 'payment/views/base/tpl/admin/membershiplist.tpl';
+        $aView = [
+            'memberships' => [],
+            'config' => (object)['values' => ['module.setting' => ['currency_code' => 'USD']]],
+            'checkout_days' => 30,
+            'checkout_available' => true,
+            'checkout_activity' => [],
+            'signup_weeks' => []
+        ];
+
+        $sEmpty = $this->renderTemplate($sTemplate, $aView);
+        self::assertStringContainsString('Neither week has any signups to compare.', $sEmpty);
+        self::assertStringNotContainsString('0.0%', $sEmpty);
+
+        $aView['signup_weeks'] = [(object)['week_start' => '2026-01-08', 'payers' => 0, 'signups' => 5]];
+        $sSingle = $this->renderTemplate($sTemplate, $aView);
+        self::assertStringContainsString('Week starting 2026-01-08', $sSingle);
+        self::assertStringContainsString('0 of 5 new accounts paid through PayPal', $sSingle);
+        self::assertStringContainsString('0.0%', $sSingle);
+        self::assertStringContainsString('Only one week had signups.', $sSingle);
+
+        $aView['checkout_available'] = false;
+        self::assertStringNotContainsString('first-week-payments', $this->renderTemplate($sTemplate, $aView));
+    }
+
     private function render(string $sView, array $aVariables): string
     {
         return $this->renderTemplate('payment/views/base/tpl/main/' . $sView . '.tpl', $aVariables);

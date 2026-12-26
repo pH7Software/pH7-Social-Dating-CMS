@@ -136,6 +136,44 @@ class PaymentModel extends UserCoreModel
         return $aRows;
     }
 
+    /**
+     * Allow every signup seven full days before comparing the two preceding weeks.
+     * Only aggregate counts leave the database. A second payment cannot add another member.
+     *
+     * @return list<object>
+     */
+    public function getFirstWeekPayPalActivity(\DateTimeImmutable $oToday): array
+    {
+        $sEarlier = $oToday->modify('-21 days')->format('Y-m-d');
+        $sLater = $oToday->modify('-14 days')->format('Y-m-d');
+        $sMembers = Db::prefix(DbTableName::MEMBER);
+        $sPayments = Db::prefix(DbTableName::PAYMENT_TRANSACTION);
+        $rStmt = Db::getInstance()->prepare(
+            "SELECT CASE WHEN m.joinDate < :split THEN :earlier ELSE :later END AS week_start,
+                COUNT(DISTINCT m.profileId) AS signups, COUNT(DISTINCT p.profile_id) AS payers
+            FROM{$sMembers}AS m
+            LEFT JOIN{$sPayments}AS p ON p.profile_id = m.profileId
+                AND p.provider = :provider AND p.sandbox = 0 AND p.status = 'completed'
+                AND p.created_at >= m.joinDate AND p.completed_at >= p.created_at
+                AND p.completed_at < DATE_ADD(m.joinDate, INTERVAL 7 DAY)
+            WHERE m.profileId <> :ghost AND m.joinDate >= :start AND m.joinDate < :end
+            GROUP BY week_start ORDER BY week_start"
+        );
+        $rStmt->execute([
+            'split' => $sLater,
+            'earlier' => $sEarlier,
+            'later' => $sLater,
+            'provider' => self::PAYPAL_PROVIDER,
+            'ghost' => PH7_GHOST_ID,
+            'start' => $sEarlier,
+            'end' => $oToday->modify('-7 days')->format('Y-m-d')
+        ]);
+        $aRows = $rStmt->fetchAll(\PDO::FETCH_OBJ);
+        Db::free($rStmt);
+
+        return $aRows;
+    }
+
     public function getPayPalCheckout(string $sCheckoutReference): ?\stdClass
     {
         $rStmt = Db::getInstance()->prepare(

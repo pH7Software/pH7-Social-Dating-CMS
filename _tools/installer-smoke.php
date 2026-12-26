@@ -164,6 +164,39 @@ try {
         fail('The installer did not persist the expected schema, administrator, and sample profiles.');
     }
 
+    // Synthetic local records for the admin report. No payment provider is contacted.
+    $oJoin = $oDatabase->prepare(
+        "UPDATE {$sDatabasePrefix}members SET joinDate = CURRENT_DATE - INTERVAL :days DAY WHERE profileId = :id"
+    );
+    foreach ([18, 12, 11] as $iMember => $iDays) {
+        $oJoin->execute(['days' => $iDays, 'id' => $aMemberIds[$iMember]]);
+    }
+    $oPayment = $oDatabase->prepare(
+        "INSERT INTO {$sDatabasePrefix}payment_transactions
+            (checkout_reference_hash, provider, profile_id, membership_id, membership_amount, expected_amount,
+             expected_currency, merchant_account, sandbox, status, created_at, completed_at)
+         SELECT :reference, :provider, profileId, 6, 20, 20, 'USD', 'fixture@ph7builder.test',
+             :sandbox, :status, joinDate, joinDate + INTERVAL :seconds SECOND
+         FROM {$sDatabasePrefix}members WHERE profileId = :id"
+    );
+    foreach ([
+        [0, 'paypal', 0, 'completed', 1],
+        [0, 'paypal', 0, 'completed', 604799], // Same member pays twice.
+        [1, 'paypal', 0, 'completed', 604800], // Exactly seven days is outside the window.
+        [1, 'paypal', 1, 'completed', 60],
+        [2, 'other', 0, 'completed', 60],
+        [2, 'paypal', 0, 'pending', null]
+    ] as $iRow => [$iMember, $sProvider, $iSandbox, $sStatus, $iSeconds]) {
+        $oPayment->execute([
+            'reference' => hash('sha256', 'check-' . $iRow),
+            'provider' => $sProvider,
+            'sandbox' => $iSandbox,
+            'status' => $sStatus,
+            'seconds' => $iSeconds,
+            'id' => $aMemberIds[$iMember]
+        ]);
+    }
+
     $sMemberPasswordHash = password_hash($sMemberPassword, PASSWORD_BCRYPT, ['cost' => 10]);
     if (!is_string($sMemberPasswordHash)) {
         fail('The release member password could not be hashed.');
