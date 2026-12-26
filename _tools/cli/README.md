@@ -14,6 +14,10 @@ Running `php ph7cms setup:install` prints that guidance without changing the sit
 
 ## Operator health report
 
+The web server can use different PHP settings from the command line.
+If the admin sign-in form keeps returning,
+[check browser sessions](../../docs/QUICK_START.md#if-admin-sign-in-keeps-looping).
+
 After installation, run the read-only operator report from the project root:
 
 ```console
@@ -26,10 +30,6 @@ runtime paths, production mode, installer removal, cron-secret configuration,
 mail-transport configuration, and old cache files. It does not send email, run
 cron, alter configuration, or change the database. External delivery,
 schedulers, backups, and providers still require the launch checklist.
-
-The web server can use different PHP settings from the command line.
-If the admin sign-in form keeps returning,
-[check browser sessions](../../docs/QUICK_START.md#if-admin-sign-in-keeps-looping).
 
 ## Prepare a module for installation
 
