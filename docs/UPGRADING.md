@@ -3,6 +3,14 @@
 Automatic in-place upgrades are currently unavailable. Upgrade a staging copy
 manually, verify it, and only then repeat the reviewed procedure in production.
 
+## Moving to a build with Smart Design Studio
+
+On installations upgrading from 20.2.0, keep the existing template selection,
+translated headings and custom assets. The optional Studio settings use the
+existing settings table. Follow the [staging design checks](SMART_DESIGN_STUDIO.md#keeping-a-customised-2020-homepage)
+before publishing a new appearance. Review any theme overrides of the shared
+layout, visitor forms, member profiles, mail, discussion and membership views.
+
 ## 20.2.0 from 20.1.x
 
 The database schema remains `1.6.7`. Back up the application, configuration,

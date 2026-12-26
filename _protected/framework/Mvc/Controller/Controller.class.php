@@ -185,6 +185,7 @@ abstract class Controller extends Core implements Controllable
 
         $aAuthViewVars = [
             'is_admin_auth' => AdminCore::auth(),
+            'can_manage_design' => AdminCore::isAdminPanel() && AdminCore::isRootProfileId((int)$this->session->get('admin_id')),
             'is_user_auth' => UserCore::auth(),
             'is_aff_auth' => AffiliateCore::auth()
         ];
@@ -213,10 +214,17 @@ abstract class Controller extends Core implements Controllable
     {
         $oInfo = M\DbConfig::getMetaMain(PH7_LANG_NAME);
 
+        $aStudio = \PH7\DesignStudioCore::visitor();
+        $this->view->studio = $aStudio;
+        $this->view->studio_classes = \PH7\DesignStudioCore::bodyClass($aStudio);
+        if (!empty($aStudio['name'])) {
+            $this->registry->site_name = htmlspecialchars($aStudio['name'], ENT_QUOTES, 'UTF-8');
+        }
+
         $aMetaVars = [
             'site_name' => $this->registry->site_name,
             'page_title' => $oInfo->pageTitle,
-            'slogan' => $oInfo->slogan,
+            'slogan' => !empty($aStudio['tagline']) ? htmlspecialchars($aStudio['tagline'], ENT_QUOTES, 'UTF-8') : $oInfo->slogan,
             'headline' => $oInfo->headline,
             'meta_description' => $oInfo->metaDescription,
             'meta_keywords' => $oInfo->metaKeywords,
