@@ -131,10 +131,6 @@ class ToolController extends Controller
         $this->view->page_title = $this->sTitle;
         $this->view->h1_title = $this->sTitle;
 
-        $aDumpList = $this->file->getFileList(PH7_PATH_BACKUP_SQL, static::BACKUP_FILE_EXTS);
-        $aDumpList = $this->removePaths($aDumpList);
-        $this->view->aDumpList = $aDumpList;
-
         $oSecurityToken = new Token();
         if ($this->httpRequest->postExists('backup')) {
             if (!$oSecurityToken->check('backup')) {
@@ -144,16 +140,26 @@ class ToolController extends Controller
                 $sSiteName = str_replace([' ', '/', '\\'], '_', $this->registry->site_name);
                 $sCurrentDate = (new CDateTime())->get()->date();
 
-                switch ($this->httpRequest->post('backup_type')) {
+                $sBackupType = $this->httpRequest->post('backup_type');
+                switch ($sBackupType) {
                     case self::SERVER_ACTION:
-                        $sFileName = 'Database-dump.' . $sCurrentDate . '.sql';
-                        (new Backup(PH7_PATH_BACKUP_SQL . $sFileName))->back()->save();
-                        $this->view->msg_success = t('Data dumped into backup file "%0%"', $sFileName);
-                        break;
                     case self::SERVER_ARCHIVE_ACTION:
-                        $sFileName = 'Database-dump.' . $sCurrentDate . '.sql.gz';
-                        (new Backup(PH7_PATH_BACKUP_SQL . $sFileName))->back()->saveArchive();
-                        $this->view->msg_success = t('Data dumped into backup file "%0%"', $sFileName);
+                        $bArchive = $sBackupType === self::SERVER_ARCHIVE_ACTION;
+                        $sFileName = 'Database-dump.' . $sCurrentDate . ($bArchive ? '.sql.gz' : '.sql');
+                        try {
+                            $oBackup = (new Backup(PH7_PATH_BACKUP_SQL . $sFileName))->back();
+                            if ($bArchive) {
+                                $oBackup->saveArchive();
+                            } else {
+                                $oBackup->save();
+                            }
+                            $this->view->msg_success = t('Data dumped into backup file "%0%"', $sFileName);
+                        } catch (\RuntimeException | \ErrorException) {
+                            $this->design->setFlashMsg(
+                                t('Could not save the database backup. Check disk space and backup folder permissions.'),
+                                Design::ERROR_TYPE
+                            );
+                        }
                         break;
                     case self::CLIENT_ACTION:
                         (new Backup($sSiteName . '_' . $sCurrentDate . '.sql'))->back()->download();
@@ -244,6 +250,10 @@ class ToolController extends Controller
             }
         }
         unset($oSecurityToken);
+
+        $aDumpList = $this->file->getFileList(PH7_PATH_BACKUP_SQL, static::BACKUP_FILE_EXTS);
+        $aDumpList = $this->removePaths($aDumpList);
+        $this->view->aDumpList = $aDumpList;
 
         $this->output();
     }
