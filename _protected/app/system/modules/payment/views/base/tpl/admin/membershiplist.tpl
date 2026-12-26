@@ -41,3 +41,47 @@
         </a>
     </p>
 </div>
+
+<section class="panel panel-default">
+    <div class="panel-heading">
+        <h3 class="panel-title">{lang 'Live PayPal checkouts started in the last %0% days', $checkout_days}</h3>
+    </div>
+    <div class="panel-body">
+        <p>
+            <a href="{{ $design->url('payment', 'admin', 'membershiplist') }}">{lang 'Last 7 days'}</a> ·
+            <a href="{{ $design->url('payment', 'admin', 'membershiplist') }}?days=30">{lang 'Last 30 days'}</a>
+        </p>
+        {if !$checkout_available}
+            <p>{lang 'Checkout history is unavailable. Check the database upgrade status.'}</p>
+        {elseif empty($checkout_activity)}
+            <p>{lang 'No live PayPal checkouts recorded for this period.'}</p>
+        {else}
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{lang 'Currency'}</th>
+                            <th scope="col">{lang 'Started'}</th>
+                            <th scope="col">{lang 'Confirmed'}</th>
+                            <th scope="col">{lang 'Pending'}</th>
+                            <th scope="col">{lang 'Gross confirmed amount'}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {each $row in $checkout_activity}
+                            <tr>
+                                <th scope="row">{% escape($row->currency) %}</th>
+                                <td>{% (int)$row->attempts %}</td>
+                                <td>{% (int)$row->confirmed %}</td>
+                                <td>{% (int)$row->pending %}</td>
+                                <td>{% escape((string)$row->gross) %}</td>
+                            </tr>
+                        {/each}
+                    </tbody>
+                </table>
+            </div>
+            <p>{lang 'One member can start several checkouts. Pending includes visits that never reached PayPal. Gross amounts exclude adjustments for refunds and fees.'}</p>
+            <p>{lang 'If a payment appears in PayPal but access is missing, compare the transaction with your records and check notification delivery before asking anyone to pay again.'}</p>
+        {/if}
+    </div>
+</section>

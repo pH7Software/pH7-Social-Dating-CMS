@@ -98,6 +98,32 @@ class PaymentModel extends UserCoreModel
         return $bCreated;
     }
 
+    /**
+     * Count retained live checkout references by creation date, including retries.
+     * Only locally confirmed payments contribute to the gross amount.
+     *
+     * @return list<object>
+     */
+    public function getPayPalActivity(string $sStart, string $sEnd): array
+    {
+        $rStmt = Db::getInstance()->prepare(
+            "SELECT expected_currency AS currency, COUNT(*) AS attempts,
+                SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS confirmed,
+                SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending,
+                SUM(CASE WHEN status = 'completed' THEN expected_amount ELSE 0 END) AS gross
+            FROM" . Db::prefix(DbTableName::PAYMENT_TRANSACTION) .
+            "WHERE provider = :provider AND sandbox = 0
+                AND status IN ('pending', 'completed')
+                AND created_at >= :start AND created_at < :end
+            GROUP BY expected_currency ORDER BY expected_currency"
+        );
+        $rStmt->execute(['provider' => self::PAYPAL_PROVIDER, 'start' => $sStart, 'end' => $sEnd]);
+        $aRows = $rStmt->fetchAll(\PDO::FETCH_OBJ);
+        Db::free($rStmt);
+
+        return $aRows;
+    }
+
     public function getPayPalCheckout(string $sCheckoutReference): ?\stdClass
     {
         $rStmt = Db::getInstance()->prepare(
