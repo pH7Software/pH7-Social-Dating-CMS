@@ -194,13 +194,24 @@ final class HealthReport
                 : 'Configure PH7_MAILER_DSN or a working server sendmail transport.'
         );
 
-        foreach (self::CRON_INTERVAL_HOURS as $sJob => $iHours) {
-            $aChecks[] = $this->checkCronStart($sJob, $iHours, $bRequireRecentCron);
+        return [...$aChecks, ...$this->collectCronStarts($bRequireRecentCron), $this->checkCacheAge()];
+    }
+
+    /**
+     * Read only the four local delay markers for the admin dashboard.
+     *
+     * @return list<string>
+     */
+    public function cronStartsToReview(): array
+    {
+        $aJobs = [];
+        foreach ($this->collectCronStarts(false) as $aCheck) {
+            if ($aCheck['status'] === 'warning') {
+                $aJobs[] = $aCheck['name'];
+            }
         }
 
-        $aChecks[] = $this->checkCacheAge();
-
-        return $aChecks;
+        return $aJobs;
     }
 
     public static function hasFailures(array $aChecks): bool
@@ -258,6 +269,16 @@ final class HealthReport
             'temporary data' => $this->sProtectedRoot . '/data/tmp',
             'backups' => $this->sProtectedRoot . '/data/backup'
         ];
+    }
+
+    private function collectCronStarts(bool $bRequireRecentCron): array
+    {
+        $aChecks = [];
+        foreach (self::CRON_INTERVAL_HOURS as $sJob => $iHours) {
+            $aChecks[] = $this->checkCronStart($sJob, $iHours, $bRequireRecentCron);
+        }
+
+        return $aChecks;
     }
 
     /** The scheduler writes its delay marker before the job body runs. */

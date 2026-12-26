@@ -82,6 +82,10 @@ final class HealthReportTest extends TestCase
             $iNow
         );
 
+        self::assertSame(
+            ['24h/Birthday', '96h/BannedIp', '96h/Database', '96h/General'],
+            $oReport->cronStartsToReview()
+        );
         $aFirstRun = $oReport->collect();
         self::assertFalse(HealthReport::hasFailures($aFirstRun));
         self::assertSame('warning', $this->checkStatus($aFirstRun, '24h/Birthday'));
@@ -100,6 +104,8 @@ final class HealthReportTest extends TestCase
         self::assertFalse(HealthReport::hasFailures($aChecks));
         self::assertStringContainsString(gmdate('Y-m-d H:i:s', (int)$sTime), json_encode($aChecks, JSON_THROW_ON_ERROR));
 
+        self::assertSame(['96h/Database', '96h/General'], $oReport->cronStartsToReview());
+
         $aStrict = $oReport->collect(true);
         self::assertTrue(HealthReport::hasFailures($aStrict));
         self::assertSame('fail', $this->checkStatus($aStrict, '96h/General'));
@@ -108,6 +114,7 @@ final class HealthReportTest extends TestCase
 
         file_put_contents($sDir . 'general.txt', (string)$iNow);
         file_put_contents($sDir . 'database.txt', (string)$iNow);
+        self::assertSame([], $oReport->cronStartsToReview());
         self::assertFalse(HealthReport::hasFailures($oReport->collect(true)));
     }
 

@@ -29,6 +29,11 @@ schedulers, backups, and providers still require the launch checklist.
 
 ### Detect missed scheduled jobs
 
+The admin dashboard names jobs without a recent recorded start. Select
+**Review start times** to see the last start in UTC or a suggested check.
+A new installation can show this notice until the first scheduled runs.
+The setup checklist tracks site configuration separately.
+
 Open **Admin → Launch readiness** or run the report on the server that handles
 the cron requests. Check the UTC start times for `24h/Birthday` and the three
 96-hour jobs, `BannedIp`, `Database` and `General`. A start means the request
