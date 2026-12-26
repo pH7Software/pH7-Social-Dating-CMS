@@ -21,6 +21,11 @@ php _tools/cli/ph7cms health:report
 php _tools/cli/ph7cms health:report --json
 ```
 
+The report checks whether the CLI user can read the site's `_constants.php`
+without executing it. It reads `_protected/app/configs/config.ini` for the
+database checks. For a failed first visit, see the
+[recovery steps](../../docs/QUICK_START.md#if-the-homepage-or-admin-page-fails-to-open).
+
 It checks PHP and MySQL compatibility, required extensions, schema version,
 runtime paths, production mode, installer removal, cron-secret configuration,
 mail-transport configuration, and old cache files. It does not send email, run

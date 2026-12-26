@@ -105,12 +105,27 @@ final class HealthReport
     public function collect(): array
     {
         $aChecks = $this->collectQuickChecks();
+        $sStartupPath = $this->path('_constants.php');
+        $bStartupReadable = is_file($sStartupPath) && is_readable($sStartupPath);
+        $this->addCheck(
+            $aChecks,
+            'Site configuration',
+            $bStartupReadable,
+            $bStartupReadable
+                ? 'This PHP process can read _constants.php.'
+                : 'Check access to _constants.php in the site root. Restore a missing file from the matching backup.'
+        );
+
         $sConfigPath = $this->sProtectedRoot . '/app/configs/config.ini';
         $aConfig = is_file($sConfigPath)
             ? @parse_ini_file($sConfigPath, true, INI_SCANNER_TYPED)
             : false;
         if (!is_array($aConfig)) {
-            $aChecks[] = $this->check('Installation', 'fail', 'Application configuration is missing or unreadable.');
+            $aChecks[] = $this->check(
+                'Installation',
+                'fail',
+                'Check app/configs/config.ini in the protected folder. Verify its location, read access and INI syntax.'
+            );
 
             return $aChecks;
         }
