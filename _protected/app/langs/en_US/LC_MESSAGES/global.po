@@ -2082,6 +2082,10 @@ msgstr ""
 msgid "Install Module Finished"
 msgstr ""
 
+#: _protected/app/system/modules/admin123/controllers/ModuleController.php:94
+msgid "Another copy is already in place. Review the two module folders before continuing."
+msgstr ""
+
 #: _protected/app/system/modules/admin123/controllers/ModuleController.php:83
 msgid "Uninstall Module Finished"
 msgstr ""
@@ -14341,6 +14345,18 @@ msgstr ""
 
 #: _protected/app/system/modules/admin123/views/base/tpl/module/to_install.inc.tpl:18
 msgid "License:"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/module/to_uninstall.inc.tpl:6
+msgid "Uninstalling can erase saved data. Back up your files and database first."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/module/to_uninstall.inc.tpl:19
+msgid "Keep the installed copy. Move the extra folder out of _repository/module/ before continuing."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/module/to_install.inc.tpl:17
+msgid "This folder is already in use. To update the module, follow the instructions in your package."
 msgstr ""
 
 #: _protected/app/system/modules/admin123/views/base/tpl/module/to_install.inc.tpl:21

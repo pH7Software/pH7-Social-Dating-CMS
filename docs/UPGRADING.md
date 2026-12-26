@@ -3,6 +3,26 @@
 Automatic in-place upgrades are currently unavailable. Upgrade a staging copy
 manually, verify it, and only then repeat the reviewed procedure in production.
 
+## Updating an optional module
+
+Back up the files and database together. Restore that backup to a private
+staging site. Check the author’s update instructions and the supported core,
+PHP and database versions for the exact ZIP.
+
+**Keep the installed module in place when preparing an update.** Clicking
+**Uninstall** can delete saved events, reservations and other module data.
+
+If Module Manager lists the same folder twice, leave the live copy in
+`_protected/app/modules/` alone. Compare both copies with your backups.
+Move only the extra copy out of `_repository/module/` to a private folder
+outside the web root. Reload Modules to confirm that only one copy is listed.
+You can now follow the update instructions.
+
+On staging, follow the module’s update steps and clear the application
+and template caches. Test an existing member’s saved data and a new action.
+For example, check that a booked event keeps its attendees and seat limit.
+Rehearse rollback before repeating the procedure in production.
+
 ## 20.2.0 from 20.1.x
 
 The database schema remains `1.6.7`. Back up the application, configuration,

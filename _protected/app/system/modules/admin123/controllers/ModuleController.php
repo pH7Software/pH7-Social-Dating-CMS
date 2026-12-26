@@ -87,7 +87,16 @@ class ModuleController extends Controller
     private function finishModuleAction(int $iAction, string $sTitle, string $sTemplate): void
     {
         $this->oModule->setPath($this->sModsDirModFolder);
-        $this->oModule->run($iAction);
+
+        if ($this->oModule->run($iAction) === false) {
+            Header::redirect(
+                Uri::get(PH7_ADMIN_MOD, 'module', 'index'),
+                t('Another copy is already in place. Review the two module folders before continuing.'),
+                Design::ERROR_TYPE
+            );
+
+            return;
+        }
 
         $iDestination = $iAction === Module::INSTALL ? Module::UNINSTALL : Module::INSTALL;
         if (!$this->oModule->checkModFolder($iDestination, $this->sModsDirModFolder)
