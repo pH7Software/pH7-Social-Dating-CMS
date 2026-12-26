@@ -44,6 +44,7 @@ class AdminController extends MainController
             $this->sTitle = t('Memberships List');
             $this->view->page_title = $this->sTitle;
             $this->view->h2_title = $this->sTitle;
+            $this->view->upcoming_expiries = $this->oPayModel->getUpcomingExpiries();
             $this->view->memberships = $oMembership;
             $this->output();
         }

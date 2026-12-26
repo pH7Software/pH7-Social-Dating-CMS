@@ -61,6 +61,36 @@ class PaymentModel extends UserCoreModel
         $this->orm->delete(DbTableName::MEMBERSHIP, 'groupId', $iGroupId);
     }
 
+    /**
+     * Count active accounts by plan, even if the plan is closed to new signups.
+     *
+     * @return list<object>
+     */
+    public function getUpcomingExpiries(): array
+    {
+        $rStmt = Db::getInstance()->prepare(
+            'SELECT g.name, COUNT(*) AS total FROM' . Db::prefix(DbTableName::MEMBER) . 'AS m
+            INNER JOIN' . Db::prefix(DbTableName::MEMBERSHIP) . 'AS g USING(groupId)
+            WHERE m.active = 1 AND m.ban = 0 AND g.expirationDays > 0
+                AND m.groupId NOT IN (:visitorGroup, :pendingGroup)
+                AND m.membershipDate <= :currentTime
+                AND DATE_ADD(m.membershipDate, INTERVAL g.expirationDays DAY)
+                    BETWEEN :start AND DATE_ADD(:windowStart, INTERVAL 7 DAY)
+            GROUP BY g.groupId, g.name ORDER BY g.name'
+        );
+        $rStmt->execute([
+            'visitorGroup' => self::VISITOR_GROUP,
+            'pendingGroup' => self::PENDING_GROUP,
+            'currentTime' => $this->sCurrentDate,
+            'start' => $this->sCurrentDate,
+            'windowStart' => $this->sCurrentDate
+        ]);
+        $aCounts = $rStmt->fetchAll(\PDO::FETCH_OBJ);
+        Db::free($rStmt);
+
+        return $aCounts;
+    }
+
     public function createPayPalCheckout(
         string $sCheckoutReference,
         int $iProfileId,

@@ -1,3 +1,17 @@
+<section id="membership-expiries">
+    <h3>{lang 'Memberships expiring in the next 7 days'}</h3>
+    {if empty($upcoming_expiries)}
+        <p>{lang 'No upcoming expiries for active members.'}</p>
+    {else}
+        <ul>
+            {each $plan in $upcoming_expiries}
+                <li>{% escape($plan->name) %}: <strong>{% (int)$plan->total %}</strong></li>
+            {/each}
+        </ul>
+        <p>{lang 'These counts include manual assignments. Check renewals and cancellations before contacting members.'}</p>
+    {/if}
+</section>
+
 <table class="center">
     <tr>
         <th>{lang 'Group ID#'}</th>
