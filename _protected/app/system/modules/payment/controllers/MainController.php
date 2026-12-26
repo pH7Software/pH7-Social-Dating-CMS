@@ -110,7 +110,6 @@ class MainController extends Controller
         if (empty($iMembershipId) || empty($oMembershipData)) {
             $this->displayPageNotFound(t('No membership found!'));
         } else {
-            // Adding the stylesheet for gateway logos
             $this->design->addCss(
                 PH7_LAYOUT . PH7_SYS . PH7_MOD . $this->registry->module . PH7_SH . PH7_TPL . PH7_TPL_MOD_NAME . PH7_SH . PH7_CSS,
                 'common.css'
@@ -125,6 +124,17 @@ class MainController extends Controller
             $this->view->is_purchasable_membership = in_array(true, $aPaymentGateways, true)
                 && PaymentCheckout::isPurchasableMembership($oMembershipData);
             if ($this->view->is_purchasable_membership) {
+                $oCurrent = $this->oUserModel->getMembershipDetails($this->iProfileId);
+                $oExpiry = MembershipCalendar::expiryDate(
+                    $oCurrent->membershipDate ?? null,
+                    (int)($oCurrent->expirationDays ?? 0)
+                );
+                if ($oExpiry !== null && $oExpiry > new \DateTimeImmutable()) {
+                    $this->view->current_expiry = $oExpiry->format(
+                        $this->config->values['language.application']['textual_date_format']
+                    );
+                }
+
                 $this->view->checkout_token = (new Token())->generate(
                     PaymentCheckout::getTokenName($iMembershipId)
                 );
@@ -152,6 +162,7 @@ class MainController extends Controller
 
                 $this->view->is_purchasable_membership = in_array(true, $aPaymentGateways, true);
             }
+
             $this->view->payment_gateways = $aPaymentGateways;
             $this->output();
         }
@@ -289,9 +300,8 @@ class MainController extends Controller
         $oInfo = $this->oUserModel->getMembershipDetails($this->iProfileId);
         $this->view->expirationDate = t('Never');
         $this->view->expiry_calendar = null;
-        if ((int)$oInfo->expirationDays > 0 && !empty($oInfo->membershipDate)) {
-            $oExpiry = (new \DateTimeImmutable($oInfo->membershipDate))
-                ->add(new \DateInterval(sprintf('P%dD', $oInfo->expirationDays)));
+        $oExpiry = MembershipCalendar::expiryDate($oInfo->membershipDate, (int)$oInfo->expirationDays);
+        if ($oExpiry !== null) {
             $this->view->expirationDate = $oExpiry->format($this->config->values['language.application']['textual_date_format']);
             $this->view->expiry_calendar = MembershipCalendar::expiryEvent($oExpiry, new \DateTimeImmutable());
         }

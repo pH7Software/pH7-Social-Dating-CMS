@@ -15,6 +15,15 @@ final class MembershipCalendar
     {
     }
 
+    public static function expiryDate(?string $sStart, int $iDays): ?\DateTimeImmutable
+    {
+        if (empty($sStart) || $iDays <= 0) {
+            return null;
+        }
+
+        return (new \DateTimeImmutable($sStart))->add(new \DateInterval(sprintf('P%dD', $iDays)));
+    }
+
     public static function expiryEvent(\DateTimeImmutable $oExpiry, \DateTimeImmutable $oNow): ?string
     {
         if ($oExpiry <= $oNow) {

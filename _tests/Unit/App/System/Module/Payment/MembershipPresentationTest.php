@@ -45,7 +45,7 @@ final class MembershipPresentationTest extends TestCase
             'currency_sign' => '$', 'currency_code' => 'USD', 'vat_rate' => 20,
             'sandbox.enabled' => 1, 'paypal.email' => 'merchant@example.com'
         ];
-        $sHtml = $this->render('pay', [
+        $aCheckout = [
             'config' => $oConfig,
             'membership' => (object)['name' => 'Gold <Plus>', 'price' => '10.00', 'groupId' => 5, 'expirationDays' => '30'],
             'payment_gateways' => ['paypal' => true, 'stripe' => false, '2co' => false],
@@ -53,12 +53,23 @@ final class MembershipPresentationTest extends TestCase
             'total_price' => '12.00',
             'paypal_checkout_reference' => str_repeat('a', 40),
             'url_tpl_mod_img' => ''
-        ]);
+        ];
+        $sHtml = $this->render('pay', $aCheckout);
         self::assertStringContainsString('Gold &lt;Plus&gt;', $sHtml);
         self::assertStringContainsString('One-time payment for 30 days', $sHtml);
         self::assertStringContainsString('$12.00', $sHtml);
         self::assertStringContainsString('including 20% VAT', $sHtml);
         self::assertStringContainsString('www.sandbox.paypal.com', $sHtml);
+        self::assertStringNotContainsString('Unused time', $sHtml);
+
+        $aCheckout['current_expiry'] = 'Feb 29, 2028 <local>';
+        $sReview = $this->render('pay', $aCheckout);
+        self::assertStringContainsString('Feb 29, 2028 &lt;local&gt;', $sReview);
+        self::assertStringContainsString('payment/main/info', $sReview);
+        self::assertStringContainsString('$12.00', $sReview);
+        self::assertStringContainsString('Unused time does not carry over.', $sReview);
+        self::assertStringContainsString('www.sandbox.paypal.com', $sReview);
+        self::assertLessThan(strpos($sReview, 'www.sandbox.paypal.com'), strpos($sReview, 'Unused time'));
     }
 
     public function testPlansShowOneTimePricesForEachDuration(): void
@@ -89,6 +100,15 @@ final class MembershipPresentationTest extends TestCase
         $sHtml = $this->render('membership', $aMembershipVariables);
         self::assertSame(3, substr_count($sHtml, 'payment/main/pay/5'));
         self::assertStringNotContainsString('user/signup/step1', $sHtml);
+    }
+
+    public function testExpiryUsesTheCurrentTermEvenWhenItSpansLeapDay(): void
+    {
+        $oExpiry = MembershipCalendar::expiryDate('2028-01-30 14:15:00', 30);
+        self::assertSame('2028-02-29 14:15:00', $oExpiry?->format('Y-m-d H:i:s'));
+        self::assertNull(MembershipCalendar::expiryDate('2028-01-30 14:15:00', 0));
+        self::assertNull(MembershipCalendar::expiryDate(null, 30));
+        self::assertNull(MembershipCalendar::expiryDate('', 30));
     }
 
     public function testExpiryDownloadUsesTheDisplayedDayWithoutIdentifyingTheSiteOrPlan(): void
