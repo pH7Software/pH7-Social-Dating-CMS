@@ -62,6 +62,11 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
+    // The offline page reloads on reconnect. Never offer to replay a form submission.
+    if (request.method !== 'GET') {
+        return;
+    }
+
     // Page navigations: network-first with an offline fallback
     if (request.mode === 'navigate') {
         event.respondWith(navigationNetworkFirst(event));
@@ -72,14 +77,13 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    event.respondWith(cacheFirst(request));
+    event.respondWith(cacheFirst(event));
 });
 
 const isCacheableRequest = (request) => {
     const url = new URL(request.url);
 
-    return request.method === 'GET' &&
-        url.origin === location.origin &&
+    return url.origin === location.origin &&
         CACHEABLE_DESTINATIONS.indexOf(request.destination) !== -1;
 };
 
@@ -97,7 +101,7 @@ const navigationNetworkFirst = async (event) => {
 
         return await fetch(event.request);
     } catch (error) {
-        const cachedOfflinePage = await caches.match(OFFLINE_PAGE_URL);
+        const cachedOfflinePage = await matchCache(OFFLINE_PAGE_URL);
         if (cachedOfflinePage) {
             return cachedOfflinePage;
         }
@@ -118,24 +122,39 @@ const minimalOfflineResponse = () => {
     );
 };
 
-const cacheFirst = async (request) => {
-    const cachedResponse = await caches.match(request);
+// Cache Storage can be unavailable even when the network is working.
+const matchCache = async (request) => {
+    try {
+        return await caches.match(request);
+    } catch {
+        return undefined;
+    }
+};
+
+const cacheFirst = async (event) => {
+    const { request } = event;
+    const cachedResponse = await matchCache(request);
     if (cachedResponse) {
         return cachedResponse;
     }
 
     const response = await fetch(request);
     if (isResponseValid(response)) {
-        const sCacheName = request.destination === 'image' ? IMAGE_CACHE_NAME : STATIC_CACHE_NAME;
-        const cache = await caches.open(sCacheName);
-        await cache.put(request, response.clone());
-
-        if (request.destination === 'image') {
-            trimCache(IMAGE_CACHE_NAME, MAX_IMAGE_CACHE_ENTRIES);
-        }
+        // A slow write or a full device must not block delivery of a downloaded asset.
+        event.waitUntil(cacheAsset(request, response.clone()).catch(() => null));
     }
 
     return response;
+};
+
+const cacheAsset = async (request, response) => {
+    const sCacheName = request.destination === 'image' ? IMAGE_CACHE_NAME : STATIC_CACHE_NAME;
+    const cache = await caches.open(sCacheName);
+    await cache.put(request, response);
+
+    if (request.destination === 'image') {
+        await trimCache(IMAGE_CACHE_NAME, MAX_IMAGE_CACHE_ENTRIES);
+    }
 };
 
 /**
