@@ -52,9 +52,10 @@ class ProfileController extends ProfileBaseController
                 $this->redirectToCoolProfileStyle();
             }
 
-            // The admins can view all profiles. And profile views won't be increased when admins visit a profile
-            if ($this->isNotAdmin()) {
-                $this->initPrivacy($oUser);
+            if (!$this->checkProfilePrivacy($oUser)) {
+                $this->output();
+
+                return;
             }
 
             // Assign the profile background image to the view
@@ -193,15 +194,6 @@ class ProfileController extends ProfileBaseController
     private function doesProfileExist(stdClass $oUser): bool
     {
         return !empty($oUser->username) && $this->str->equalsIgnoreCase($this->sUsername, $oUser->username);
-    }
-
-
-    /**
-     * @return bool TRUE if the admin is not logged in (TRUE as well if the admin use "login as user").
-     */
-    private function isNotAdmin(): bool
-    {
-        return !AdminCore::auth() || UserCore::isAdminLoggedAs();
     }
 
     /**
