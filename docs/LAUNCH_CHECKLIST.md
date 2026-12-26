@@ -113,6 +113,15 @@ you serve.
 
 ## Memberships and payments
 
+Check the payment mode in **Admin → Launch readiness** before a test. The
+dashboard counts local settings. A full bar cannot confirm delivery or access.
+Use sandbox accounts on staging. A live checkout can charge real money.
+
+- [ ] Join with a new test account before checkout. Check which plan the
+      account gets. If a priced plan is intentional at signup, confirm the
+      offer explains why members would pay. Otherwise choose the starting
+      plan in **General Settings → Registration → Default Membership Group**.
+
 - [ ] Every membership name, permission, price, currency, duration, renewal,
       cancellation, and refund statement matches what the checkout promises.
 - [ ] Unused gateways are disabled and no example keys remain.
