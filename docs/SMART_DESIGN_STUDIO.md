@@ -2,11 +2,13 @@
 
 ## Keep your homepage and change the buttons
 
-Sign in with the original administrator account. In **Settings → General →
-Design (colors)** select custom primary buttons. Pick the background, text
+Sign in with the original administrator account. Open **Setting → Customisation** (also under
+**General → Customisation**) and choose **Use custom colors** for primary buttons. Pick the background, text
 and hover colours, then save. Check sign-in, signup and the footer credit.
 The stylesheet address changes with the palette, so visitors can see the new
-colours on their next page load. Choose theme colours to remove this override.
+colours on their next page load. If the label is difficult to read, the
+renderer adjusts its colour and, when needed, the hover shade to maintain
+4.5:1 against both backgrounds. Your original settings remain editable. Choose theme colours to remove this override.
 
 To edit the welcome headline or signup text, open **General → Visitor headings**
 in the language you want to change. The Studio has a shortcut to those fields.

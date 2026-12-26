@@ -15892,7 +15892,7 @@ msgid "Use custom colors"
 msgstr ""
 
 #: _protected/app/system/modules/admin123/forms/SettingForm.php
-msgid "Applies to sign-in, signup and other primary buttons. Choose contrasting colors for the text and both backgrounds."
+msgid "Changes sign-in, signup and other primary buttons without changing the layout. Text and hover colors adjust for readability."
 msgstr ""
 
 #: _protected/app/system/modules/admin123/forms/SettingForm.php
@@ -15909,4 +15909,7 @@ msgstr ""
 
 #: _protected/app/system/modules/admin123/forms/processing/SettingFormProcess.php
 msgid "Choose all three button colors or use theme colors."
+msgstr ""
+
+msgid "Customisation"
 msgstr ""

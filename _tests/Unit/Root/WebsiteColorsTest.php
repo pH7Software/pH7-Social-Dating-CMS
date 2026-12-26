@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace PH7\Test\Unit\Root;
 
 use PH7\Framework\Mvc\Model\DbConfig;
+use PH7\DesignPaletteCore;
 use PH7\DesignStudioCore;
 use PHPUnit\Framework\TestCase;
 
@@ -72,6 +73,23 @@ final class WebsiteColorsTest extends TestCase
         self::$aSettings['buttonHoverColor'] = 'invalid';
         self::assertSame($sDefaultVersion, DesignStudioCore::colourVersion());
         self::assertSame($aDefaults, DesignStudioCore::withButtons($aDefaults));
+    }
+
+    public function testPaleHomepageButtonsRetainTheirBackgroundAndReadableTextInBothStates(): void
+    {
+        $aColors = DesignPaletteCore::buttonColours('#ffffaa', '#ffffff', '#000000');
+        self::assertSame('#ffffaa', $aColors['button']);
+        foreach (['button', 'hover'] as $sKey) {
+            self::assertGreaterThanOrEqual(4.5, DesignPaletteCore::contrast($aColors[$sKey], $aColors['label']));
+        }
+        $sCss = $this->renderColors([
+            'buttonColor' => '#ffffaa',
+            'buttonTextColor' => '#ffffff',
+            'buttonHoverColor' => '#000000'
+        ]);
+        self::assertStringContainsString('color: ' . $aColors['label'], $sCss);
+        self::assertStringContainsString('background: ' . $aColors['hover'], $sCss);
+        self::assertStringContainsString('color: inherit !important', $sCss);
     }
 
     public function testInvalidHoverColorCannotReplacePartOfTheTheme(): void

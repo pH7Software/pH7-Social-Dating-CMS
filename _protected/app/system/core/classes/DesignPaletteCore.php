@@ -55,6 +55,18 @@ final class DesignPaletteCore
         throw new \InvalidArgumentException('No common foreground.');
     }
 
+    /** Keep the selected background, including light brand colours on an existing homepage. */
+    public static function buttonColours(string $sButton, string $sLabel, string $sHover): array
+    {
+        if (self::contrast($sLabel, $sButton) < 4.5 || self::contrast($sLabel, $sHover) < 4.5) {
+            // Opposite backgrounds may have no common label. Prioritise the resting state.
+            $sLabel = self::readable($sLabel, [$sButton]);
+            $sHover = self::readable($sHover, [$sLabel]);
+        }
+
+        return ['button' => $sButton, 'label' => $sLabel, 'hover' => $sHover];
+    }
+
     /** @return array<string,string> */
     public static function tokens(array $aDesign, bool $bDark): array
     {

@@ -347,7 +347,7 @@ prove inbox delivery.
    headings for the language shown. Clear an optional override to restore the
    translated default. A blank promotional heading restores the localised
    location text. Personal invitations keep their own greeting.
-   In **Design (colors)**, leave **Primary buttons** on **Use theme colors**
+   In **Customisation**, leave **Primary buttons** on **Use theme colors**
    to keep the original gradient. Choose **Use custom colors** to set the
    background, text and hover background for login, signup and other primary
    buttons. Check the text against both backgrounds before saving. Switch back

@@ -66,20 +66,22 @@ if ($sButtonColor !== '') {
         && preg_match('/^#[0-9a-f]{6}$/iD', $sButtonText)
         && preg_match('/^#[0-9a-f]{6}$/iD', $sButtonHover)
     ) {
+        $aButtons = DesignPaletteCore::buttonColours($sButtonColor, $sButtonText, $sButtonHover);
         $sButtons = 'body :is(.btn-primary, .btn-success, form button[type="submit"]:not(.btn), footer .ft_copy p a)';
         printf(
-            '%s {background: %s !important; border-color: %s !important; color: %s !important; text-shadow: none}',
+            '%s {background: %s !important; border-color: %s !important; color: %s !important; text-shadow: none; filter: none !important}',
             $sButtons,
             $sButtonColor,
             $sButtonColor,
-            $sButtonText
+            $aButtons['label']
         );
+        printf('%s :is(strong, span, i) {color: inherit !important}', $sButtons);
         printf(
             '%s:is(:hover, :focus-visible, :active):not(:disabled):not(.disabled) ' .
             '{background: %s !important; border-color: %s !important; filter: none}',
             $sButtons,
-            $sButtonHover,
-            $sButtonHover
+            $aButtons['hover'],
+            $aButtons['hover']
         );
     }
 }

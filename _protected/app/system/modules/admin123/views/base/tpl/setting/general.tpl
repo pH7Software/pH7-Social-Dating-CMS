@@ -4,7 +4,7 @@
 <ol id="toc">
     <li><a href="#general"><span>{lang 'General Settings'}</span></a></li>
     <li><a href="#icon"><span>{lang 'Logo'}</span></a></li>
-    <li><a href="#design"><span>{lang 'Design (colors)'}</span></a></li>
+    <li><a href="#design"><span>{lang 'Customisation'}</span></a></li>
     <li><a href="#registration"><span>{lang 'Registration'}</span></a></li>
     {if $is_video_enabled OR $is_picture_enabled}
         <li><a href="#pic_vid"><span>{lang 'Picture and Video'}</span></a></li>
