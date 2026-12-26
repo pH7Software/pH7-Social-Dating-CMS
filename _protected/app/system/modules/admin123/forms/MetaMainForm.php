@@ -48,9 +48,9 @@ class MetaMainForm
 
         $oForm->addElement(new Textbox(t('Home page title:'), 'page_title', ['value' => $oMeta->pageTitle, 'validation' => new Str(2, 100), 'required' => 1]));
 
-        $oForm->addElement(new Textbox(t('Headline:'), 'headline', ['description' => t('Right headline mainly displaying on the visitors homepage'), 'value' => $oMeta->headline, 'validation' => new Str(2, 50), 'required' => 1]));
+        $oForm->addElement(new Textbox(t('Headline:'), 'headline', ['description' => t('The heading above the homepage sign-up form. You can also edit it in General Settings for the current language.'), 'value' => $oMeta->headline, 'validation' => new Str(2, 50), 'required' => 1]));
 
-        $oForm->addElement(new Textbox(t('Slogan:'), 'slogan', ['description' => t('Left slogan (headline) mainly displaying on the visitors homepage'), 'value' => $oMeta->slogan, 'validation' => new Str(Form::MIN_STRING_FIELD_LENGTH, Form::MAX_STRING_FIELD_LENGTH), 'required' => 1]));
+        $oForm->addElement(new Textbox(t('Slogan:'), 'slogan', ['description' => t('The heading above the homepage introduction. You can also edit it in General Settings for the current language.'), 'value' => $oMeta->slogan, 'validation' => new Str(Form::MIN_STRING_FIELD_LENGTH, Form::MAX_STRING_FIELD_LENGTH), 'required' => 1]));
 
         $oForm->addElement(new Textarea(t('SEO text:'), 'promo_text', ['description' => t('Promotional text displaying on the visitors homepage.'), 'value' => $oMeta->promoText, 'required' => 1]));
 

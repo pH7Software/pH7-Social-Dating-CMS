@@ -6,6 +6,6 @@
 {/if}
 
 <div class="s_tMarg" id="promo_text">
-    <h2>{lang 'Meet people near %0% who share your interests', $design->geoIp(false)}</h2>
+    <h2>{if !empty($promo_heading)}{promo_heading}{else}{lang 'Meet people near %0% who share your interests', $design->geoIp(false)}{/if}</h2>
     {promo_text}
 </div>

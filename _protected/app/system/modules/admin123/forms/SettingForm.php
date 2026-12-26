@@ -78,6 +78,8 @@ class SettingForm
 
         $oForm->addElement(new Select(t('Splash Homepage:'), 'splash_page', ['1' => t('Enable (recommended)'), '0' => t('Disable')], ['description' => t('Use the Splash Page for visitors (not logged), otherwise the classic page will be used. <br /><em>Available only if "User" is the Default Module.</em>'), 'value' => DbConfig::getSetting('splashPage'), 'required' => 1]));
 
+        self::addVisitorHeadings($oForm);
+
         $oForm->addElement(new Select(t('Background Splash Video:'), 'bg_splash_vid', ['1' => t('Enable'), '0' => t('Disable')], ['description' => t('Enable/Disable the "Animated Video" on the Splash Homepage. <br /><em>Available only if "User" is the Default Module.</em>'), 'value' => DbConfig::getSetting('bgSplashVideo'), 'required' => 1]));
 
         $oForm->addElement(new Select(t('Display Profiles on Guest Homepage:'), 'users_block', ['1' => t('Enable'), '0' => t('Disable')], ['description' => t('Display or not the newest users on the homepage for visitors. <br /><em>Available only if "User" is the Default Module.</em>'), 'value' => DbConfig::getSetting('usersBlock'), 'required' => 1]));
@@ -479,6 +481,43 @@ class SettingForm
         $oForm->addElement(new Button(t('Save'), 'submit', ['icon' => 'check']));
 
         $oForm->render();
+    }
+
+    private static function addVisitorHeadings(\PFBC\Form $oForm): void
+    {
+        $oMeta = DbConfig::getMetaMain(PH7_LANG_NAME);
+        $oForm->addElement(new HTMLExternal('<h3 id="visitor-headings" tabindex="-1">' . t('Visitor headings (%0%)', escape(PH7_LANG_NAME)) . '</h3>'));
+        $oForm->addElement(new HTMLExternal('<p>' . t('These changes apply to the language shown above. The homepage heading and slogan are also shared with the Meta Tags editor.') . '</p>'));
+        $oForm->addElement(new Textbox(t('Homepage sign-up heading:'), 'headline', [
+            'value' => $oMeta->headline,
+            'validation' => new Str(2, 50),
+            'required' => 1
+        ]));
+        $oForm->addElement(new Textbox(t('Homepage slogan:'), 'slogan', [
+            'value' => $oMeta->slogan,
+            'validation' => new Str(2, 191),
+            'required' => 1
+        ]));
+        $oForm->addElement(new Textbox(t('Promotional heading:'), 'promo_heading', [
+            'description' => t('Leave blank to show the translated heading with the visitor’s location.'),
+            'value' => DbConfig::getLanguageSetting('promoHeading'),
+            'validation' => new Str(1, 150)
+        ]));
+        $oForm->addElement(new Textbox(t('Community members heading:'), 'members_heading', [
+            'description' => t('Shown on the classic homepage. Leave blank for the translated default.'),
+            'value' => DbConfig::getLanguageSetting('membersHeading'),
+            'validation' => new Str(1, 150)
+        ]));
+        $oForm->addElement(new Textbox(t('Signup page heading:'), 'signup_title', [
+            'description' => t('Leave blank for the translated default. Personal invitations keep their own greeting.'),
+            'value' => DbConfig::getLanguageSetting('signupTitle'),
+            'validation' => new Str(1, 150)
+        ]));
+        $oForm->addElement(new Textbox(t('Signup sidebar heading:'), 'signup_heading', [
+            'description' => t('Shown beside the first signup step. Leave blank for the translated default.'),
+            'value' => DbConfig::getLanguageSetting('signupHeading'),
+            'validation' => new Str(1, 150)
+        ]));
     }
 
     private static function getTpls(File $oFile): array

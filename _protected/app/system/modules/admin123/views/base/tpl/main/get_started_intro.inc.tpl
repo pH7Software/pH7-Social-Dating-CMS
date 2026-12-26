@@ -18,6 +18,12 @@
             </li>
 
             <li>
+                <a href="{{ $design->url(PH7_ADMIN_MOD, 'setting', 'general') }}#p=general&amp;section=visitor-headings">
+                    {lang 'Edit homepage and signup headings'}
+                </a>
+            </li>
+
+            <li>
                 <a href="{{ $design->url(PH7_ADMIN_MOD, 'setting', 'metamain') }}">
                     {lang 'Update homepage texts & site info'}
                 </a>

@@ -68,6 +68,9 @@ class MainController extends Controller
             $this->addGuestAssetFiles($bIsBgVideo);
 
             // Assigns the promo text to the view
+            $this->view->promo_heading = escape(DbConfig::getLanguageSetting('promoHeading'));
+            $this->view->members_heading = escape(DbConfig::getLanguageSetting('membersHeading'));
+
             $this->view->promo_text = (new Purifier)->xssClean(
                 DbConfig::getMetaMain(PH7_LANG_NAME)->promoText
             );

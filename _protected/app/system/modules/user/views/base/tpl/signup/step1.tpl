@@ -7,7 +7,7 @@
     <div class="pull-right col-xs-12 col-sm-5 col-md-5 col-md-offset-1 col-lg-4 animated fadeInRight">
         <aside class="panel panel-default signup_support" aria-label="{lang 'Signup information'}">
             <div class="panel-body">
-                <h2>{lang 'Create your profile with confidence'}</h2>
+                <h2>{if !empty($signup_heading)}{signup_heading}{else}{lang 'Create your profile with confidence'}{/if}</h2>
                 <ul class="list-unstyled">
                     <li>
                         <i class="fa fa-check-circle" aria-hidden="true"></i>

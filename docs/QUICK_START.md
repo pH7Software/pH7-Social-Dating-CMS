@@ -343,6 +343,10 @@ prove inbox delivery.
 
 1. Admin → Settings → General: site name, theme, homepage behavior, language,
    registration, security, spam, and moderation defaults.
+   Under **Visitor headings**, edit the homepage headline, slogan and signup
+   headings for the language shown. Clear an optional override to restore the
+   translated default. A blank promotional heading restores the localised
+   location text. Personal invitations keep their own greeting.
 2. Admin → Settings → Meta Tags/Homepage Texts: replace every placeholder with
    the actual brand and proposition.
 3. Admin → Billing → Memberships List: verify the free and paid groups,

@@ -315,6 +315,21 @@ function auditAdminJourneys(string $sBaseUrl): void
         $aFields['captcha'] = captchaAnswerFromSession($sAdminCookie);
         request($sAdminUrl, $sAdminCookie, $aFields);
 
+        $aSettings = request($sBaseUrl . '/admin123/setting/general', $sAdminCookie);
+        assertJourneyResponse('general settings', $aSettings, ['marker' => 'form_setting'], false);
+        $oSettings = htmlXPath($aSettings['body']);
+        $sHeadingSection = '//form[@id="form_setting"]//*[@id="general"]';
+        if ($oSettings->evaluate('count(' . $sHeadingSection . '//*[@id="visitor-headings"])') !== 1.0) {
+            fail('Visitor headings must be in the General Settings tab.');
+        }
+        foreach (['headline', 'slogan', 'promo_heading', 'members_heading', 'signup_title', 'signup_heading'] as $sField) {
+            $sInput = sprintf($sHeadingSection . '//input[@name="%s" and not(@disabled)]', $sField);
+            if ($oSettings->evaluate('count(' . $sInput . ')') !== 1.0) {
+                fail('Missing or duplicate visitor heading field: ' . $sField);
+            }
+        }
+        fwrite(STDOUT, "PASS: General Settings exposes the visitor headings.\n");
+
         $aReadiness = request($sBaseUrl . '/admin123/info/launchreadiness', $sAdminCookie);
         assertJourneyResponse('launch readiness', $aReadiness, ['marker' => 'Public signup link'], false);
         $sSignupUrl = htmlXPath($aReadiness['body'])->evaluate('string(//input[@id="launch-signup-url" and @readonly]/@value)');
