@@ -34,6 +34,11 @@ directory before using the site. Keep production debug display off, configure
 the server/hosting mail transport and cron jobs, then complete a real test
 signup before launch.
 
+If the site fails to open after setup, keep the database intact. Check that
+PHP can read _constants.php in the site root and app/configs/config.ini in
+the protected folder. From the project root, run the read-only check:
+php _tools/cli/ph7cms health:report
+
 Issues: https://github.com/pH7Software/pH7-Social-Dating-CMS/issues
 Discussions: https://github.com/pH7Software/pH7-Social-Dating-CMS/discussions
 

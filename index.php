@@ -30,6 +30,7 @@ try {
             $oSiteChecker->clearBrowserCache();
             $oSiteChecker->moveToInstaller();
         } else {
+            http_response_code(500);
             echo $oSiteChecker->getNoConfigFoundMessage();
         }
         exit;
@@ -39,13 +40,21 @@ try {
     exit;
 }
 
+if (!is_readable(__DIR__ . '/_constants.php')) {
+    http_response_code(500);
+    exit('Site owner: check that the web server can read _constants.php in the site root.');
+}
+
 require __DIR__ . '/_constants.php';
 
-if (!defined('PH7_PATH_APP') || !is_file(PH7_PATH_APP . 'Bootstrap.php')) {
-    $sConfiguredPath = defined('PH7_PATH_APP') ? PH7_PATH_APP : '(undefined)';
-    echo 'Configuration error: invalid "_protected" path. ';
-    echo 'Please update PH7_PATH_PROTECTED in "_constants.php" to the real location of your protected folder. ';
-    echo 'Current PH7_PATH_APP: ' . htmlspecialchars((string)$sConfiguredPath, ENT_QUOTES);
+if (
+    !defined('PH7_PATH_APP') ||
+    !is_file(PH7_PATH_APP . 'Bootstrap.php') ||
+    !is_readable(PH7_PATH_APP . 'Bootstrap.php')
+) {
+    http_response_code(500);
+    echo 'pH7Builder cannot load the application.<br />';
+    echo 'Site owner: check PH7_PATH_PROTECTED in _constants.php and confirm PHP can read app/Bootstrap.php there.';
     exit;
 }
 

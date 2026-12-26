@@ -15,7 +15,11 @@ defined('PH7') or exit('Restricted access');
 
 use Throwable;
 
-define('WEBSITE_ALREADY_INSTALLED_MESSAGE', 'Your site is already installed.<br /> If you wish to do a new clean installation, please delete your "_constants.php" file and delete all the contents of your database (e.g. MySQL).');
+define(
+    'WEBSITE_ALREADY_INSTALLED_MESSAGE',
+    'Your site is already installed. Remove the _install folder and open your site.<br />' .
+    'For a separate site, use a new folder and an empty database.'
+);
 
 /* Build installer routes from the rewrite marker set by the active .htaccess or web-server configuration. */
 define('PH7_URL_SLUG_INSTALL', PH7_URL_INSTALL . (!is_url_rewrite() ? '?a=' : ''));

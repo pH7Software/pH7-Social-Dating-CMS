@@ -54,12 +54,14 @@ final class WebsiteCheckerTest extends TestCase
         $this->assertStringContainsString('!$oSiteChecker->doesConfigPinCanonicalAuthority()', $sIndex);
     }
 
-    public function testNoConfigFoundMessageIsStable(): void
+    public function testMissingConfigurationSeparatesRecoveryFromFreshSetup(): void
     {
-        $this->assertSame(
-            'CONFIG FILE NOT FOUND! If you want to make a new installation, please re-upload _install/ folder and clear your database.',
-            (new WebsiteChecker)->getNoConfigFoundMessage()
-        );
+        $sMessage = (new WebsiteChecker)->getNoConfigFoundMessage();
+
+        self::assertStringContainsString('_constants.php', $sMessage);
+        self::assertStringContainsString('backup', $sMessage);
+        self::assertStringContainsString('keep the database intact', $sMessage);
+        self::assertStringContainsString('separate empty database', $sMessage);
     }
 
     public function testInstallerRedirectNeverUsesRequestControlledPhpSelf(): void
