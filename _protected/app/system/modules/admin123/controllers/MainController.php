@@ -52,6 +52,11 @@ class MainController extends Controller
         }
         $this->view->is_payment_enabled = SysMod::isEnabled('payment');
         $this->view->is_profile_faker_enabled = SysMod::isEnabled('profile-faker');
+        $oHealthReport = new HealthReport(PH7_PATH_ROOT, sProtectedRoot: PH7_PATH_PROTECTED);
+        $this->view->cron_starts_to_review = implode(', ', $oHealthReport->cronStartsToReview());
+        $this->view->launch_needs_attention = HealthReport::hasFailures(
+            $oHealthReport->collectQuickChecks()
+        );
         $this->addRevenueReadiness();
         $this->checkUpdates();
         $this->addStats();
@@ -344,10 +349,6 @@ class MainController extends Controller
             (string)DbConfig::getSetting('cronSecurityHash')
         );
         $aStatuses = $oLaunchReadiness->checks();
-
-        $oReport = new HealthReport(PH7_PATH_ROOT, sProtectedRoot: PH7_PATH_PROTECTED);
-        $this->view->launch_needs_attention = HealthReport::hasFailures($oReport->collectQuickChecks());
-        $this->view->cron_starts_to_review = implode(', ', $oReport->cronStartsToReview());
 
         $this->view->launch_readiness_checks = [
             [
