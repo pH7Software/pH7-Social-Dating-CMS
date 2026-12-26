@@ -56,31 +56,32 @@
         {elseif empty($checkout_activity)}
             <p>{lang 'No live PayPal checkouts recorded for this period.'}</p>
         {else}
-            <div class="table-responsive">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th scope="col">{lang 'Currency'}</th>
-                            <th scope="col">{lang 'Started'}</th>
-                            <th scope="col">{lang 'Confirmed'}</th>
-                            <th scope="col">{lang 'Pending'}</th>
-                            <th scope="col">{lang 'Gross confirmed amount'}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {each $row in $checkout_activity}
-                            <tr>
-                                <th scope="row">{% escape($row->currency) %}</th>
-                                <td>{% (int)$row->attempts %}</td>
-                                <td>{% (int)$row->confirmed %}</td>
-                                <td>{% (int)$row->pending %}</td>
-                                <td>{% escape((string)$row->gross) %}</td>
-                            </tr>
-                        {/each}
-                    </tbody>
-                </table>
-            </div>
-            <p>{lang 'One member can start several checkouts. Pending includes visits that never reached PayPal. Gross amounts exclude adjustments for refunds and fees.'}</p>
+            {each $row in $checkout_activity}
+                <h4>
+                    {% escape($row->currency) %} {% escape((string)$row->gross) %}
+                    <small>{lang 'Gross before refunds and fees'}</small>
+                </h4>
+                <dl class="row">
+                    <div class="col-xs-6 col-sm-3">
+                        <dt>{lang 'Checkouts started'}</dt>
+                        <dd>{% (int)$row->attempts %} <small>({lang 'pending: %0%', (int)$row->pending})</small></dd>
+                    </div>
+                    <div class="col-xs-6 col-sm-3">
+                        <dt>{lang 'Confirmed'}</dt>
+                        <dd>{% (int)$row->confirmed %}</dd>
+                    </div>
+                    <div class="col-xs-6 col-sm-3">
+                        <dt>{lang 'Paying members'}</dt>
+                        <dd>{% (int)$row->payers %}</dd>
+                    </div>
+                    <div class="col-xs-6 col-sm-3">
+                        <dt>{lang 'Returning members'}</dt>
+                        <dd>{% (int)$row->returning_payers %}</dd>
+                    </div>
+                </dl>
+            {/each}
+            <p>{lang 'Paying members count once per currency. Returning members also paid through PayPal before this period, in any currency. A repeat payment may be a plan change.'}</p>
+            <p>{lang 'Pending includes visits that never reached PayPal.'}</p>
             <p>{lang 'If a payment appears in PayPal but access is missing, compare the transaction with your records and check notification delivery before asking anyone to pay again.'}</p>
         {/if}
     </div>

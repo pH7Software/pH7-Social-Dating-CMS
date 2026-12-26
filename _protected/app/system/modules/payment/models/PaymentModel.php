@@ -99,25 +99,37 @@ class PaymentModel extends UserCoreModel
     }
 
     /**
-     * Count retained live checkout references by creation date, including retries.
-     * Only locally confirmed payments contribute to the gross amount.
+     * Group live checkout attempts by currency and count each paying profile once per currency.
+     * A previous payment can be in any currency, but must have completed before the window.
      *
      * @return list<object>
      */
     public function getPayPalActivity(string $sStart, string $sEnd): array
     {
+        $sTable = Db::prefix(DbTableName::PAYMENT_TRANSACTION);
         $rStmt = Db::getInstance()->prepare(
-            "SELECT expected_currency AS currency, COUNT(*) AS attempts,
-                SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS confirmed,
-                SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending,
-                SUM(CASE WHEN status = 'completed' THEN expected_amount ELSE 0 END) AS gross
-            FROM" . Db::prefix(DbTableName::PAYMENT_TRANSACTION) .
-            "WHERE provider = :provider AND sandbox = 0
-                AND status IN ('pending', 'completed')
-                AND created_at >= :start AND created_at < :end
-            GROUP BY expected_currency ORDER BY expected_currency"
+            "SELECT c.expected_currency AS currency, COUNT(*) AS attempts,
+                SUM(CASE WHEN c.status = 'completed' THEN 1 ELSE 0 END) AS confirmed,
+                SUM(CASE WHEN c.status = 'pending' THEN 1 ELSE 0 END) AS pending,
+                SUM(CASE WHEN c.status = 'completed' THEN c.expected_amount ELSE 0 END) AS gross,
+                COUNT(DISTINCT CASE WHEN c.status = 'completed' THEN c.profile_id END) AS payers,
+                COUNT(DISTINCT CASE WHEN c.status = 'completed' AND EXISTS (
+                    SELECT 1 FROM{$sTable}AS earlier
+                    WHERE earlier.profile_id = c.profile_id AND earlier.provider = c.provider
+                        AND earlier.sandbox = 0 AND earlier.status = 'completed' AND earlier.completed_at < :historyStart
+                ) THEN c.profile_id END) AS returning_payers
+            FROM{$sTable}AS c
+            WHERE c.provider = :provider AND c.sandbox = 0
+                AND c.status IN ('pending', 'completed')
+                AND c.created_at >= :start AND c.created_at < :end
+            GROUP BY c.expected_currency ORDER BY c.expected_currency"
         );
-        $rStmt->execute(['provider' => self::PAYPAL_PROVIDER, 'start' => $sStart, 'end' => $sEnd]);
+        $rStmt->execute([
+            'provider' => self::PAYPAL_PROVIDER,
+            'start' => $sStart,
+            'end' => $sEnd,
+            'historyStart' => $sStart
+        ]);
         $aRows = $rStmt->fetchAll(\PDO::FETCH_OBJ);
         Db::free($rStmt);
 
