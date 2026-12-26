@@ -30,11 +30,11 @@ if (!empty($sTextColor)) {
 }
 
 if (!empty($sHeading1Color)) {
-    printf('h1 {color: %s !important}', $sHeading1Color);
+    printf('h1 {color: %s !important}h1.red3 {-webkit-text-fill-color: currentColor}', $sHeading1Color);
 }
 
 if (!empty($sHeading2Color)) {
-    printf('h2 {color: %s !important}', $sHeading2Color);
+    printf('h2, #promo_text h2 {color: %s !important}', $sHeading2Color);
 }
 
 if (!empty($sHeading3Color)) {
@@ -42,13 +42,44 @@ if (!empty($sHeading3Color)) {
 }
 
 if (!empty($sLinkColor)) {
-    printf('a {color: %s !important}', $sLinkColor);
+    printf('a, #promo_text a, #form_login_user .bt_login_forgot a {color: %s !important}', $sLinkColor);
 }
 
 if (!empty($sFooterLinkColor)) {
-    printf('footer a {color: %s !important}', $sFooterLinkColor);
+    printf('footer a, footer .bottom_nav > a, footer .ft_dm .dropdown_item_css a.dropdown_item {color: %s !important}', $sFooterLinkColor);
 }
 
 if (!empty($sLinkHoverColor)) {
-    printf('a:hover, a:active {color: %s !important}', $sLinkHoverColor);
+    printf(
+        'a:is(:hover, :active, :focus-visible), #promo_text a:hover, #form_login_user .bt_login_forgot a:hover, ' .
+        'footer .bottom_nav > a:hover, footer .ft_dm .dropdown_item_css a.dropdown_item:hover {color: %s !important}',
+        $sLinkHoverColor
+    );
+}
+
+// Keep the theme's gradient and form styles until the owner chooses a complete palette.
+$sButtonColor = DbConfig::getSetting('buttonColor', '');
+if ($sButtonColor !== '') {
+    $sButtonText = DbConfig::getSetting('buttonTextColor', '');
+    $sButtonHover = DbConfig::getSetting('buttonHoverColor', '');
+    if (preg_match('/^#[0-9a-f]{6}$/iD', $sButtonColor)
+        && preg_match('/^#[0-9a-f]{6}$/iD', $sButtonText)
+        && preg_match('/^#[0-9a-f]{6}$/iD', $sButtonHover)
+    ) {
+        $sButtons = 'body :is(.btn-primary, .btn-success, form button[type="submit"]:not(.btn), footer .ft_copy p a)';
+        printf(
+            '%s {background: %s !important; border-color: %s !important; color: %s !important; text-shadow: none}',
+            $sButtons,
+            $sButtonColor,
+            $sButtonColor,
+            $sButtonText
+        );
+        printf(
+            '%s:is(:hover, :focus-visible, :active):not(:disabled):not(.disabled) ' .
+            '{background: %s !important; border-color: %s !important; filter: none}',
+            $sButtons,
+            $sButtonHover,
+            $sButtonHover
+        );
+    }
 }

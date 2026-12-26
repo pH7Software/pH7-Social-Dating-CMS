@@ -347,6 +347,12 @@ prove inbox delivery.
    headings for the language shown. Clear an optional override to restore the
    translated default. A blank promotional heading restores the localised
    location text. Personal invitations keep their own greeting.
+   In **Design (colors)**, leave **Primary buttons** on **Use theme colors**
+   to keep the original gradient. Choose **Use custom colors** to set the
+   background, text and hover background for login, signup and other primary
+   buttons. Check the text against both backgrounds before saving. Switch back
+   to **Use theme colors** to restore just the buttons. **Reset Colors** clears
+   all color overrides.
 2. Admin → Settings → Meta Tags/Homepage Texts: replace every placeholder with
    the actual brand and proposition.
 3. Admin → Billing → Memberships List: verify the free and paid groups,

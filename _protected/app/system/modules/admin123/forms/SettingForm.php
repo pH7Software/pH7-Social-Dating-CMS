@@ -211,6 +211,8 @@ class SettingForm
         $oForm->addElement(new Color(t('Footer Links:'), 'footer_link_color', ['value' => DbConfig::getSetting('footerLinkColor')]));
 
         $oForm->addElement(new Color(t('Links Hover:'), 'link_hover_color', ['value' => DbConfig::getSetting('linkHoverColor')]));
+        self::addButtonColors($oForm);
+
 
         $oForm->addElement(new HTMLExternal(
             '<div class="right"><a href="' . Uri::get(PH7_ADMIN_MOD, 'setting', 'resetcolor', (new SecurityToken())->url(), false) . '">' . t('Reset Colors') . '</a></div>'
@@ -481,6 +483,28 @@ class SettingForm
         $oForm->addElement(new Button(t('Save'), 'submit', ['icon' => 'check']));
 
         $oForm->render();
+    }
+
+    private static function addButtonColors(\PFBC\Form $oForm): void
+    {
+        $sBackground = DbConfig::getSetting('buttonColor', '');
+        $oForm->addElement(new Select(t('Primary buttons:'), 'button_style', [
+            'theme' => t('Use theme colors'),
+            'custom' => t('Use custom colors')
+        ], [
+            'value' => $sBackground === '' ? 'theme' : 'custom',
+            'description' => t('Applies to sign-in, signup and other primary buttons. Choose contrasting colors for the text and both backgrounds.')
+        ]));
+        $aAttributes = ['onchange' => "this.form.elements.button_style.value = 'custom'"];
+        $oForm->addElement(new Color(t('Button background:'), 'button_color', $aAttributes + [
+            'value' => $sBackground ?: '#c92e63'
+        ]));
+        $oForm->addElement(new Color(t('Button text:'), 'button_text_color', $aAttributes + [
+            'value' => DbConfig::getSetting('buttonTextColor', '#ffffff')
+        ]));
+        $oForm->addElement(new Color(t('Button background on hover:'), 'button_hover_color', $aAttributes + [
+            'value' => DbConfig::getSetting('buttonHoverColor', '#a51d4d')
+        ]));
     }
 
     private static function addVisitorHeadings(\PFBC\Form $oForm): void

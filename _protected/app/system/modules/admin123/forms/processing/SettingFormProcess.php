@@ -154,12 +154,45 @@ class SettingFormProcess extends Form
         $this->updateGenericFields();
         if ($this->noErrors()) {
             $this->updateVisitorHeadings();
+            $this->updateButtonColors();
         }
 
         DbConfig::clearCache();
 
         if ($this->noErrors()) {
             \PFBC\Form::setSuccess('form_setting', t('Configurations successfully updated!'));
+        }
+    }
+
+    private function updateButtonColors(): void
+    {
+        $sStyle = $this->httpRequest->post('button_style');
+        if (!in_array($sStyle, ['theme', 'custom'], true)) {
+            return;
+        }
+
+        // Native color inputs submit black even when empty. Only apply an explicit override.
+        $aFields = [
+            'button_color' => 'buttonColor',
+            'button_text_color' => 'buttonTextColor',
+            'button_hover_color' => 'buttonHoverColor'
+        ];
+        $aColors = [];
+        foreach ($aFields as $sField => $sSetting) {
+            $sValue = $sStyle === 'custom' ? $this->httpRequest->post($sField) : '';
+            if ($sStyle === 'custom' && (!is_string($sValue) || !preg_match('/^#[0-9a-f]{6}$/iD', $sValue))) {
+                \PFBC\Form::setError('form_setting', t('Choose all three button colors or use theme colors.'));
+                $this->bIsErr = true;
+
+                return;
+            }
+            $aColors[$sSetting] = $sValue;
+        }
+
+        foreach ($aColors as $sSetting => $sValue) {
+            if ($sValue !== DbConfig::getSetting($sSetting, '')) {
+                DbConfig::setOptionalSetting($sSetting, $sValue, 'design');
+            }
         }
     }
 
