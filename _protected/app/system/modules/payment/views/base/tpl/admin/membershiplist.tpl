@@ -1,17 +1,3 @@
-<section id="membership-expiries">
-    <h3>{lang 'Memberships expiring in the next 7 days'}</h3>
-    {if empty($upcoming_expiries)}
-        <p>{lang 'No upcoming expiries for active members.'}</p>
-    {else}
-        <ul>
-            {each $plan in $upcoming_expiries}
-                <li>{% escape($plan->name) %}: <strong>{% (int)$plan->total %}</strong></li>
-            {/each}
-        </ul>
-        <p>{lang 'These counts include manual assignments. Check renewals and cancellations before contacting members.'}</p>
-    {/if}
-</section>
-
 <table class="center">
     <tr>
         <th>{lang 'Group ID#'}</th>
@@ -47,11 +33,28 @@
     {/each}
 </table>
 
-<div class="s_tMarg center">
+<div class="s_tMarg">
     <hr />
-    <p>
+    <p class="text-center">
         <a class="btn btn-default btn-sm"  href="{{ $design->url('payment', 'admin', 'addmembership') }}">
             {lang 'Add new Membership'}
         </a>
     </p>
+    <section id="membership-expiries" class="panel panel-default">
+        <div class="panel-heading">
+            <h3 class="panel-title">{lang 'Memberships expiring in the next 7 days'}</h3>
+        </div>
+        <div class="panel-body">
+            {if empty($upcoming_expiries)}
+                <p>{lang 'No upcoming expiries for active members.'}</p>
+            {else}
+                <ul class="list-inline">
+                    {each $plan in $upcoming_expiries}
+                        <li>{% escape($plan->name) %}: <strong>{% (int)$plan->total %}</strong></li>
+                    {/each}
+                </ul>
+                <p>{lang 'These counts include manual assignments. Check renewals and cancellations before contacting members.'}</p>
+            {/if}
+        </div>
+    </section>
 </div>
