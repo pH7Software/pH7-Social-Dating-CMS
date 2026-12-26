@@ -16,6 +16,29 @@
     display: block;
 }
 
+/* Leave room for the header and the phone's Home indicator when the menu is open. */
+@media screen and (max-width: 767px) {
+    .navbar-fixed-top .navbar-toggle {
+        min-height: 44px;
+        min-width: 44px;
+        margin-block: 3px;
+    }
+
+    .navbar-fixed-top .navbar-collapse.in {
+        max-height: calc(100vh - 56px);
+        max-height: calc(100dvh - 56px - env(safe-area-inset-bottom, 0px));
+        overscroll-behavior-y: contain;
+    }
+
+    .navbar-fixed-top .navbar-nav > li > a,
+    .navbar-fixed-top .navbar-nav .open .dropdown-menu > li > a {
+        min-height: 44px;
+        padding-block: 12px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
 @media screen and (min-width: 768px) {
     .navbar-nav > li.dropdown:hover > .dropdown-menu {
         display: block;
