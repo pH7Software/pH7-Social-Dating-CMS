@@ -35,27 +35,106 @@ body {
     text-shadow: 0 1px 3px rgba(0, 0, 0, .8);
 }
 
-footer a, footer p {
-    color: #EEE;
-}
-
 footer {
-    display: flow-root;
-    background-color: rgba(21, 21, 28, .78);
-    border-color: rgba(255, 255, 255, .18);
+    clear: both;
+    margin: 16px clamp(12px, 3vw, 32px);
+    padding: 0;
+    border: 0;
+}
+
+footer [role="contentinfo"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 20px;
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+    padding: 10px 20px;
+    color: #fff;
+    background: rgba(24, 21, 34, .84);
+    border: 1px solid rgba(255, 255, 255, .18);
     border-radius: var(--ph7-radius, 12px);
-    box-shadow: var(--ph7-shadow-sm, 0 1px 3px rgba(20, 20, 40, .08));
-    backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
 }
 
-/* Not "!important" for this one, otherwise all footer paragraph/link colors will be overwritten as well */
-.ft_dm a.dropdown_item {
-    color: #EEE !important;
+footer .ft_copy {
+    float: none;
+    margin: 0;
 }
 
-nav.bottom_nav {
-    color: #EEE !important;
+/* The project credit can be switched off independently of social links. */
+footer .ft_copy:not(:has(a)) {
+    display: none;
+}
+
+footer .ft_copy p {
+    margin: 0;
+    color: #dedbe6;
+}
+
+footer .ft_copy p a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    margin-inline-start: 4px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: #fff;
+    color: #241c34;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+footer .ft_copy p a::after {
+    content: "↗" / "";
+    font-size: 1.1em;
+    line-height: 1;
+}
+
+footer .ft_copy p a:hover,
+footer .ft_copy p a:focus-visible {
+    background: #fde8ef;
+    color: var(--ph7-primary-dark, #c92e63);
+}
+
+footer a:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+}
+
+footer .bottom_nav {
+    float: none;
+    color: rgba(255, 255, 255, .4);
+}
+
+footer .bottom_nav > a,
+footer .ft_dm > .dropdown_item_css > a.dropdown_item {
+    display: inline-block;
+    padding: 8px 5px;
+    color: #fff !important; /* The base dropdown sets its own important link colour. */
+    text-decoration: none;
+}
+
+footer .bottom_nav > a:hover,
+footer .ft_dm > .dropdown_item_css > a.dropdown_item:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+@media (max-width: 767px) {
+    footer [role="contentinfo"] {
+        gap: 4px 8px;
+        padding: 12px;
+    }
+
+    footer .bottom_nav {
+        flex-basis: 100%;
+        overflow-wrap: anywhere;
+    }
 }
 
 .show_dropdown li a {
