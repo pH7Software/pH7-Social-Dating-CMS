@@ -334,6 +334,21 @@ If you use this path, a direct sendmail test is:
 printf 'From: noreply@example.com\nTo: you@example.com\nSubject: pH7Builder mail test\n\nMail transport test.\n' | /usr/sbin/sendmail -t
 ```
 
+### Check mail before opening signup
+
+Open **Launch readiness** from your admin dashboard and find **Email
+transport**. If scheduled messages behave differently, compare the result
+with `php _tools/cli/ph7cms health:report`. Web and command-line PHP can use
+different settings.
+
+- **Needs attention** — fix an invalid `PH7_MAILER_DSN` in the affected PHP
+  process. Check the provider, URL format and installed mailer support. A bad
+  override disables the local fallback.
+- **Warning** — a test transport such as `null://null` discards messages.
+  Keep it in isolated tests. Remove it from the delivery path before launch.
+- **Passed** — the configured transport loaded or PHP lists a sendmail command.
+  The report sends nothing and cannot confirm inbox delivery.
+
 Whichever transport you choose, enable email activation temporarily, register
 a test member, and verify delivery, links, SPF, DKIM, DMARC, and spam-folder
 placement. A successful SMTP response or `sendmail` exit status alone does not
