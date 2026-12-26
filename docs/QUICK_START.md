@@ -275,15 +275,15 @@ below with your real HTTPS domain and URL-encoded secret:
 35 2 */4 * * curl --fail --silent --show-error 'https://example.com/asset/cron/96h/General/?secret_word=REPLACE_WITH_CRON_SECRET'
 ```
 
-The URL declares and enforces the minimum interval. Because calendar day
-fields reset each month, an early `*/4` call can receive “already executed”;
-the job will not run twice. Monitor cron output and application logs rather
-than discarding errors.
-
 After the first scheduled runs, check **Admin → Launch readiness** for each
 job’s last recorded start. You can also [monitor recent starts from the command
 line](../_tools/cli/README.md#detect-missed-scheduled-jobs). A start confirms
 the job passed its delay check. Review the logs to verify completion.
+
+The URL declares and enforces the minimum interval. Because calendar day
+fields reset each month, an early `*/4` call can receive “already executed”;
+the job will not run twice. Monitor cron output and application logs rather
+than discarding errors.
 
 ## 8. Configure mail delivery
 
