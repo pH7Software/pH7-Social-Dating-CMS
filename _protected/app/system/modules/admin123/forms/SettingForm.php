@@ -486,7 +486,8 @@ class SettingForm
     private static function addVisitorHeadings(\PFBC\Form $oForm): void
     {
         $oMeta = DbConfig::getMetaMain(PH7_LANG_NAME);
-        $oForm->addElement(new HTMLExternal('<h3>' . t('Visitor headings (%0%)', escape(PH7_LANG_NAME)) . '</h3>'));
+        $oForm->addElement(new HTMLExternal('<h3 id="visitor-headings" tabindex="-1">' . t('Visitor headings (%0%)', escape(PH7_LANG_NAME)) . '</h3>'));
+        $oForm->addElement(new HTMLExternal('<p>' . t('These changes apply to the language shown above. The homepage heading and slogan are also shared with the Meta Tags editor.') . '</p>'));
         $oForm->addElement(new Textbox(t('Homepage sign-up heading:'), 'headline', [
             'value' => $oMeta->headline,
             'validation' => new Str(2, 50),
