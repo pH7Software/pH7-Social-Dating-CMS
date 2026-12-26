@@ -526,35 +526,29 @@ msgid "Password: ****** (hidden to protect against theft of your account. If you
 msgstr ""
 
 #: _protected/app/system/core/classes/RegistrationCore.php:62
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:59
 msgid "Welcome to %site_name%, %0%!"
 msgstr ""
 
 #: _protected/app/system/core/classes/RegistrationCore.php:63
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:60
 msgid "Hi %0%! We are proud to welcome you as a member of %site_name%!"
 msgstr ""
 
 #: _protected/app/system/core/classes/RegistrationCore.php:65
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:62
 #: _protected/app/system/modules/affiliate/inc/class/Registration.php:38
 msgid "Please save the following information for future reference:"
 msgstr ""
 
 #: _protected/app/system/core/classes/RegistrationCore.php:66
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:63
 #: _protected/app/system/modules/affiliate/inc/class/Registration.php:39
 msgid "Email: %0%."
 msgstr ""
 
 #: _protected/app/system/core/classes/RegistrationCore.php:67
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:64
 #: _protected/app/system/modules/affiliate/inc/class/Registration.php:40
 msgid "Username: %0%."
 msgstr ""
 
 #: _protected/app/system/core/classes/RegistrationCore.php:70
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:67
 #: _protected/app/system/modules/admin123/controllers/UserController.php:444
 #: _protected/app/system/modules/affiliate/controllers/AdminController.php:394
 #: _protected/app/system/modules/affiliate/inc/class/Registration.php:43
@@ -563,7 +557,6 @@ msgid "You are receiving this email because we received a registration applicati
 msgstr ""
 
 #: _protected/app/system/core/classes/RegistrationCore.php:71
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:68
 #: _protected/app/system/modules/admin123/controllers/UserController.php:445
 #: _protected/app/system/modules/affiliate/controllers/AdminController.php:395
 #: _protected/app/system/modules/affiliate/inc/class/Registration.php:44
@@ -1510,28 +1503,31 @@ msgstr ""
 msgid "Unsubscribe %0% - User: %1%"
 msgstr ""
 
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:29
+#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:31
 #: _protected/app/system/modules/lost-password/forms/processing/ForgotPasswordFormProcess.php:38
 msgid "Oops, this \"%0%\" is not associated with any %site_name% accounts. Make sure you entered the same email used when creating your account."
 msgstr ""
 
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:33
+#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:35
 msgid "Oops! Your account is already activated."
 msgstr ""
 
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:38
+#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:40
 msgid "Your activation link has been emailed to you."
 msgstr ""
 
+#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:60
+msgid "Activate your affiliate account on %site_name%"
+msgstr ""
+
 #: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:61
-msgid "Your activation link is <em>\"%0%\"</em>."
+msgid "Activate your member account on %site_name%"
 msgstr ""
 
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:65
-msgid "Password: ***** (this field is hidden to protect against theft of your account)."
+#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:67
+msgid "If you did not request this link, you can ignore this email."
 msgstr ""
 
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:74
 #: _protected/app/system/modules/lost-password/controllers/MainController.php:115
 msgid "Your new password - %site_name%"
 msgstr ""

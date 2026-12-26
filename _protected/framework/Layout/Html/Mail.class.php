@@ -30,7 +30,7 @@ class Mail
         return '<!DOCTYPE html><html>
             <head><meta charset="utf-8" />
             <title>' . Registry::getInstance()->site_name . '</title>
-            <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+            <meta name="viewport" content="width=device-width, initial-scale=1" />
             <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
             <style>
               * {margin:0; padding:0;}
@@ -42,7 +42,7 @@ class Mail
               a{color:#08c; outline-style:none; cursor:pointer;}
               a:link, a:visited{text-decoration:none;}
               a:hover, a:active{color:#F24C9E; text-decoration:underline; text-shadow:0 0 5px #fff,0 0 8px rgba(255,255,255,.6);}
-              table {width:600px; margin:auto; border:0; border-collapse:separate; border-spacing:0px;}
+              table {width:100%; max-width:600px; margin:auto; border:0; border-collapse:separate; border-spacing:0px;}
               td {vertical-align:top;}
               .foot1 {font-size:11px; margin-top:5px; color:#666;}
               .foot2 {font-size:10px; margin-top:5px; font-style:italic; color:#999;}
