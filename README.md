@@ -160,15 +160,19 @@ mail service. You can still sign in if the welcome email fails.
    Users → Add User** for a second account you control. This keeps the
    same-IP registration limit in place. Use separate browser sessions or
    sign out between accounts.
-2. **Check what a new member gets before paying.** Sign in as the member
-   who used the public form. Try sending a private message to the second
-   account. If it arrives, open it from that account. Swap roles. Stop at
-   checkout. Compare what happened with the offer you made at signup.
-3. **Check the permissions** if either result surprises you. Find the
-   **Default Membership Group** in **General Settings → Registration**.
-   Under **Billing → Memberships List**, choose **Edit** for each account’s
-   group. Check **Send Mails** for the sender and **Read Mails** for the
-   recipient. Try blocking the sender and see what changes.
+2. **Check the signup offer.** Sign in as the member who used the public
+   form. Open **Settings → Membership Details** and check the plan and
+   expiration date. Does that match your offer? In **Messages → Compose**,
+   send a test message to the other member’s username. Switch to the
+   recipient’s account and open **Messages → Inbox**. Swap roles and repeat.
+   Stop if you see an upgrade prompt.
+3. **Check the permissions** if either result surprises you. In the admin
+   panel, open **User/Admin → Users → Browse** and note each member’s group
+   ID. Match the IDs under **Billing → Memberships List**. Choose **Edit**
+   and check **Send Mails** for the sender and **Read Mails** for the
+   recipient. For an unexpected starting plan, open the **Billing** menu
+   and check **Default Membership Group**. Try blocking the sender and
+   see what changes.
 4. **Test moderation** by reporting a test profile. As an administrator,
    open **User/Admin → Users → Reports** and check that the report points
    to the right profile.
