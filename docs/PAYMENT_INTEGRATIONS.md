@@ -21,6 +21,26 @@ the subscription domain described below exists.
 New direct gateways should implement the existing one-time payment behaviour
 without changing established PayPal checkout or membership fulfilment.
 
+## Check the first week after signup
+
+In **Admin → Billing → Memberships List**, choose **Last 30 days and first-week
+payments**. The first panel groups checkout attempts by currency and start date.
+The comparison below it groups members by the week they joined. A member who
+makes two payments counts once in the signup comparison.
+
+The two signup groups start 21 and 14 days before today, using the site clock.
+Each covers seven dates. The most recent seven days stay out so every account
+has had a full week. Use the two signup totals and the two payer counts to
+compare the same step on both weeks. A missing week means there is no rate to
+compare. A week with signups and zero qualifying payments has a rate of zero.
+
+Only live PayPal membership checkouts started after joining and confirmed
+before the member’s seven-day anniversary qualify. The report reads local
+records. Deleted profiles, imports, test profiles and gaps in payment history
+can affect the comparison. Check that the same plans were available to each
+group before investigating a change. Refunds and fees matter when reviewing
+actual revenue.
+
 ## Subscription platform decision
 
 Recurring billing needs a confirmed operator requirement. Before offering a

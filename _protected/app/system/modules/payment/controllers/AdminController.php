@@ -45,7 +45,33 @@ class AdminController extends MainController
             $this->view->page_title = $this->sTitle;
             $this->view->h2_title = $this->sTitle;
             $this->view->memberships = $oMembership;
+            $this->addCheckoutActivity();
             $this->output();
+        }
+    }
+
+    private function addCheckoutActivity(): void
+    {
+        $iDays = $this->httpRequest->get('days') === '30' ? 30 : 7;
+        $sNow = $this->dateTime->get()->dateTime(UserCoreModel::DATETIME_FORMAT);
+        $oEnd = new \DateTimeImmutable($sNow);
+        $oStart = $oEnd->modify("-$iDays days");
+        $this->view->checkout_days = $iDays;
+        $this->view->checkout_available = true;
+        $this->view->checkout_activity = [];
+        $this->view->signup_weeks = [];
+
+        try {
+            $this->view->checkout_activity = $this->oPayModel->getPayPalActivity(
+                $oStart->format(UserCoreModel::DATETIME_FORMAT),
+                $sNow
+            );
+            if ($iDays === 30) {
+                $this->view->signup_weeks = $this->oPayModel->getFirstWeekPayPalActivity($oEnd);
+            }
+        } catch (PDOException) {
+            // Keep plan management usable on installations missing the transaction table.
+            $this->view->checkout_available = false;
         }
     }
 
