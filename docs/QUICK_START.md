@@ -280,6 +280,11 @@ fields reset each month, an early `*/4` call can receive “already executed”;
 the job will not run twice. Monitor cron output and application logs rather
 than discarding errors.
 
+After the first scheduled runs, check **Admin → Launch readiness** for each
+job’s last recorded start. You can also [monitor recent starts from the command
+line](../_tools/cli/README.md#detect-missed-scheduled-jobs). A start confirms
+the job passed its delay check. Review the logs to verify completion.
+
 ## 8. Configure mail delivery
 
 Admin → Settings → Email sets the sender name, admin address, feedback address,

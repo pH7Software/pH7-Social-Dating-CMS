@@ -27,6 +27,31 @@ mail-transport configuration, and old cache files. It does not send email, run
 cron, alter configuration, or change the database. External delivery,
 schedulers, backups, and providers still require the launch checklist.
 
+### Detect missed scheduled jobs
+
+Open **Admin → Launch readiness** or run the report on the server that handles
+the cron requests. Check the UTC start times for `24h/Birthday` and the three
+96-hour jobs, `BannedIp`, `Database` and `General`. A start means the request
+passed the delay check. Verify job output separately, especially before relying
+on a backup or email delivery.
+
+On a new site, allow the [documented jobs](../../docs/QUICK_START.md#7-configure-cron)
+to start once. Missing, unreadable, invalid, future or overdue times produce
+warnings by default. To have your monitoring service alert on a non-zero exit
+code after setup, schedule this read-only command independently of the web jobs:
+
+```console
+php _tools/cli/ph7cms health:report --require-recent-cron --json
+```
+
+This mode treats missing or unreliable start evidence as a failure. The
+threshold is 49 hours for Birthday and 193 hours for each four-day job. This
+allows a missed interval and one hour for clock changes. Other warnings keep
+their normal severity. On a cluster, inspect the server or shared filesystem
+that holds the scheduler's delay files. After a restore, check the first new
+run. If a time is stale, inspect the scheduler, the HTTP response and write
+permissions before running the job again. Keep the secret out of shared logs.
+
 ## Prepare a module for installation
 
 From an installed pH7Builder project, run as the site deployment user:

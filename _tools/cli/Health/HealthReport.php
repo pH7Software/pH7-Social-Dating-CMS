@@ -20,6 +20,7 @@ final class HealthReport
     private const REQUIRED_MYSQL_VERSION = '8.0.0';
     private const DEFAULT_CRON_SECRET = 'change_this_secret_cron_word_by_yours';
     private const STALE_CACHE_SECONDS = 30 * 86400;
+    private const CRON_INTERVAL_HOURS = ['Birthday' => 24, 'BannedIp' => 96, 'Database' => 96, 'General' => 96];
     private const REQUIRED_EXTENSIONS = [
         'curl',
         'dom',
@@ -102,7 +103,7 @@ final class HealthReport
         return $aChecks;
     }
 
-    public function collect(): array
+    public function collect(bool $bRequireRecentCron = false): array
     {
         $aChecks = $this->collectQuickChecks();
         $sConfigPath = $this->sProtectedRoot . '/app/configs/config.ini';
@@ -193,6 +194,10 @@ final class HealthReport
                 : 'Configure PH7_MAILER_DSN or a working server sendmail transport.'
         );
 
+        foreach (self::CRON_INTERVAL_HOURS as $sJob => $iHours) {
+            $aChecks[] = $this->checkCronStart($sJob, $iHours, $bRequireRecentCron);
+        }
+
         $aChecks[] = $this->checkCacheAge();
 
         return $aChecks;
@@ -253,6 +258,44 @@ final class HealthReport
             'temporary data' => $this->sProtectedRoot . '/data/tmp',
             'backups' => $this->sProtectedRoot . '/data/backup'
         ];
+    }
+
+    /** The scheduler writes its delay marker before the job body runs. */
+    private function checkCronStart(string $sJob, int $iHours, bool $bRequired): array
+    {
+        $sName = $iHours . 'h/' . $sJob;
+        $sProblem = $bRequired ? 'fail' : 'warning';
+        $sFile = $this->sProtectedRoot . '/app/system/core/assets/cron/_delay/' . strtolower($sJob) . '.txt';
+        $sStart = !is_link($sFile) && is_file($sFile) ? @file_get_contents($sFile, false, null, 0, 12) : false;
+        if ($sStart === false || !preg_match('/\A[1-9][0-9]{0,10}\z/', $sStart)) {
+            return $this->check($sName, $sProblem, 'No readable start time. Check the schedule and delay directory permissions.');
+        }
+
+        $iStartedAt = (int)$sStart;
+        $iAge = $this->iNow - $iStartedAt;
+        if ($iAge < 0) {
+            return $this->check($sName, $sProblem, 'The recorded start is in the future. Check the server clock.');
+        }
+
+        // Allow one missed interval and an hour for daylight saving changes.
+        $iLimitHours = 2 * $iHours + 1;
+        $sStartedAt = gmdate('Y-m-d H:i:s', $iStartedAt);
+        if ($iAge > $iLimitHours * 3600) {
+            return $this->check(
+                $sName,
+                $sProblem,
+                'Last start: %0% UTC. Over %1% hours ago. Check the scheduler and HTTP logs.',
+                $sStartedAt,
+                (string)$iLimitHours
+            );
+        }
+
+        return $this->check(
+            $sName,
+            'pass',
+            'Last start: %0% UTC. Check the job log to confirm completion.',
+            $sStartedAt
+        );
     }
 
     private function checkCacheAge(): array

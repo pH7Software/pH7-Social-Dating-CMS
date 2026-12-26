@@ -23,6 +23,7 @@ final class HealthReportTest extends TestCase
         $this->sProjectRoot = sys_get_temp_dir() . '/ph7-health-' . bin2hex(random_bytes(8));
         foreach ([
             '_protected/app/configs',
+            '_protected/app/system/core/assets/cron/_delay',
             '_protected/data/cache',
             '_protected/data/log',
             '_protected/data/tmp',
@@ -63,6 +64,87 @@ final class HealthReportTest extends TestCase
         self::assertSame('pass', $this->checkStatus($aChecks, 'Email transport'));
         self::assertSame('pass', $this->checkStatus($aChecks, 'Cache age'));
         self::assertStringNotContainsString('database-password', json_encode($aChecks, JSON_THROW_ON_ERROR));
+    }
+
+    public function testJobStartsRespectTheScheduleWithoutChangingDelayFiles(): void
+    {
+        $this->writeConfig('production');
+        $iNow = 1_800_000_000;
+        $sDir = $this->sProjectRoot . '/_protected/app/system/core/assets/cron/_delay/';
+        $oReport = new HealthReport(
+            $this->sProjectRoot,
+            static fn (): array => [
+                'version' => '8.4.7',
+                'schema' => HealthReport::CURRENT_SCHEMA_VERSION,
+                'cron_secret' => 'a-unique-cron-secret'
+            ],
+            'null://null',
+            $iNow
+        );
+
+        $aFirstRun = $oReport->collect();
+        self::assertFalse(HealthReport::hasFailures($aFirstRun));
+        self::assertSame('warning', $this->checkStatus($aFirstRun, '24h/Birthday'));
+        self::assertSame([], glob($sDir . '*.txt'));
+
+        $sTime = (string)($iNow - 49 * 3600);
+        file_put_contents($sDir . 'birthday.txt', $sTime);
+        file_put_contents($sDir . 'bannedip.txt', (string)($iNow - 193 * 3600));
+        file_put_contents($sDir . 'general.txt', (string)($iNow - 193 * 3600 - 1));
+        file_put_contents($sDir . 'database.txt', (string)($iNow + 1));
+        $aChecks = $oReport->collect();
+        self::assertSame('pass', $this->checkStatus($aChecks, '24h/Birthday'));
+        self::assertSame('pass', $this->checkStatus($aChecks, '96h/BannedIp'));
+        self::assertSame('warning', $this->checkStatus($aChecks, '96h/General'));
+        self::assertSame('warning', $this->checkStatus($aChecks, '96h/Database'));
+        self::assertFalse(HealthReport::hasFailures($aChecks));
+        self::assertStringContainsString(gmdate('Y-m-d H:i:s', (int)$sTime), json_encode($aChecks, JSON_THROW_ON_ERROR));
+
+        $aStrict = $oReport->collect(true);
+        self::assertTrue(HealthReport::hasFailures($aStrict));
+        self::assertSame('fail', $this->checkStatus($aStrict, '96h/General'));
+        self::assertSame('fail', $this->checkStatus($aStrict, '96h/Database'));
+        self::assertSame($sTime, file_get_contents($sDir . 'birthday.txt'));
+
+        file_put_contents($sDir . 'general.txt', (string)$iNow);
+        file_put_contents($sDir . 'database.txt', (string)$iNow);
+        self::assertFalse(HealthReport::hasFailures($oReport->collect(true)));
+    }
+
+    public function testInvalidMarkerIsNeverPrintedOrTreatedAsActivity(): void
+    {
+        $this->writeConfig('production');
+        $sDir = $this->sProjectRoot . '/_protected/app/system/core/assets/cron/_delay/';
+        $oReport = new HealthReport($this->sProjectRoot, static fn (): array => [], 'null://null', 1_800_000_000);
+        foreach (['', '1800000000secret', '170000000000000', '0', '-1', "1800000000\n"] as $sValue) {
+            file_put_contents($sDir . 'birthday.txt', $sValue);
+            $aChecks = $oReport->collect(true);
+            self::assertSame('fail', $this->checkStatus($aChecks, '24h/Birthday'));
+            self::assertStringNotContainsString('1800000000secret', json_encode($aChecks, JSON_THROW_ON_ERROR));
+        }
+    }
+
+    public function testRelocatedProtectedDirectoryUsesOnlyItsOwnJobMarkers(): void
+    {
+        $this->writeConfig('production');
+        $sProtected = $this->sProjectRoot . '/private-site';
+        self::assertTrue(rename($this->sProjectRoot . '/_protected', $sProtected));
+        $sDir = $sProtected . '/app/system/core/assets/cron/_delay/';
+        file_put_contents($sDir . 'birthday.txt', '1800000000');
+        file_put_contents($sDir . 'custom.txt', 'unrelated-content');
+        $oReport = new HealthReport(
+            $this->sProjectRoot,
+            static fn (): array => [],
+            'null://null',
+            1_800_000_000,
+            $sProtected
+        );
+
+        $aChecks = $oReport->collect();
+        self::assertSame('pass', $this->checkStatus($aChecks, '24h/Birthday'));
+        self::assertSame('warning', $this->checkStatus($aChecks, '96h/Database'));
+        self::assertStringNotContainsString('unrelated-content', json_encode($aChecks, JSON_THROW_ON_ERROR));
+        self::assertStringNotContainsString($sProtected, json_encode($aChecks, JSON_THROW_ON_ERROR));
     }
 
     public function testPhpSupportMatchesTheSupportedMinorSeries(): void
