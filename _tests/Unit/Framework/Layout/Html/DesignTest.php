@@ -145,4 +145,41 @@ class DesignTest extends TestCase
         $this->assertStringNotContainsString('<img src=x', $sOutput);
         $this->assertStringNotContainsString('class="button" onmouseover="', $sOutput);
     }
+
+    public function testHtmlTagEncodesAttributesAndText(): void
+    {
+        $this->expectOutputString('<a title="A &quot;quoted&quot; title">&lt;b&gt;Name&lt;/b&gt;</a>');
+
+        $this->oDesign->htmlTag('a', ['title' => 'A "quoted" title'], true, '<b>Name</b>');
+    }
+
+    public function testUrlTagRendersInvalidLinksAsText(): void
+    {
+        foreach (['ftp://example.com', 'https://example.com/?x=" extra="value', 'Main Street http'] as $sLink) {
+            ob_start();
+            try {
+                $this->oDesign->urlTag($sLink);
+                $sOutput = ob_get_contents();
+            } finally {
+                ob_end_clean();
+            }
+
+            $this->assertSame(htmlspecialchars($sLink, ENT_QUOTES, 'utf-8'), $sOutput);
+        }
+    }
+
+    public function testUrlTagPreservesQueryParametersAndLinkProtection(): void
+    {
+        ob_start();
+        try {
+            $this->oDesign->urlTag('https://example.com/?a=1&b=2');
+            $sOutput = ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
+
+        $this->assertIsString($sOutput);
+        $this->assertStringContainsString('href="https://example.com/?a=1&amp;b=2"', $sOutput);
+        $this->assertStringContainsString('rel="nofollow noopener noreferrer"', $sOutput);
+    }
 }
