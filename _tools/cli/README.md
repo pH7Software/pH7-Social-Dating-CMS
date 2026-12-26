@@ -41,10 +41,13 @@ The command verifies the ZIP and places its single module folder in
 the module. Check the product's supported core and PHP versions first and
 back up the site's files and database.
 
-Existing installed or staged modules are left in place. Follow the product's
-update instructions for those modules. If you use a hosting file manager,
-extract the ZIP and upload the contained module folder to the same repository
-directory. Only install modules from sources you trust.
+If you use a hosting file manager, extract the ZIP outside your site and move
+the module folder into `_repository/module/` for a first installation.
+Use a trusted source and check the folder name before moving it.
+
+If the same folder is already installed or staged, the command leaves
+your files in place. [Check the update instructions](../../docs/UPGRADING.md#updating-an-optional-module)
+before opening Module Manager.
 
 ## Data migration
 
