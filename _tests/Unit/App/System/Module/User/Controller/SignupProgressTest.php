@@ -21,14 +21,29 @@ use PHPUnit\Framework\TestCase;
 #[PreserveGlobalState(false)]
 final class SignupProgressTest extends TestCase
 {
-    #[DataProvider('photoSettings')]
-    public function testOnlyRequiredStepsCountTowardsCompletion(bool $bRequired, array $aPercentages): void
+    protected function setUp(): void
     {
+        parent::setUp();
         class_alias(SignupControllerStub::class, 'PH7\Controller');
         class_alias(SignupSettingsStub::class, 'PH7\Framework\Mvc\Model\DbConfig');
         class_alias(SignupDesignStub::class, 'PH7\UserDesignCoreModel');
         class_alias(SignupDesignStub::class, 'PH7\AvatarDesignCore');
         require PH7_PATH_SYS_MOD . 'user/controllers/SignupController.php';
+    }
+
+    public function testCustomSignupHeadingsRenderAsPlainText(): void
+    {
+        SignupSettingsStub::$aHeadings = ['signupTitle' => 'Friends & neighbours', 'signupHeading' => 'Welcome <back>'];
+        $oController = new SignupController();
+        $oController->step1();
+
+        self::assertStringContainsString('Friends &amp; neighbours', $oController->view->h1_title);
+        self::assertSame('Welcome &lt;back&gt;', $oController->view->signup_heading);
+    }
+
+    #[DataProvider('photoSettings')]
+    public function testOnlyRequiredStepsCountTowardsCompletion(bool $bRequired, array $aPercentages): void
+    {
         SignupSettingsStub::$bRequired = $bRequired;
 
         foreach ($aPercentages as $iIndex => $iPercentage) {
@@ -88,7 +103,15 @@ final class SignupDesignStub
 
 final class SignupSettingsStub
 {
-    public static bool $bRequired;
+    public static bool $bRequired = false;
+
+    /** @var array<string, string> */
+    public static array $aHeadings = [];
+
+    public static function getLanguageSetting(string $sName): string
+    {
+        return self::$aHeadings[$sName] ?? '';
+    }
 
     public static function getSetting(string $sName): string
     {

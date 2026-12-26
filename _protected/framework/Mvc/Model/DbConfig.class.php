@@ -86,6 +86,24 @@ final class DbConfig
         );
     }
 
+    public static function getLanguageSetting(string $sName): string
+    {
+        return self::getSetting($sName . '_' . PH7_LANG_NAME, '');
+    }
+
+    /**
+     * Create optional language-specific settings on first use, including on upgraded sites.
+     */
+    public static function setLanguageSetting(string $sName, string $sValue): void
+    {
+        $rStmt = Engine\Db::getInstance()->prepare(
+            'INSERT INTO' . Engine\Db::prefix(DbTableName::SETTING) .
+            " (settingName, settingValue, settingGroup) VALUES (:name, :value, 'general') " .
+            'ON DUPLICATE KEY UPDATE settingValue = :updatedValue'
+        );
+        $rStmt->execute(['name' => $sName . '_' . PH7_LANG_NAME, 'value' => $sValue, 'updatedValue' => $sValue]);
+    }
+
     /**
      * @param string $sLangId
      *
