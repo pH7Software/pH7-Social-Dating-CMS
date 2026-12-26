@@ -137,6 +137,12 @@ you serve.
       private browser window and create a member with a real external mailbox.
 - [ ] Activate the account, complete the profile, upload media, search, send a
       message, block/report another test account, and reset the password.
+- [ ] If the PWA module is enabled, open **Account → Edit Profile** on HTTPS
+      as a member. When the browser offers **Install this app**, dismiss it and
+      check that the page still works. In Safari on iPhone, expand **Add to
+      Home Screen** for manual steps. Use a private device for the installation
+      check. The site name and icon are visible to anyone using that device.
+      Launch from the icon and confirm the installation hint is gone.
 - [ ] Complete the expected free or paid membership journey.
 - [ ] Delete the account and verify the documented retention/deletion outcome.
 - [ ] Review browser console/network errors, application logs, email delivery,
