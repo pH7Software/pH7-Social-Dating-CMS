@@ -25,7 +25,6 @@ var Messenger = {
     iMaxHeartbeat: 40000,
     iHeartbeatTimer: null,
     iBlinkOrder: 0,
-    sMessage: '',
 
     aNewMessages: new Array,
     aNewMessagesWin: new Array,
@@ -104,8 +103,22 @@ var Messenger = {
         $("<div />")
             .attr("id", "chatbox_" + sBoxTitle)
             .addClass("chatbox")
-            .html('<div class="chatboxhead"><div class="chatboxtitle"></div><div class="chatboxoptions"><a href="javascript:void(0)" onclick="Messenger.toggleBoxGrowth(\'' + sBoxTitle + '\')">-</a> <a href="javascript:void(0)" onclick="Messenger.closeBox(\'' + sBoxTitle + '\')">X</a></div><br clear="all"/></div><div class="chatboxcontent"></div><div class="chatboxinput"><textarea class="chatboxtextarea" onkeydown="return Messenger.checkBoxInputKey(event,this,\'' + sBoxTitle + '\');"></textarea></div>')
+            .html('<div class="chatboxhead"><div class="chatboxtitle"></div><div class="chatboxoptions"><a href="javascript:void(0)" onclick="Messenger.toggleBoxGrowth(\'' + sBoxTitle + '\')">-</a> <a href="javascript:void(0)" onclick="Messenger.closeBox(\'' + sBoxTitle + '\')">X</a></div><br clear="all"/></div><div class="chatboxcontent"></div><div class="chatboxinput"><textarea class="chatboxtextarea"></textarea></div>')
             .appendTo($("body"));
+
+        var oInput = $("#chatbox_" + sBoxTitle + " .chatboxinput");
+        var oTextarea = oInput.find('textarea');
+        var oTemplate = document.getElementById('chat_send');
+        if (oTemplate) {
+            oInput.append(oTemplate.content.cloneNode(true));
+            oTextarea.attr('aria-label', oInput.find('button').attr('data-label'));
+            oInput.find('button').on('click', function () {
+                oMe.sendMessage(oTextarea[0], sBoxTitle);
+            });
+        }
+        oTextarea.on('keydown', function (oEvent) {
+            return oMe.checkBoxInputKey(oEvent, this, sBoxTitle);
+        });
 
         $("#chatbox_" + sBoxTitle).css('bottom', '0px');
 
@@ -299,7 +312,7 @@ var Messenger = {
 
             $.cookie('chatbox_minimized', sNewCookie);
             $('#chatbox_' + sBoxTitle + ' .chatboxcontent').css('display', 'block');
-            $('#chatbox_' + sBoxTitle + ' .chatboxinput').css('display', 'block');
+            $('#chatbox_' + sBoxTitle + ' .chatboxinput').css('display', '');
             $("#chatbox_" + sBoxTitle + " .chatboxcontent")
                 .scrollTop($("#chatbox_" + sBoxTitle + " .chatboxcontent")[0].scrollHeight);
         }
@@ -315,28 +328,65 @@ var Messenger = {
         }
     },
 
-    checkBoxInputKey: function (oEvent, oBoxTextarea, sBoxTitle) {
-        if (oEvent.keyCode == 13 && oEvent.shiftKey == 0) {
-            this.sMessage = $(oBoxTextarea).val();
-            this.sMessage = this.sMessage.replace(/^\s+|\s+$/g, "");
+    sendMessage: function (oTextarea, sBoxTitle) {
+        var sDraft = oTextarea.value;
+        var sMessage = sDraft.trim();
+        var oInput = $(oTextarea).parent();
+        var oButton = oInput.find('button');
+        var oStatus = oInput.find('[role="status"]');
 
-            $(oBoxTextarea).val('');
-            $(oBoxTextarea).focus();
-            $(oBoxTextarea).css('height', '44px');
-            if (this.sMessage != '') {
-                $.post(this.getEndpointUrl('send'), {
-                    to: sBoxTitle,
-                    message: this.sMessage
-                }, function (oData) {
-                    oMe.sMessage = oMe.sMessage.replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\"/g, "&quot;");
-                    $("#chatbox_" + sBoxTitle + " .chatboxcontent")
-                        .append('<div class="chatboxmessage"><span class="chatboxmessagefrom">' + oData.user + ':&nbsp;&nbsp;</span><span class="chatboxmessagecontent">' + oData.msg + '</span></div>');
-                    $("#chatbox_" + sBoxTitle + " .chatboxcontent").scrollTop($("#chatbox_" + sBoxTitle + " .chatboxcontent")[0].scrollHeight);
-                });
+        if (!sMessage || oInput.attr('aria-busy') === 'true') {
+            return;
+        }
+
+        oInput.attr('aria-busy', 'true');
+        oButton.prop('disabled', true);
+        oStatus.text(oButton.attr('data-sending'));
+        this.iHeartbeatTime = this.iMinHeartbeat;
+        this.iHeartbeatCount = 1;
+
+        $.ajax({
+            url: this.getEndpointUrl('send'),
+            type: 'POST',
+            data: {to: sBoxTitle, message: sMessage},
+            dataType: 'json',
+            timeout: 20000
+        }).done(function (oData) {
+            if (!oData || typeof oData.sent !== 'boolean' || typeof oData.msg !== 'string') {
+                showUnconfirmed();
+                return;
             }
-            this.iHeartbeatTime = this.iMinHeartbeat;
-            this.iHeartbeatCount = 1;
 
+            oStatus.empty();
+            if (oData.sent && oTextarea.value === sDraft) {
+                $(oTextarea).val('').css('height', '');
+            }
+
+            // The server formats emoticons and links, including offline and membership guidance.
+            var oContent = oInput.siblings('.chatboxcontent');
+            var oMessage = $('<div class="chatboxmessage">').appendTo(oContent);
+            if (oData.sent) {
+                $('<span class="chatboxmessagefrom">').text(oData.user + ':  ').appendTo(oMessage);
+            }
+            $('<span class="chatboxmessagecontent">').html(oData.msg).appendTo(oMessage);
+            oContent.scrollTop(oContent[0].scrollHeight);
+        }).fail(showUnconfirmed).always(function () {
+            oInput.removeAttr('aria-busy');
+            oButton.prop('disabled', false);
+        });
+
+        function showUnconfirmed() {
+            oStatus.text(oButton.attr('data-unconfirmed'));
+        }
+    },
+
+    checkBoxInputKey: function (oEvent, oBoxTextarea, sBoxTitle) {
+        var bComposing = oEvent.keyCode === 229 || (oEvent.originalEvent && oEvent.originalEvent.isComposing);
+        if (oEvent.key === 'Enter' && !oEvent.shiftKey && !bComposing) {
+            if (oEvent.repeat) {
+                return false;
+            }
+            this.sendMessage(oBoxTextarea, sBoxTitle);
             return false;
         }
 

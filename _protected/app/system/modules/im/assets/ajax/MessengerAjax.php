@@ -195,6 +195,7 @@ class MessengerAjax extends PermissionCore
             $_SESSION['messenger_history'][$this->oHttpRequest->post('to')] = '';
         }
 
+        $bSent = false;
         if (!$this->checkMembership() || !$this->group->instant_messaging) {
             $sMsgTransform = t("You need to <a href='%0%'>upgrade your membership</a> to be able to chat.", Uri::get('payment', 'main', 'index'));
         } elseif (!$this->isOnline($sFrom)) {
@@ -206,7 +207,10 @@ class MessengerAjax extends PermissionCore
                 $sMsgTransform = '<small><em>' . t('%0% is currently offline. Maybe, try to chat later on? 😉', $sTo) . '</em></small>';
             }
         } else {
-            $this->oMessengerModel->insert($sFrom, $sTo, $sMsg, (new CDateTime())->get()->dateTime(self::DATETIME_FORMAT));
+            $bSent = $this->oMessengerModel->insert($sFrom, $sTo, $sMsg, (new CDateTime())->get()->dateTime(self::DATETIME_FORMAT));
+            if (!$bSent) {
+                $sMsgTransform = t('Problem while sending the message. Please try again later.');
+            }
         }
 
         $_SESSION['messenger_history'][$this->oHttpRequest->post('to')] .= $this->setJsonContent(['status' => '1', 'user' => $sTo, 'msg' => $sMsgTransform]);
@@ -216,6 +220,7 @@ class MessengerAjax extends PermissionCore
         Http::setContentType('application/json');
         echo $this->setJsonContent(
             [
+                'sent' => $bSent,
                 'user' => $sFrom,
                 'msg' => $sMsgTransform
             ],

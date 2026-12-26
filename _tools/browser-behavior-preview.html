@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/templates/themes/base/css/common.css">
 <link rel="stylesheet" href="/templates/themes/base/css/style.css">
 <link rel="stylesheet" href="/templates/system/modules/hotornot/themes/base/css/style.css">
+<link rel="stylesheet" href="/templates/system/modules/im/themes/base/css/messenger.css">
 </head>
 <body>
 <main class="container">
@@ -33,6 +34,7 @@
 
     <div id="marketplace_discovery_fixture"></div>
 
+    <div id="chat_fixture"></div>
     <p id="browser_behavior_result" role="status">Checks have not run.</p>
 </main>
 
@@ -98,6 +100,62 @@
         aOptions.clientY += iVertical;
         oCard.dispatchEvent(new PointerEvent('pointermove', Object.assign({clientX: 160 + iDistance}, aOptions)));
         oCard.dispatchEvent(new PointerEvent(sEnd, Object.assign({clientX: 160 + iDistance}, aOptions)));
+    }
+
+    async function checkChatDelivery() {
+        await loadTemplate('/templates/themes/base/tpl/chat-send.inc.tpl', 'chat_fixture');
+        const oAjax = $.ajax;
+        const oUrl = window.pH7Url;
+        const aSends = [];
+        window.pH7Url = {base: '/', csrf: ''};
+        $.ajax = function (oOptions) {
+            const oRequest = $.Deferred();
+            if (oOptions.url.endsWith('act=send')) {
+                aSends.push(oRequest);
+            }
+            return oRequest.promise();
+        };
+
+        try {
+            await loadScript('/templates/system/modules/im/themes/base/js/Messenger.js');
+            await new Promise(resolve => $(resolve));
+            Messenger.createBox('example');
+            const oBox = document.getElementById('chatbox_example');
+            const oField = oBox.querySelector('textarea');
+            const oSend = oBox.querySelector('button');
+            const oStatus = oBox.querySelector('[role="status"]');
+
+            oField.value = '   ';
+            oSend.click();
+            assert(!aSends.length, 'Ignore blank messages.');
+            oField.value = 'Hello 👋';
+            pressKey(oField, 'Enter', {isComposing: true});
+            pressKey(oField, 'Enter', {shiftKey: true});
+            assert(!aSends.length, 'Composition and newlines must not send a message.');
+            oSend.click();
+            pressKey(oField, 'Enter');
+            assert(oSend.disabled && aSends.length === 1, 'Wait for confirmation before sending again.');
+            aSends[0].reject();
+            assert(!oSend.disabled && oStatus.textContent && oField.value === 'Hello 👋', 'Keep the message editable after a connection failure.');
+            pressKey(oField, 'Enter');
+            aSends[1].resolve({sent: false, msg: 'Offline'});
+            assert(oField.value === 'Hello 👋' && oBox.querySelector('.chatboxcontent').textContent === 'Offline', 'Offline guidance must preserve the draft.');
+            oSend.click();
+            oField.value = 'Next draft';
+            aSends[2].resolve({sent: true, user: 'Member', msg: 'Hello 👋'});
+            assert(oField.value === 'Next draft', 'A delayed response must leave newer edits alone.');
+            oSend.click();
+            aSends[3].resolve({sent: true, user: 'Member', msg: 'Next draft'});
+            assert(!oField.value && !oStatus.textContent && !oSend.disabled, 'Clear the confirmed draft and release Send.');
+            oField.value = 'Keep this';
+            oSend.click();
+            aSends[4].resolve({msg: 'Missing confirmation'});
+            assert(oField.value === 'Keep this' && oStatus.textContent && !oSend.disabled, 'Treat an invalid response as unconfirmed.');
+            oBox.remove();
+        } finally {
+            $.ajax = oAjax;
+            window.pH7Url = oUrl;
+        }
     }
 
     async function checkProfileDecisions() {
@@ -244,6 +302,7 @@
 
     async function runChecks() {
         try {
+            await checkChatDelivery();
             await checkProfileDecisions();
             await checkSplashVideoPreferences();
             await checkMarketplaceDiscovery();
