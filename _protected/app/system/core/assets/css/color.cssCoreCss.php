@@ -68,6 +68,10 @@ if ($sButtonColor !== '') {
     ) {
         $aButtons = DesignPaletteCore::buttonColours($sButtonColor, $sButtonText, $sButtonHover);
         $sButtons = 'body :is(.btn-primary, .btn-success, form button[type="submit"]:not(.btn), footer .ft_copy p a)';
+        // General Settings works on the original layout even without the Studio stylesheet.
+        echo 'body:not(.ph7-studio) footer .ft_copy p a {display: inline-flex; align-items: center; ' .
+            'min-height: 36px; padding: .3em .8em; margin-inline-start: .25em; border-radius: 999px; ' .
+            'font-weight: 600; text-decoration: none}';
         printf(
             '%s {background: %s !important; border-color: %s !important; color: %s !important; text-shadow: none; filter: none !important}',
             $sButtons,

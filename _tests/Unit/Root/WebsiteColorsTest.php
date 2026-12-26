@@ -45,6 +45,7 @@ final class WebsiteColorsTest extends TestCase
         self::assertStringContainsString(':focus-visible', $sCss);
         self::assertStringContainsString('form button[type="submit"]', $sCss);
         self::assertStringContainsString('.btn-primary', $sCss);
+        self::assertStringContainsString('body:not(.ph7-studio) footer .ft_copy p a {display: inline-flex;', $sCss);
         self::assertStringContainsString('footer .ft_copy p a', $sCss);
         self::assertStringNotContainsString('.btn-danger', $sCss);
     }
