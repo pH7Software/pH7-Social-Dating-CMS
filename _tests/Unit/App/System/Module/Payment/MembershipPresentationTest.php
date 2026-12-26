@@ -17,7 +17,10 @@ use PH7\Framework\Mvc\Router\Uri;
 use PH7\Framework\Registry\Registry;
 use PH7\Framework\Str\Str;
 use PH7\MembershipCalendar;
+use PH7\RevenueReadiness;
 use PHPUnit\Framework\TestCase;
+
+require_once PH7_PATH_SYS_MOD . 'admin123/inc/class/RevenueReadiness.php';
 
 final class MembershipPresentationTest extends TestCase
 {
@@ -139,22 +142,58 @@ final class MembershipPresentationTest extends TestCase
         $aView = [
             'launch_checks' => [], 'launch_signup_url' => 'https://example.test/signup',
             'is_mail_enabled' => true, 'str' => new Str(),
-            'is_payment_enabled' => false, 'has_paid_plan' => false,
-            'has_payment_gateway' => false, 'is_payment_sandbox' => true
+            'is_payment_enabled' => false
         ];
         $sTemplate = 'admin123/views/base/tpl/info/launchreadiness.tpl';
         $sHtml = $this->renderTemplate($sTemplate, $aView);
         self::assertStringNotContainsString('payment/admin/', $sHtml);
         self::assertStringContainsString('data-launch-readiness="admin123/main/index/', $sHtml);
 
+        $sPanel = 'admin123/views/base/tpl/main/revenue_readiness.inc.tpl';
+        $aView['payment_readiness'] = RevenueReadiness::check(false);
+        $sHtml = $this->renderTemplate($sPanel, $aView);
+        self::assertStringContainsString('Enable the payment module', $sHtml);
+        self::assertStringNotContainsString('payment/admin/', $sHtml);
+
         $aView['is_payment_enabled'] = true;
+        $aView['payment_readiness'] = RevenueReadiness::evaluate(true, [], []);
         self::assertStringContainsString('enable a plan', $this->renderTemplate($sTemplate, $aView));
-        $aView['has_paid_plan'] = true;
+        $aPlans = [(object)['enable' => 1, 'price' => '5.00']];
+        $aView['payment_readiness'] = RevenueReadiness::evaluate(true, $aPlans, []);
         self::assertStringContainsString('configure a payment gateway', $this->renderTemplate($sTemplate, $aView));
-        $aView['has_payment_gateway'] = true;
-        self::assertStringContainsString('Sandbox mode is on', $this->renderTemplate($sTemplate, $aView));
-        $aView['is_payment_sandbox'] = false;
-        self::assertStringContainsString('Live mode is on', $this->renderTemplate($sTemplate, $aView));
+    }
+
+    public function testBothAdminPanelsReserveTestPurchasesForSandboxCheckout(): void
+    {
+        $aView = [
+            'launch_checks' => [], 'launch_signup_url' => '', 'is_mail_enabled' => true,
+            'str' => new Str(), 'is_payment_enabled' => true
+        ];
+        $aPlans = [(object)['enable' => 1, 'price' => '5.00']];
+        foreach (['info/launchreadiness.tpl', 'main/revenue_readiness.inc.tpl'] as $sFile) {
+            $sTemplate = 'admin123/views/base/tpl/' . $sFile;
+            $aView['payment_readiness'] = RevenueReadiness::evaluate(true, $aPlans, ['paypal' => true], 1);
+            $sHtml = $this->renderTemplate($sTemplate, $aView);
+            if ($sFile === 'main/revenue_readiness.inc.tpl') {
+                self::assertStringContainsString('3 of 3 payment settings', $sHtml);
+                self::assertStringContainsString('aria-valuenow="100"', $sHtml);
+            }
+            self::assertStringContainsString('Test a purchase with a sandbox account', $sHtml);
+            self::assertStringNotContainsString('Live mode is on', $sHtml);
+
+            $aView['payment_readiness'] = RevenueReadiness::evaluate(true, $aPlans, ['paypal' => true], 0);
+            $sHtml = $this->renderTemplate($sTemplate, $aView);
+            self::assertStringContainsString('Live mode is on', $sHtml);
+            self::assertStringNotContainsString('Test a purchase', $sHtml);
+
+            $aView['payment_readiness'] = RevenueReadiness::evaluate(true, $aPlans, ['paypal' => true]);
+            $sHtml = $this->renderTemplate($sTemplate, $aView);
+            self::assertStringContainsString('Check the payment mode', $sHtml);
+            self::assertStringNotContainsString('Test a purchase', $sHtml);
+
+            $aView['payment_readiness'] = null;
+            self::assertStringContainsString('could not be checked', $this->renderTemplate($sTemplate, $aView));
+        }
     }
 
     public function testLaunchChecklistHidesSignupLinkDuringMaintenance(): void

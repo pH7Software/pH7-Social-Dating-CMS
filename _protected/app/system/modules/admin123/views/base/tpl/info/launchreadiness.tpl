@@ -94,14 +94,15 @@
             {if $is_payment_enabled}
                 <div class="panel-footer">
                     <strong>{lang 'Paid memberships (optional)'}</strong>
-                    {if !$has_paid_plan}
+                    {if !$payment_readiness}
+                        <p>{lang 'Payment setup could not be checked. Review the payment configuration and database connection.'}</p>
+                    {elseif !$payment_readiness['paid_membership']}
                         <p>{lang 'To sell memberships, enable a plan with a price above zero.'}</p>
-                    {elseif !$has_payment_gateway}
+                    {elseif !$payment_readiness['payment_gateway'] && !$payment_readiness['mode_notice']}
                         <p>{lang 'Members cannot buy a plan until you configure a payment gateway.'}</p>
-                    {elseif $is_payment_sandbox}
-                        <p>{lang 'Sandbox mode is on. Test a purchase and check that the member gets access before switching to live payments.'}</p>
-                    {else}
-                        <p>{lang 'Live mode is on. Confirm that a test purchase granted access in your staging site.'}</p>
+                    {/if}
+                    {if $payment_readiness && $payment_readiness['mode_notice']}
+                        <p>{% escape($payment_readiness['mode_notice']) %}</p>
                     {/if}
                     <a href="{{ $design->url('payment', 'admin', 'membershiplist') }}">{lang 'Memberships List'}</a> ·
                     <a href="{{ $design->url('payment', 'admin', 'config') }}">{lang 'Configure Payment Gateways'}</a>

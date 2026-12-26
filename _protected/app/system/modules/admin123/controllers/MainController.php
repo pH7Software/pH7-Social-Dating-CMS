@@ -55,7 +55,7 @@ class MainController extends Controller
         $this->view->launch_needs_attention = HealthReport::hasFailures(
             (new HealthReport(PH7_PATH_ROOT))->collectQuickChecks()
         );
-        $this->addRevenueReadiness();
+        $this->view->payment_readiness = RevenueReadiness::check((bool)$this->view->is_payment_enabled);
         $this->checkUpdates();
         $this->addStats();
 
@@ -383,45 +383,6 @@ class MainController extends Controller
         $this->view->launch_readiness_completed = $oLaunchReadiness->completedCount();
         $this->view->launch_readiness_total = $oLaunchReadiness->totalCount();
         $this->view->launch_checklist_url = self::LAUNCH_CHECKLIST_DOC_URL;
-    }
-
-    private function addRevenueReadiness(): void
-    {
-        $bPaymentModuleEnabled = (bool)$this->view->is_payment_enabled;
-        $aMemberships = [];
-        $aGatewayAvailability = [];
-
-        if ($bPaymentModuleEnabled) {
-            try {
-                $mMemberships = (new PaymentModel())->getMemberships();
-                $aMemberships = is_array($mMemberships)
-                    ? $mMemberships
-                    : ($mMemberships instanceof \stdClass ? [$mMemberships] : []);
-                $mPaymentConfig = parse_ini_file(
-                    PH7_PATH_SYS_MOD . 'payment/' . PH7_CONFIG . PH7_CONFIG_FILE,
-                    true,
-                    INI_SCANNER_TYPED
-                );
-                $aPaymentSettings = is_array($mPaymentConfig)
-                    ? ($mPaymentConfig['module.setting'] ?? [])
-                    : [];
-                $aGatewayAvailability = PaymentGatewayConfig::getAvailability($aPaymentSettings);
-            } catch (\Throwable) {
-                // Keep the dashboard available and show payment setup as incomplete.
-            }
-        }
-
-        $aReadiness = RevenueReadiness::evaluate(
-            $bPaymentModuleEnabled,
-            $aMemberships,
-            $aGatewayAvailability
-        );
-        $this->view->revenue_payment_module_ready = $aReadiness['payment_module'];
-        $this->view->revenue_paid_membership_ready = $aReadiness['paid_membership'];
-        $this->view->revenue_payment_gateway_ready = $aReadiness['payment_gateway'];
-        $this->view->revenue_ready_count = $aReadiness['ready_count'];
-        $this->view->revenue_total_count = $aReadiness['total_count'];
-        $this->view->revenue_readiness_percentage = $aReadiness['percentage'];
     }
 
     /**
