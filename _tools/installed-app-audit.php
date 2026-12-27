@@ -499,7 +499,12 @@ function auditAdminJourneys(string $sBaseUrl): void
 
         $aReadiness = request($sBaseUrl . '/admin123/info/launchreadiness', $sAdminCookie);
         assertJourneyResponse('launch readiness', $aReadiness, ['marker' => 'Public signup link'], false);
-        $sSignupUrl = htmlXPath($aReadiness['body'])->evaluate('string(//input[@id="launch-signup-url" and @readonly]/@value)');
+        $oLaunch = htmlXPath($aReadiness['body']);
+        $sMessageHelp = $oLaunch->evaluate('normalize-space(//*[@id="launch-message-help"])');
+        if (!str_contains($sMessageHelp, 'can compose a message and open the inbox')) {
+            fail('Expected the default plan to allow a new member to compose and open the inbox.');
+        }
+        $sSignupUrl = $oLaunch->evaluate('string(//input[@id="launch-signup-url" and @readonly]/@value)');
         if ($sSignupUrl !== $sBaseUrl . '/signup') {
             fail('Launch readiness did not show the public signup URL.');
         }

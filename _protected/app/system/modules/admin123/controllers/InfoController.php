@@ -61,7 +61,15 @@ class InfoController extends Controller
             $iActivationType,
             $iActivationType === RegistrationCore::SMS_ACTIVATION && SysMod::isEnabled('sms-verification')
         );
-        $this->view->is_mail_enabled = SysMod::isEnabled('mail');
+        $bMailEnabled = SysMod::isEnabled('mail');
+        $this->view->is_mail_enabled = $bMailEnabled;
+        if ($bMailEnabled) {
+            $iGroupId = (int)DbConfig::getSetting('defaultMembershipGroupId');
+            $this->view->launch_message_help = LaunchReadiness::messageHelp(
+                $iGroupId > 0 ? (new UserCoreModel())->getMemberships($iGroupId) : false
+            );
+        }
+
         $this->view->is_payment_enabled = SysMod::isEnabled('payment');
         $this->view->payment_readiness = RevenueReadiness::check((bool)$this->view->is_payment_enabled);
 

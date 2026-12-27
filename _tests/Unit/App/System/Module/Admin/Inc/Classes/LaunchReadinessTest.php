@@ -58,6 +58,32 @@ final class LaunchReadinessTest extends TestCase
         self::assertStringContainsString('Registration settings', LaunchReadiness::signupHelp(0));
     }
 
+    public function testMessagingCheckUsesTheStartingPlanPermissions(): void
+    {
+        $oPlan = (object)['name' => 'Starter'];
+        foreach ([
+            ['1', '1', 'compose a message and open the inbox'],
+            ['0', '1', 'open the inbox but cannot compose'],
+            ['1', '0', 'compose a message but cannot open the inbox'],
+            ['0', '0', 'cannot compose a message or open the inbox']
+        ] as [$sSend, $sRead, $sExpected]) {
+            $oPlan->permissions = serialize(['send_mails' => $sSend, 'read_mails' => $sRead]);
+            $sHelp = LaunchReadiness::messageHelp($oPlan);
+            self::assertStringContainsString('Starter', $sHelp);
+            self::assertStringContainsString($sExpected, $sHelp);
+        }
+
+        foreach ([
+            false,
+            (object)['name' => 'Incomplete'],
+            (object)['name' => 'Broken', 'permissions' => 'invalid'],
+            (object)['name' => 'Older', 'permissions' => serialize(['read_mails' => 1])],
+            (object)['name' => 'Unknown', 'permissions' => serialize(['read_mails' => 'no', 'send_mails' => 1])]
+        ] as $mPlan) {
+            self::assertStringContainsString('check', LaunchReadiness::messageHelp($mPlan));
+        }
+    }
+
     public static function dashboardStatusProvider(): iterable
     {
         yield 'basic error' => [true, '', 'Server checks need attention'];

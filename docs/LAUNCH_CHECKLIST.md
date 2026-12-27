@@ -188,8 +188,16 @@ Use sandbox accounts on staging. A live checkout can charge real money.
       phone. With immediate activation, try signing in directly. If the step
       differs from your plan, open **Registration** under the signup link and
       check **Account activation type for Members**.
-- [ ] Complete the profile, upload media, search, send a message, block/report
-      another test account, and reset the password.
+- [ ] Complete the profile, upload media, search, block/report another test
+      account and reset the password.
+- [ ] With Mail enabled, compare the starting plan in **Launch readiness** with
+      the access you promised. Use **Add User** for the second test account
+      if registration limits prevent another signup. Check both plans and
+      leave the signup limits in place.
+- [ ] In separate sessions, send a message, open the other inbox, reply and
+      read the reply as the original sender. If a plan limits messaging, check
+      the restriction first. Test the exchange with eligible accounts on staging.
+      Use sandbox mode for any test checkout.
 - [ ] If the PWA module is enabled, open **Account → Edit Profile** on HTTPS
       as a member. When the browser offers **Install this app**, dismiss it and
       check that the page still works. In Safari on iPhone, expand **Add to
