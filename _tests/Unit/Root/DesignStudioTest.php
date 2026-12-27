@@ -113,6 +113,26 @@ final class DesignStudioTest extends TestCase
         self::assertGreaterThanOrEqual(4.5, DesignPaletteCore::contrast($aPalette['on-primary'], $aPalette['primary-dark']));
     }
 
+    public function testSavedArtworkUsesTheSameLayoutAsLocalFiles(): void
+    {
+        if (!defined('PH7_DATA')) {
+            define('PH7_DATA', 'data/');
+        }
+        $aDesign = DesignStudioCore::DEFAULTS;
+        foreach (['icon', 'cover'] as $sKey) {
+            $sHash = hash('sha256', $sKey);
+            $aDesign[$sKey] = $sHash;
+            self::assertStringContainsString('studio-with-' . $sKey, DesignStudioCore::bodyClass($aDesign));
+            self::assertStringContainsString(
+                '--ph7-' . $sKey . '-image:url("' . DesignImageCore::url($sKey, $sHash) . '")',
+                DesignStudioCore::css($aDesign)
+            );
+            $aDesign[$sKey] = '';
+            self::assertStringNotContainsString('studio-with-' . $sKey, DesignStudioCore::bodyClass($aDesign));
+            self::assertSame(DesignStudioCore::css([]), DesignStudioCore::css($aDesign));
+        }
+    }
+
     public function testIconIsDecodedAndResizedForEachDevice(): void
     {
         if (!function_exists('imagecreatetruecolor')) {

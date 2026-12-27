@@ -122,5 +122,6 @@ audit_page '_tools/pfbc-preview.php?theme=premium&scheme=dark&audit=1' '1280,900
 
 audit_page '_tools/autocomplete-preview.html?audit=1' '390,844' 'autocomplete mobile'
 audit_page '_tools/autocomplete-preview.html?audit=1' '1280,900' 'autocomplete desktop'
+audit_page '_tools/studio-artwork-preview.html' '390,844' 'design preview before saving artwork'
 audit_page '_tools/browser-behavior-preview.html?audit=1' '390,844' 'browser behavior mobile'
 audit_page '_install/?a=index' '1280,900' 'installer Smarty runtime' 'name="install_access_token"'

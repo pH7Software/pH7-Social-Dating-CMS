@@ -180,6 +180,13 @@
             get('fix').dataset.solid = 'no';
         }
 
+        function previewFailed() {
+            status.textContent = status.dataset.failed;
+            report.textContent = '';
+            currentPalette = null;
+            get('fix').disabled = true;
+        }
+
         async function preview() {
             request?.abort();
             clearTimeout(timer);
@@ -214,9 +221,7 @@
                 describe(JSON.parse(response.headers.get('X-Studio-Palette')));
             } catch (error) {
                 if (!job.signal.aborted) {
-                    status.textContent = status.dataset.failed;
-                    report.textContent = '';
-                    currentPalette = null;
+                    previewFailed();
                 }
             } finally {
                 if (!job.signal.aborted) canvas.removeAttribute('aria-busy');
@@ -341,32 +346,45 @@
             }
             event.target.value = '';
         });
-        frame.addEventListener('load', () => {
+        // Use the live artwork rules, but keep the selected files in this tab until the owner saves.
+        async function previewImage(doc, key) {
+            const file = form.elements[key].files[0];
+            if (!file || !doc.querySelector(key === 'cover' ? '.splash_signup_block' : '#logo')) return;
+            if (file.size > 2097152 || !['image/jpeg', 'image/png'].includes(file.type)) throw new Error();
+
+            const image = new Image();
+            const url = URL.createObjectURL(file);
+            try {
+                image.src = url;
+                await image.decode();
+            } catch (error) {
+                URL.revokeObjectURL(url);
+                throw error;
+            }
+            if (doc !== frame.contentDocument) {
+                URL.revokeObjectURL(url);
+                return;
+            }
+            doc.body.style.setProperty('--ph7-' + key + '-image', 'url("' + url + '")');
+            doc.body.classList.add('studio-with-' + key);
+            frame.addEventListener('load', () => URL.revokeObjectURL(url), {once: true});
+        }
+
+        frame.addEventListener('load', async () => {
             const doc = frame.contentDocument;
-            if (!doc?.body || !doc.body.classList.contains('ph7-studio')) return;
+            if (!doc?.body || !doc.body.classList.contains('ph7-studio') || request?.signal.aborted) return;
             doc.body.inert = true;
             doc.addEventListener('click', event => event.preventDefault(), true);
-            for (const key of ['cover', 'icon']) {
-                const file = form.elements[key].files[0];
-                if (!file || file.size > 2097152 || !['image/png', 'image/jpeg'].includes(file.type)) continue;
-                const image = new Image();
-                const url = URL.createObjectURL(file);
-                image.onload = () => {
-                    if (doc !== frame.contentDocument) {
-                        URL.revokeObjectURL(url);
-                        return;
-                    }
-                    const target = key === 'cover' ? doc.body : doc.getElementById('logo');
-                    if (target && (key !== 'cover' || doc.querySelector('.splash_signup_block'))) {
-                        target.style.setProperty('background-image', 'url("' + url + '")', 'important');
-                        target.style.backgroundSize = key === 'cover' ? 'cover' : '42px 42px';
-                        target.style.backgroundRepeat = 'no-repeat';
-                    }
-                    frame.addEventListener('load', () => URL.revokeObjectURL(url), {once: true});
-                };
-                image.onerror = () => URL.revokeObjectURL(url);
-                image.src = url;
+            const job = request;
+            const isCurrent = () => !job.signal.aborted && doc === frame.contentDocument;
+            try {
+                await Promise.all(['cover', 'icon'].map(key => previewImage(doc, key)));
+            } catch {
+                if (isCurrent()) previewFailed();
+                return;
             }
+            if (!isCurrent()) return;
+
             const result = measure(doc);
             report.textContent += ' ' + result.summary;
             const solid = result.warnings > 0 && field('contrast').value !== 'solid';

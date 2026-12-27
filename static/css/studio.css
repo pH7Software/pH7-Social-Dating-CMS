@@ -6,6 +6,24 @@ body.ph7-studio {
     line-height: 1.55;
 }
 
+body.ph7-studio.studio-with-icon #logo {
+    background-image: var(--ph7-icon-image);
+    background-position: 8px center;
+    background-size: 42px 42px;
+    background-repeat: no-repeat;
+    padding-inline-start: 58px;
+}
+
+body.ph7-studio.studio-with-icon #logo h1 a {
+    background: none !important;
+    padding-inline-start: 0;
+}
+
+body.ph7-studio.studio-with-cover:has(.splash_signup_block) #bgvid { display: none; }
+body.ph7-studio.studio-with-cover:has(.splash_signup_block) {
+    background: center / cover no-repeat var(--ph7-cover-image) !important;
+}
+
 .ph7-studio :is(h1,h2,h3,h4,h5,legend,label,.control-label,.panel-title,strong,#promo_text h2,#logo a) {
     color: var(--ph7-text) !important;
     -webkit-text-fill-color: currentColor;
