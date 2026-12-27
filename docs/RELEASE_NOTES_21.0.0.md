@@ -6,6 +6,12 @@ until this release is published.
 
 ## Changes since 20.2.0
 
+- Chat keeps an unsent message available for retry until the server confirms
+  sending. Members can install the web app from the footer when their browser
+  offers installation.
+- Site owners can check when scheduled jobs last started. The upgrade rehearsal
+  compares the restored database with its backup, including member plans,
+  payment history, private messages and photo records.
 - Edit the guest homepage and primary button colours in Smart Design Studio.
   Preview changes against your theme. The PWA manifest follows the site's
   branding. General Settings also lets owners change visitor headings.
