@@ -17,7 +17,10 @@ use PH7\Framework\Mvc\Router\Uri;
 use PH7\Framework\Registry\Registry;
 use PH7\Framework\Str\Str;
 use PH7\MembershipCalendar;
+use PH7\RevenueReadiness;
 use PHPUnit\Framework\TestCase;
+
+require_once PH7_PATH_SYS_MOD . 'admin123/inc/class/RevenueReadiness.php';
 
 final class MembershipPresentationTest extends TestCase
 {
@@ -45,7 +48,7 @@ final class MembershipPresentationTest extends TestCase
             'currency_sign' => '$', 'currency_code' => 'USD', 'vat_rate' => 20,
             'sandbox.enabled' => 1, 'paypal.email' => 'merchant@example.com'
         ];
-        $sHtml = $this->render('pay', [
+        $aCheckout = [
             'config' => $oConfig,
             'membership' => (object)['name' => 'Gold <Plus>', 'price' => '10.00', 'groupId' => 5, 'expirationDays' => '30'],
             'payment_gateways' => ['paypal' => true, 'stripe' => false, '2co' => false],
@@ -53,12 +56,65 @@ final class MembershipPresentationTest extends TestCase
             'total_price' => '12.00',
             'paypal_checkout_reference' => str_repeat('a', 40),
             'url_tpl_mod_img' => ''
-        ]);
+        ];
+        $sHtml = $this->render('pay', $aCheckout);
         self::assertStringContainsString('Gold &lt;Plus&gt;', $sHtml);
         self::assertStringContainsString('One-time payment for 30 days', $sHtml);
         self::assertStringContainsString('$12.00', $sHtml);
         self::assertStringContainsString('including 20% VAT', $sHtml);
         self::assertStringContainsString('www.sandbox.paypal.com', $sHtml);
+        self::assertStringNotContainsString('Unused time', $sHtml);
+
+        $oNow = new DateTimeImmutable('2028-01-30 14:15:00');
+        $aCheckout['checkout_dates'] = MembershipCalendar::checkoutDates(
+            new DateTimeImmutable('2028-03-05 14:15:00'), $oNow, 30, ['textual_date_format' => 'M d, Y <\l\o\c\a\l>']
+        );
+        $sReview = $this->render('pay', $aCheckout);
+        self::assertStringContainsString('Mar 05, 2028 &lt;local&gt;', $sReview);
+        self::assertStringContainsString('end earlier on Feb 29, 2028 &lt;local&gt;', $sReview);
+        self::assertStringContainsString('payment/main/info', $sReview);
+        self::assertStringContainsString('$12.00', $sReview);
+        self::assertStringContainsString('Unused time does not carry over.', $sReview);
+        self::assertStringContainsString('www.sandbox.paypal.com', $sReview);
+        self::assertLessThan(strpos($sReview, 'www.sandbox.paypal.com'), strpos($sReview, 'Unused time'));
+
+        $aCheckout['checkout_dates'] = MembershipCalendar::checkoutDates(
+            new DateTimeImmutable('2028-02-03'), $oNow, 30, ['textual_date_format' => 'M d, Y']
+        );
+        $sReview = $this->render('pay', $aCheckout);
+        self::assertStringContainsString('would end on Feb 29, 2028.', $sReview);
+        self::assertStringNotContainsString('earlier', $sReview);
+
+        $aCheckout['membership']->expirationDays = '0';
+        $aCheckout['checkout_dates'] = MembershipCalendar::checkoutDates(
+            new DateTimeImmutable('2028-02-03'), $oNow, 0, ['textual_date_format' => 'M d, Y']
+        );
+        $sReview = $this->render('pay', $aCheckout);
+        self::assertStringContainsString('One-time payment with no expiry', $sReview);
+        self::assertStringContainsString('Your new plan starts when we confirm payment.', $sReview);
+        self::assertStringNotContainsString('would end', $sReview);
+    }
+
+    public function testCheckoutComparesOnlyActiveTermsAndDistinguishesTimesOnTheSameDay(): void
+    {
+        $oNow = new DateTimeImmutable('2028-02-24 14:15:00');
+        $oExpiry = new DateTimeImmutable('2028-02-29 16:15:00');
+        $aFormats = ['textual_date_format' => 'Y-m-d', 'time_format' => 'g:i A'];
+        self::assertNull(MembershipCalendar::checkoutDates(null, $oNow, 5, $aFormats));
+        self::assertNull(MembershipCalendar::checkoutDates($oNow, $oNow, 5, $aFormats));
+        $aEqual = MembershipCalendar::checkoutDates($oNow->modify('+5 days'), $oNow, 5, $aFormats);
+        self::assertFalse($aEqual['shorter']);
+        self::assertSame($aEqual['current'], $aEqual['proposed']);
+        self::assertSame([
+            'current' => '2028-02-29 4:15 PM',
+            'proposed' => '2028-02-29 2:15 PM',
+            'shorter' => true
+        ], MembershipCalendar::checkoutDates($oExpiry, $oNow, 5, $aFormats));
+        self::assertSame([
+            'current' => '2028-02-29',
+            'proposed' => null,
+            'shorter' => false
+        ], MembershipCalendar::checkoutDates($oExpiry, $oNow, 0, $aFormats));
     }
 
     public function testPlansShowOneTimePricesForEachDuration(): void
@@ -89,6 +145,15 @@ final class MembershipPresentationTest extends TestCase
         $sHtml = $this->render('membership', $aMembershipVariables);
         self::assertSame(3, substr_count($sHtml, 'payment/main/pay/5'));
         self::assertStringNotContainsString('user/signup/step1', $sHtml);
+    }
+
+    public function testExpiryUsesTheCurrentTermEvenWhenItSpansLeapDay(): void
+    {
+        $oExpiry = MembershipCalendar::expiryDate('2028-01-30 14:15:00', 30);
+        self::assertSame('2028-02-29 14:15:00', $oExpiry?->format('Y-m-d H:i:s'));
+        self::assertNull(MembershipCalendar::expiryDate('2028-01-30 14:15:00', 0));
+        self::assertNull(MembershipCalendar::expiryDate(null, 30));
+        self::assertNull(MembershipCalendar::expiryDate('', 30));
     }
 
     public function testExpiryDownloadUsesTheDisplayedDayWithoutIdentifyingTheSiteOrPlan(): void
@@ -139,22 +204,80 @@ final class MembershipPresentationTest extends TestCase
         $aView = [
             'launch_checks' => [], 'launch_signup_url' => 'https://example.test/signup',
             'is_mail_enabled' => true, 'str' => new Str(),
-            'is_payment_enabled' => false, 'has_paid_plan' => false,
-            'has_payment_gateway' => false, 'is_payment_sandbox' => true
+            'is_payment_enabled' => false
         ];
         $sTemplate = 'admin123/views/base/tpl/info/launchreadiness.tpl';
         $sHtml = $this->renderTemplate($sTemplate, $aView);
         self::assertStringNotContainsString('payment/admin/', $sHtml);
         self::assertStringContainsString('data-launch-readiness="admin123/main/index/', $sHtml);
 
+        $sPanel = 'admin123/views/base/tpl/main/revenue_readiness.inc.tpl';
+        $aView['payment_readiness'] = RevenueReadiness::check(false);
+        $sHtml = $this->renderTemplate($sPanel, $aView);
+        self::assertStringContainsString('Enable the payment module', $sHtml);
+        self::assertStringNotContainsString('payment/admin/', $sHtml);
+
         $aView['is_payment_enabled'] = true;
+        $aView['payment_readiness'] = RevenueReadiness::evaluate(true, [], []);
         self::assertStringContainsString('enable a plan', $this->renderTemplate($sTemplate, $aView));
-        $aView['has_paid_plan'] = true;
+        $aPlans = [(object)['enable' => 1, 'price' => '5.00']];
+        $aView['payment_readiness'] = RevenueReadiness::evaluate(true, $aPlans, []);
         self::assertStringContainsString('configure a payment gateway', $this->renderTemplate($sTemplate, $aView));
-        $aView['has_payment_gateway'] = true;
-        self::assertStringContainsString('Sandbox mode is on', $this->renderTemplate($sTemplate, $aView));
-        $aView['is_payment_sandbox'] = false;
-        self::assertStringContainsString('Live mode is on', $this->renderTemplate($sTemplate, $aView));
+    }
+
+    public function testBothAdminPanelsReserveTestPurchasesForSandboxCheckout(): void
+    {
+        $aView = [
+            'launch_checks' => [], 'launch_signup_url' => '', 'is_mail_enabled' => true,
+            'str' => new Str(), 'is_payment_enabled' => true
+        ];
+        $aPlans = [(object)['enable' => 1, 'price' => '5.00']];
+        foreach (['info/launchreadiness.tpl', 'main/revenue_readiness.inc.tpl'] as $sFile) {
+            $sTemplate = 'admin123/views/base/tpl/' . $sFile;
+            $aView['payment_readiness'] = RevenueReadiness::evaluate(true, $aPlans, ['paypal' => true], 1);
+            $sHtml = $this->renderTemplate($sTemplate, $aView);
+            if ($sFile === 'main/revenue_readiness.inc.tpl') {
+                self::assertStringContainsString('3 of 3 payment settings', $sHtml);
+                self::assertStringContainsString('aria-valuenow="100"', $sHtml);
+            }
+            self::assertStringContainsString('Test a purchase with a sandbox account', $sHtml);
+            self::assertStringNotContainsString('Live mode is on', $sHtml);
+
+            $aView['payment_readiness'] = RevenueReadiness::evaluate(true, $aPlans, ['paypal' => true], 0);
+            $sHtml = $this->renderTemplate($sTemplate, $aView);
+            self::assertStringContainsString('Live mode is on', $sHtml);
+            self::assertStringNotContainsString('Test a purchase', $sHtml);
+
+            $aView['payment_readiness'] = RevenueReadiness::evaluate(true, $aPlans, ['paypal' => true]);
+            $sHtml = $this->renderTemplate($sTemplate, $aView);
+            self::assertStringContainsString('Check the payment mode', $sHtml);
+            self::assertStringNotContainsString('Test a purchase', $sHtml);
+
+            $aView['payment_readiness'] = null;
+            self::assertStringContainsString('could not be checked', $this->renderTemplate($sTemplate, $aView));
+        }
+    }
+
+    public function testBothAdminViewsIdentifyThePaidPlanAssignedAtSignup(): void
+    {
+        $aPlans = [(object)['groupId' => 4, 'name' => 'Gold <Plus>', 'enable' => 1, 'price' => '12.00']];
+        $aView = [
+            'launch_checks' => [], 'launch_signup_url' => '', 'str' => new Str(),
+            'is_mail_enabled' => true, 'is_payment_enabled' => true
+        ];
+
+        foreach (['info/launchreadiness.tpl', 'main/revenue_readiness.inc.tpl'] as $sFile) {
+            $sTemplate = 'admin123/views/base/tpl/' . $sFile;
+            $aView['payment_readiness'] = RevenueReadiness::evaluate(true, $aPlans, ['paypal' => true], 1, 4);
+            $sHtml = $this->renderTemplate($sTemplate, $aView);
+            self::assertStringContainsString('Gold &lt;Plus&gt;', $sHtml);
+            self::assertStringContainsString('before checkout', $sHtml);
+            self::assertStringContainsString('admin123/setting/general/#p=registration', $sHtml);
+            self::assertStringNotContainsString('Gold <Plus>', $sHtml);
+
+            $aView['payment_readiness'] = RevenueReadiness::evaluate(true, $aPlans, ['paypal' => true], 1, 3);
+            self::assertStringNotContainsString('before checkout', $this->renderTemplate($sTemplate, $aView));
+        }
     }
 
     public function testLaunchChecklistHidesSignupLinkDuringMaintenance(): void
