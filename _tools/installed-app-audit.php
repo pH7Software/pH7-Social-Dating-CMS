@@ -214,12 +214,41 @@ function sendFirstMessage(string $sBaseUrl, string $sSenderCookie, string $sMemb
         fail('Compose must limit the subject to the 30 characters the mailbox can store.');
     }
 
-    $aFields = hiddenFormFields($aCompose['body'], COMPOSE_FORM);
+    // A valid form can still be rejected by the message handler. Correct only the recipient.
+    $aDraft = ['recipient' => 'release-profile', 'title' => TEST_SUBJECT, 'message' => TEST_MESSAGE];
+    $aFields = hiddenFormFields($aCompose['body'], COMPOSE_FORM) + $aDraft;
+    $aRejected = request($sComposeUrl, $sSenderCookie, $aFields);
+    assertJourneyResponse('self-addressed message', $aRejected, ['marker' => 'send a message to yourself'], true);
+    $aRetained = composeValues($aRejected['body']);
+    if ($aRetained !== $aDraft) {
+        fail('A sending error erased the draft before the member could correct it.');
+    }
+
+    $aFields = hiddenFormFields($aRejected['body'], COMPOSE_FORM) + $aRetained;
     $aFields['recipient'] = 'release-member';
-    $aFields['title'] = TEST_SUBJECT;
-    $aFields['message'] = TEST_MESSAGE;
     $aSent = request($sComposeUrl, $sSenderCookie, $aFields);
     assertJourneyResponse('send message', $aSent, ['marker' => null], true);
+
+    $aFresh = request($sComposeUrl, $sSenderCookie);
+    assertJourneyResponse('new conversation', $aFresh, ['marker' => 'form_compose_mail'], true);
+    if (composeValues($aFresh['body']) !== ['recipient' => '', 'title' => '', 'message' => '']) {
+        fail('A sent message reappeared in a new conversation.');
+    }
+}
+
+/** @return array{recipient: string, title: string, message: string} */
+function composeValues(string $sHtml): array
+{
+    $oForm = htmlXPath($sHtml);
+    if ($oForm->evaluate('count(' . COMPOSE_FORM . ')') !== 1.0) {
+        fail('Expected one message composer.');
+    }
+
+    return [
+        'recipient' => $oForm->evaluate('string(' . COMPOSE_FORM . '//input[@name="recipient"]/@value)'),
+        'title' => $oForm->evaluate('string(' . COMPOSE_FORM . '//input[@name="title"]/@value)'),
+        'message' => $oForm->evaluate('string(' . COMPOSE_FORM . '//textarea[@name="message"])')
+    ];
 }
 
 function openTestMessage(
@@ -253,10 +282,7 @@ function auditMemberReply(string $sBaseUrl, string $sCookiePath, string $sSender
     }
 
     $aForm = request($sReplyUrl, $sCookiePath);
-    $aFields = hiddenFormFields($aForm['body'], COMPOSE_FORM);
-    $oForm = htmlXPath($aForm['body']);
-    $aFields['recipient'] = $oForm->evaluate('string(' . COMPOSE_FORM . '//input[@name="recipient"]/@value)');
-    $aFields['title'] = $oForm->evaluate('string(' . COMPOSE_FORM . '//input[@name="title"]/@value)');
+    $aFields = hiddenFormFields($aForm['body'], COMPOSE_FORM) + composeValues($aForm['body']);
     if ($aFields['recipient'] !== 'release-profile' || $aFields['title'] !== TEST_SUBJECT) {
         fail('Reply did not fill in the original sender and subject.');
     }
