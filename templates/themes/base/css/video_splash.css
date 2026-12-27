@@ -126,7 +126,7 @@ footer .ft_dm > .dropdown_item_css > a.dropdown_item:hover {
     text-underline-offset: 3px;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
     footer [role="contentinfo"] {
         gap: 4px 8px;
         padding: 12px;

@@ -19,3 +19,17 @@ Please include: the affected version/branch, steps to reproduce (or a proof of c
 
 - pH7Builder is self-hosted software; server/hosting misconfiguration is out of scope, but insecure *defaults* shipped by pH7Builder are firmly in scope.
 - Dependency vulnerabilities are monitored via `composer audit` in CI; still, reports about vulnerable bundled assets (JS libraries under `static/`) are very welcome.
+
+## Verifying a private fix
+
+Use a draft repository security advisory and its temporary private fork for
+the fix. GitHub does not run status checks on pull requests in these forks.
+Install the locked dependencies with `composer install`, then run
+`COMPOSER_PROCESS_TIMEOUT=0 composer test`, `composer analyse`, and
+`git diff --check` in the private checkout. Record the results in the private
+pull request.
+
+Merge from the advisory once the fix is verified. If branch rules block the
+merge, an authorized maintainer with the required bypass permission must handle
+it. Keep the advisory private until the fix is ready for coordinated release.
+See [GitHub's private fork guide](https://docs.github.com/code-security/security-advisories/collaborating-in-a-temporary-private-fork-to-resolve-a-security-vulnerability).
