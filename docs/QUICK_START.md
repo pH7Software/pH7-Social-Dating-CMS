@@ -409,8 +409,12 @@ different settings.
   process. Check the provider, URL format and installed mailer support. A bad
   override disables the local fallback.
 - **Warning** — a test transport such as `null://null` discards messages.
-  Keep it in isolated tests. Remove it from the delivery path before launch.
-- **Passed** — the configured transport loaded or PHP lists a sendmail command.
+  Remove it before launch. If the report cannot verify the local command,
+  check the executable in PHP’s `sendmail_path` on the affected host. PHP can
+  list a default path even when the program is missing. Relative commands,
+  quoted paths and wrappers may need manual verification.
+- **Passed** — the configured transport loaded or PHP lists an executable file
+  at the start of the local mail command.
   The report sends nothing and cannot confirm inbox delivery.
 
 Whichever transport you choose, enable email activation temporarily, register
