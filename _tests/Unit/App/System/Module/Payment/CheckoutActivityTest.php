@@ -117,6 +117,28 @@ final class CheckoutActivityTest extends TestCase
         self::assertArrayNotHasKey('profile_id', (array)$oUsd);
     }
 
+    public function testFirstRecordedPayersUseLiveHistoryAcrossCurrenciesAndMonths(): void
+    {
+        $this->oDatabase->exec("INSERT INTO site_payment_transactions VALUES
+            ('paypal', 0, 'completed', '2024-10-01', 20, 'EUR', 1, '2024-10-02'),
+            ('paypal', 0, 'completed', '2026-12-01', 20, 'USD', 1, '2026-12-01'),
+            ('paypal', 1, 'completed', '2026-11-04', 20, 'EUR', 2, '2026-11-04'),
+            ('other', 0, 'completed', '2026-11-05', 20, 'EUR', 2, '2026-11-05'),
+            ('paypal', 0, 'completed', '2026-11-30', 20, 'USD', 2, '2026-12-01'),
+            ('paypal', 0, 'completed', '2026-12-02', 20, 'USD', 2, '2026-12-02'),
+            ('paypal', 0, 'completed', '2027-01-06', 20, 'EUR', 2, '2027-01-06'),
+            ('paypal', 0, 'pending', '2026-11-03', 20, 'USD', 3, NULL),
+            ('paypal', 0, 'completed', '2027-01-01', 20, 'USD', 3, '2027-01-01')");
+
+        $aReport = $this->oModel->getMonthlyPayPalActivity(new \DateTimeImmutable('2027-02-01'));
+        [$oEur, $oUsd] = $aReport['rows'];
+        self::assertSame(2, (int)$oUsd->earlier_payers);
+        self::assertSame(1, (int)$oUsd->earlier_first_payers);
+        self::assertSame(1, (int)$oUsd->later_first_payers);
+        self::assertSame(1, (int)$oEur->later_payers);
+        self::assertSame(0, (int)$oEur->later_first_payers);
+    }
+
     public function testFullMonthsExcludeUnconfirmedPaymentsAndCrossTheYearBoundary(): void
     {
         $this->oDatabase->exec("INSERT INTO site_payment_transactions VALUES
