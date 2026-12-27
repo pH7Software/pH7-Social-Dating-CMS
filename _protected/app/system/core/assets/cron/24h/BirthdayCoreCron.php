@@ -24,6 +24,7 @@ class BirthdayCoreCron extends Cron
         parent::__construct();
 
         $this->send();
+        $this->recordCompletion();
     }
 
     private function send(): void

@@ -25,6 +25,7 @@ class GeneralCoreCron extends Cron
         $this->chmod();
 
         echo '<br />' . t('Cron job finished!');
+        $this->recordCompletion();
     }
 
     /**

@@ -69,6 +69,15 @@ abstract class Cron extends Core
         return $bStatus;
     }
 
+    /** Keep the start time so an earlier run cannot confirm a later one. */
+    protected function recordCompletion(): void
+    {
+        $sMarker = $this->sDelayPathFile . '.done';
+        if (!is_link($sMarker)) {
+            $this->file->putFile($sMarker, (string)$this->iTime, LOCK_EX);
+        }
+    }
+
     /**
      * @return int|false The file contents if it exists, FALSE otherwise.
      */
