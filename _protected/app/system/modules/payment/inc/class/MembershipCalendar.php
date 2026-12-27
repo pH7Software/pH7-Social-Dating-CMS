@@ -15,6 +15,44 @@ final class MembershipCalendar
     {
     }
 
+    public static function expiryDate(?string $sStart, int $iDays): ?\DateTimeImmutable
+    {
+        if (empty($sStart) || $iDays <= 0) {
+            return null;
+        }
+
+        return (new \DateTimeImmutable($sStart))->add(new \DateInterval(sprintf('P%dD', $iDays)));
+    }
+
+    /**
+     * @return array{current: string, proposed: ?string, shorter: bool}|null
+     */
+    public static function checkoutDates(
+        ?\DateTimeImmutable $oExpiry,
+        \DateTimeImmutable $oNow,
+        int $iDays,
+        array $aFormats
+    ): ?array {
+        if ($oExpiry === null || $oExpiry <= $oNow) {
+            return null;
+        }
+
+        $oProposed = self::expiryDate($oNow->format(UserCoreModel::DATETIME_FORMAT), $iDays);
+        $sDateFormat = $aFormats['textual_date_format'];
+        if ($oProposed !== null
+            && $oProposed->getTimestamp() !== $oExpiry->getTimestamp()
+            && $oProposed->format('Y-m-d') === $oExpiry->format('Y-m-d')
+        ) {
+            $sDateFormat .= ' ' . $aFormats['time_format'];
+        }
+
+        return [
+            'current' => $oExpiry->format($sDateFormat),
+            'proposed' => $oProposed?->format($sDateFormat),
+            'shorter' => $oProposed !== null && $oProposed < $oExpiry
+        ];
+    }
+
     public static function expiryEvent(\DateTimeImmutable $oExpiry, \DateTimeImmutable $oNow): ?string
     {
         if ($oExpiry <= $oNow) {
