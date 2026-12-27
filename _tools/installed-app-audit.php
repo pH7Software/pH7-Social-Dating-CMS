@@ -391,9 +391,9 @@ function auditEmptyMemberSearch(string $sBaseUrl, string $sCookiePath): void
 
 function assertCheckoutReportHidden(string $sBaseUrl, string $sCookiePath): void
 {
-    $aPage = request($sBaseUrl . '/payment/admin/membershiplist?days=30', $sCookiePath);
+    $aPage = request($sBaseUrl . '/payment/admin/membershiplist?days=30&expiry_plan=6', $sCookiePath);
     if (str_contains($aPage['body'], 'first-week-payments') || str_contains($aPage['body'], 'Paying members')
-        || str_contains($aPage['body'], 'membership-expiries')) {
+        || str_contains($aPage['body'], 'membership-expiries') || str_contains($aPage['body'], 'id="expiry-review"')) {
         fail('Membership payment counts were visible without an administrator session.');
     }
     $aPage = request($sBaseUrl . '/payment/admin/membershiplist?period=months', $sCookiePath);
@@ -510,11 +510,33 @@ function auditAdminJourneys(string $sBaseUrl): void
         $oPlans = htmlXPath($aPlans['body']);
         $sCounts = '//section[@id="membership-expiries"]//li';
         if ($oPlans->evaluate('count(' . $sCounts . ')') !== 1.0
-            || $oPlans->evaluate('normalize-space(' . $sCounts . ')') !== 'Gold: 2 With a matching live PayPal payment: 1'
+            || $oPlans->evaluate('normalize-space(' . $sCounts . ')') !== 'Gold: 2 With a matching live PayPal payment: 1 Review accounts'
         ) {
             fail('Expected two expiring Gold accounts and one matching live PayPal payer for the current plan term.');
         }
         fwrite(STDOUT, "PASS: membership expiries exclude past, renewed, inactive and banned accounts.\n");
+
+        $sReviewUrl = $oPlans->evaluate('string(' . $sCounts . '/a/@href)');
+        if (!is_string($sReviewUrl) || !str_starts_with($sReviewUrl, $sBaseUrl . '/')
+            || !str_ends_with($sReviewUrl, '?expiry_plan=6#expiry-review')
+            || str_contains($aPlans['body'], 'id="expiry-review"')) {
+            fail('Expected a plan review link without member rows on the summary page.');
+        }
+        $aUnknown = request($sBaseUrl . '/payment/admin/membershiplist?expiry_plan=999999', $sAdminCookie);
+        assertJourneyResponse('unknown expiry plan', $aUnknown, ['marker' => 'membership-expiries'], false);
+        if (str_contains($aUnknown['body'], 'id="expiry-review"')) {
+            fail('An unknown plan must not open an account review.');
+        }
+        $oReview = htmlXPath(request($sReviewUrl, $sAdminCookie)['body']);
+        $sAccounts = '//div[@id="expiry-review"]//li';
+        if ($oReview->evaluate('count(' . $sAccounts . ')') !== 2.0
+            || !str_starts_with($oReview->evaluate('normalize-space(' . $sAccounts . '[1]/strong)'), 'soon1 (#')
+            || !str_starts_with($oReview->evaluate('normalize-space(' . $sAccounts . '[2]/strong)'), 'soon2 (#')
+            || $oReview->evaluate('normalize-space(' . $sAccounts . '[1]/small)') !== 'Matching live PayPal payment'
+            || $oReview->evaluate('normalize-space(' . $sAccounts . '[2]/small)') !== 'No matching live PayPal payment') {
+            fail('The selected plan must show the same two accounts in expiry order with one live PayPal match.');
+        }
+        fwrite(STDOUT, "PASS: the expiry review shows each selected account once, earliest first.\n");
 
         $aList = request($sBaseUrl . '/report/admin/index', $sAdminCookie);
         $oXPath = htmlXPath($aList['body']);

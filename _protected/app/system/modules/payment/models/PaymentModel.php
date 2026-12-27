@@ -68,40 +68,13 @@ class PaymentModel extends UserCoreModel
      */
     public function getUpcomingExpiries(bool $bMatchPayments = false): array
     {
-        // Checkout writes both timestamps together. Multiple matching receipts still mean one account.
-        $sMatches = $bMatchPayments
-            ? ', SUM(EXISTS (
-                SELECT 1 FROM' . Db::prefix(DbTableName::PAYMENT_TRANSACTION) . "AS p
-                WHERE p.profile_id = m.profileId AND p.membership_id = m.groupId
-                    AND p.completed_at = m.membershipDate
-                    AND p.provider = :provider AND p.sandbox = 0 AND p.status = 'completed'
-            )) AS matched"
-            : '';
-        $rStmt = Db::getInstance()->prepare(
-            'SELECT g.name, COUNT(*) AS total' . $sMatches . ' FROM' . Db::prefix(DbTableName::MEMBER) . 'AS m
-            INNER JOIN' . Db::prefix(DbTableName::MEMBERSHIP) . 'AS g USING(groupId)
-            WHERE m.active = 1 AND m.ban = 0 AND g.expirationDays > 0
-                AND m.groupId NOT IN (:visitorGroup, :pendingGroup)
-                AND m.membershipDate <= :currentTime
-                AND DATE_ADD(m.membershipDate, INTERVAL g.expirationDays DAY)
-                    BETWEEN :start AND DATE_ADD(:windowStart, INTERVAL 7 DAY)
-            GROUP BY g.groupId, g.name ORDER BY g.name'
-        );
-        $aParams = [
-            'visitorGroup' => self::VISITOR_GROUP,
-            'pendingGroup' => self::PENDING_GROUP,
-            'currentTime' => $this->sCurrentDate,
-            'start' => $this->sCurrentDate,
-            'windowStart' => $this->sCurrentDate
-        ];
-        if ($bMatchPayments) {
-            $aParams['provider'] = self::PAYPAL_PROVIDER;
-        }
-        $rStmt->execute($aParams);
-        $aCounts = $rStmt->fetchAll(\PDO::FETCH_OBJ);
-        Db::free($rStmt);
+        return $this->fetchUpcomingExpiries($bMatchPayments);
+    }
 
-        return $aCounts;
+    /** @return list<object> */
+    public function getExpiringMembers(int $iGroupId, int $iOffset, int $iLimit, bool $bMatchPayments): array
+    {
+        return $this->fetchUpcomingExpiries($bMatchPayments, $iGroupId, $iOffset, $iLimit);
     }
 
     public function createPayPalCheckout(
@@ -348,6 +321,63 @@ class PaymentModel extends UserCoreModel
 
             throw $oException;
         }
+    }
+
+    /** Keep the plan total and its review page on the same seven-day window and payment rules. */
+    private function fetchUpcomingExpiries(
+        bool $bMatchPayments,
+        ?int $iGroupId = null,
+        int $iOffset = 0,
+        int $iLimit = 0
+    ): array {
+        $aParams = [
+            'visitorGroup' => self::VISITOR_GROUP,
+            'pendingGroup' => self::PENDING_GROUP,
+            'currentTime' => $this->sCurrentDate,
+            'start' => $this->sCurrentDate,
+            'windowStart' => $this->sCurrentDate
+        ];
+        $sPayment = '';
+        if ($bMatchPayments) {
+            // Checkout writes both timestamps together. Duplicate receipts still mean one account.
+            $sPayment = 'EXISTS (
+                SELECT 1 FROM' . Db::prefix(DbTableName::PAYMENT_TRANSACTION) . "AS p
+                WHERE p.profile_id = m.profileId AND p.membership_id = m.groupId
+                    AND p.completed_at = m.membershipDate
+                    AND p.provider = :provider AND p.sandbox = 0 AND p.status = 'completed'
+            )";
+            $aParams['provider'] = self::PAYPAL_PROVIDER;
+        }
+
+        if ($iGroupId === null) {
+            $sFields = 'g.groupId, g.name, COUNT(*) AS total';
+            if ($bMatchPayments) {
+                $sFields .= ', SUM(' . $sPayment . ') AS matched';
+            }
+            $sOrder = ' GROUP BY g.groupId, g.name ORDER BY g.name, g.groupId';
+        } else {
+            $sFields = 'm.profileId, m.username, DATE_ADD(m.membershipDate, INTERVAL g.expirationDays DAY) AS ends_at';
+            if ($bMatchPayments) {
+                $sFields .= ', ' . $sPayment . ' AS matched';
+            }
+            $aParams['groupId'] = $iGroupId;
+            $sOrder = ' AND m.groupId = :groupId ORDER BY ends_at, m.profileId LIMIT ' . $iLimit . ' OFFSET ' . $iOffset;
+        }
+
+        $rStmt = Db::getInstance()->prepare(
+            'SELECT ' . $sFields . ' FROM' . Db::prefix(DbTableName::MEMBER) . 'AS m
+            INNER JOIN' . Db::prefix(DbTableName::MEMBERSHIP) . 'AS g USING(groupId)
+            WHERE m.active = 1 AND m.ban = 0 AND g.expirationDays > 0
+                AND m.groupId NOT IN (:visitorGroup, :pendingGroup)
+                AND m.membershipDate <= :currentTime
+                AND DATE_ADD(m.membershipDate, INTERVAL g.expirationDays DAY)
+                    BETWEEN :start AND DATE_ADD(:windowStart, INTERVAL 7 DAY) ' . $sOrder
+        );
+        $rStmt->execute($aParams);
+        $aRows = $rStmt->fetchAll(\PDO::FETCH_OBJ);
+        Db::free($rStmt);
+
+        return $aRows;
     }
 
     private function deleteExpiredPayPalCheckouts(): void

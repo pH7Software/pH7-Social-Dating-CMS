@@ -29,10 +29,16 @@ accounts have a completed live checkout for the same member, plan and
 membership start time. Each account counts once. If checkout history is
 unavailable, the report leaves out the PayPal count.
 
-For example, if two Gold accounts expire and one matches, check that receipt
-for refunds and later renewals. The other account might have a manually
-assigned plan or an older payment record. Neither count tells you who will
-renew. No reminders are sent and no access is changed.
+Choose **Review accounts** beside a plan to see which members make up its
+count. The earliest expiry appears first. Times follow the site clock. The
+list refreshes when you reopen it, so an account that changes plan or renews
+can leave the seven-day window.
+
+For example, if two Gold accounts expire and one has a matching live PayPal
+record, check the current term against that payment and any later changes.
+A missing match can mean a manual assignment or an older payment record.
+Review refunds, cancellations and contact preferences before following up.
+The report sends no reminders and changes no access.
 
 ## Check the first week after signup
 

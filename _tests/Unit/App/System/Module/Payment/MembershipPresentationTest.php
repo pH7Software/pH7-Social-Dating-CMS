@@ -423,7 +423,7 @@ final class MembershipPresentationTest extends TestCase
     {
         $sTemplate = 'payment/views/base/tpl/admin/membershiplist.tpl';
         $aView = $this->signupReport([]);
-        $aView['upcoming_expiries'] = [(object)['name' => 'Gold', 'total' => 2, 'matched' => 0]];
+        $aView['upcoming_expiries'] = [(object)['groupId' => 6, 'name' => 'Gold', 'total' => 2, 'matched' => 0]];
         $sPlans = $this->renderTemplate($sTemplate, $aView);
         self::assertStringContainsString('With a matching live PayPal payment: 0', $sPlans);
 
@@ -432,6 +432,39 @@ final class MembershipPresentationTest extends TestCase
         $sUnavailable = $this->renderTemplate($sTemplate, $aView);
         self::assertStringContainsString('Gold: <strong>2</strong>', $sUnavailable);
         self::assertStringNotContainsString('With a matching live PayPal payment', $sUnavailable);
+    }
+
+    public function testExpiringAccountsAreShownOnlyForTheSelectedPlan(): void
+    {
+        $sTemplate = 'payment/views/base/tpl/admin/membershiplist.tpl';
+        $aView = $this->signupReport([]);
+        $aView['upcoming_expiries'] = [(object)['groupId' => 6, 'name' => 'Gold <Plus>', 'total' => 2, 'matched' => 1]];
+        $sSummary = $this->renderTemplate($sTemplate, $aView);
+        self::assertStringContainsString('?expiry_plan=6#expiry-review', $sSummary);
+        self::assertStringNotContainsString('id="expiry-review"', $sSummary);
+
+        $aView['expiry_plan'] = $aView['upcoming_expiries'][0];
+        $aView['expiring_members'] = [
+            (object)['profileId' => 51, 'username' => 'Case <One>', 'ends_at' => '2028-02-29 08:15:00', 'matched' => 1],
+            (object)['profileId' => 52, 'username' => 'second', 'ends_at' => '2028-03-01 09:30:00', 'matched' => 0]
+        ];
+        $aView['total_pages'] = $aView['current_page'] = 1;
+        $sReview = $this->renderTemplate($sTemplate, $aView);
+        self::assertStringContainsString('id="expiry-review"', $sReview);
+        self::assertStringContainsString('Case &lt;One&gt;', $sReview);
+        self::assertStringContainsString('Review accounts for Gold &lt;Plus&gt;', $sReview);
+        self::assertStringContainsString('Expiring accounts on Gold &lt;Plus&gt;', $sReview);
+        self::assertStringNotContainsString('Gold <Plus>', $sReview);
+        self::assertStringContainsString('2028-02-29 08:15:00', $sReview);
+        self::assertStringContainsString('Matching live PayPal payment', $sReview);
+        self::assertStringContainsString('No matching live PayPal payment', $sReview);
+
+        $aView['checkout_available'] = false;
+        unset($aView['expiring_members'][0]->matched, $aView['expiring_members'][1]->matched);
+        $sMissing = $this->renderTemplate($sTemplate, $aView);
+        self::assertStringContainsString('Case &lt;One&gt;', $sMissing);
+        self::assertStringNotContainsString('No matching live PayPal payment', $sMissing);
+        self::assertStringNotContainsString('Matching live PayPal payment', $sMissing);
     }
 
     private function signupReport(array $aWeeks): array
