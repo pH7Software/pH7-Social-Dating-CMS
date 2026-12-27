@@ -221,6 +221,25 @@ browser close or session expiry. Use the MySQL
 credentials from step 3. Leave the FFmpeg path blank unless a real executable
 is installed and the video module will process local uploads.
 
+### If the homepage or admin page fails to open
+
+Keep the files and database together. Back up both before changing the installation.
+Keep the installer offline on an existing site. A fresh setup needs a separate empty database.
+
+1. **Before the first setup screen**, check the web server and PHP logs at the
+   time of the failed request. Confirm the PHP version used by your website
+   and that the complete release reached the server. With a source checkout,
+   finish [dependency installation](#2-download-the-verified-release-package)
+   before opening the installer.
+2. **After setup or a move**, check that the web process can read the site's
+   original `_constants.php` in the public root. Restore a missing file from
+   the same site's backup. Verify the protected folder location there and
+   check that PHP can read `app/Bootstrap.php` and `app/configs/config.ini`
+   inside it.
+3. Complete [step 6](#6-lock-the-installation-down) and run its health report.
+   The report uses the command-line PHP account. Ask your host to confirm
+   the website has read access too. Keep logs and configuration files private.
+
 ## 6. Lock the installation down
 
 On the final installer screen, record the admin URL and use **Remove installer
