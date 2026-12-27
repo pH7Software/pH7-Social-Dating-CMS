@@ -25,11 +25,11 @@ final class FormValidationWiringTest extends TestCase
             }
 
             $sSource = file_get_contents($oFile->getPathname());
-            preg_match_all('/Form::isValid\(([^\n]+)\)/', $sSource, $aCalls);
+            preg_match_all('/Form::isValid\(([^)\n]*)\)/', $sSource, $aCalls);
             foreach ($aCalls[1] as $sCall) {
                 ++$iCalls;
-                self::assertMatchesRegularExpression("/^'form_[a-z0-9_]+'\\)/", $sCall, $oFile->getPathname());
-                preg_match("/^'(form_[a-z0-9_]+)'/", $sCall, $aId);
+                // PFBC can retain submitted values while the handler checks whether it can save them.
+                self::assertSame(1, preg_match("/^'(form_[a-z0-9_]+)'(?:, false)?$/D", $sCall, $aId), $oFile->getPathname());
                 self::assertStringContainsString("new \\PFBC\\Form('" . $aId[1] . "'", $sSource, $oFile->getPathname());
             }
         }
