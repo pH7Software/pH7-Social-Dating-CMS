@@ -97,6 +97,9 @@ you serve.
 - [ ] Open **Member registrations** in the admin dashboard. The daily chart
       includes today. The weekly rows cover the last 14 complete days, ending
       yesterday. Check the date ranges in your site’s time zone.
+- [ ] On a fresh install, check **Registrations → Administrators** before
+      adding another admin. The first account should count once on its signup
+      date, even when the server and site use different time zones.
 - [ ] Check **Pending account activation** for each signup week. A week appears
       only if members still need to confirm their email, verify their phone or
       receive admin approval. Banned accounts are excluded. Someone approved on
