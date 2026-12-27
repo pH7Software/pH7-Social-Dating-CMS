@@ -28,6 +28,18 @@
                     </tr>
                 {/each}
             </tbody>
+            <tbody class="registration-weeks">
+                <tr><th colspan="5" scope="rowgroup">{lang 'Seven-day totals excluding today'}</th></tr>
+                {each $aWeek in $registration_weeks}
+                    <tr>
+                        <th scope="row">{lang '%0% to %1%', $aWeek['start'], $aWeek['end']}</th>
+                        <td>{% $aWeek['all'] %}</td>
+                        <td>{% $aWeek['female'] %}</td>
+                        <td>{% $aWeek['male'] %}</td>
+                        <td>{% $aWeek['couple'] %}</td>
+                    </tr>
+                {/each}
+            </tbody>
         </table>
     </div>
 
