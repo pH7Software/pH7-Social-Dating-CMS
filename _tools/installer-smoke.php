@@ -157,19 +157,33 @@ try {
         sprintf("SELECT COUNT(*) FROM %sadmins WHERE username = 'releasegate'", $sDatabasePrefix)
     )->fetchColumn();
     $aMemberIds = $oDatabase->query(
-        sprintf('SELECT profileId FROM %smembers WHERE profileId > 1 ORDER BY profileId LIMIT 6', $sDatabasePrefix)
+        sprintf('SELECT profileId FROM %smembers WHERE profileId > 1 ORDER BY profileId', $sDatabasePrefix)
     )->fetchAll(PDO::FETCH_COLUMN);
 
-    if ($sSchemaVersion !== '1.6.7' || $iAdminCount !== 1 || count($aMemberIds) !== 6) {
+    // The first six profiles also drive the checkout fixtures below. The final
+    // ten supply today's signups, empty days and the two complete weeks.
+    $aRegistrations = [
+        [18, 'female'], [12, 'couple'], [11, 'couple'], [90, 'male'], [90, 'male'], [90, 'male'],
+        [0, 'female'], [1, 'male'], [1, 'male'], [2, 'couple'], [2, 'female'],
+        [3, 'male'], [6, 'male'], [7, 'male'], [7, 'couple'], [7, 'couple']
+    ];
+    if ($sSchemaVersion !== '1.6.7' || $iAdminCount !== 1 || count($aMemberIds) !== count($aRegistrations)) {
         fail('The installer did not persist the expected schema, administrator, and sample profiles.');
     }
 
     // Synthetic local records for the admin report. No payment provider is contacted.
+    // Use the installed site's local calendar even when MySQL runs in UTC.
+    $aLanguage = parse_ini_file($sPackageRoot . '/_protected/app/langs/en_US/config/config.ini', true, INI_SCANNER_RAW);
+    $oToday = new DateTimeImmutable('today', new DateTimeZone($aLanguage['language.application']['timezone']));
     $oJoin = $oDatabase->prepare(
-        "UPDATE {$sDatabasePrefix}members SET joinDate = CURRENT_DATE - INTERVAL :days DAY WHERE profileId = :id"
+        "UPDATE {$sDatabasePrefix}members SET joinDate = :joined, sex = :gender WHERE profileId = :id"
     );
-    foreach ([18, 12, 11, 90, 90, 90] as $iMember => $iDays) {
-        $oJoin->execute(['days' => $iDays, 'id' => $aMemberIds[$iMember]]);
+    foreach ($aRegistrations as $iMember => [$iDays, $sGender]) {
+        $oJoin->execute([
+            'joined' => $oToday->modify("-$iDays days")->format('Y-m-d H:i:s'),
+            'gender' => $sGender,
+            'id' => $aMemberIds[$iMember]
+        ]);
     }
     $oPayment = $oDatabase->prepare(
         "INSERT INTO {$sDatabasePrefix}payment_transactions
