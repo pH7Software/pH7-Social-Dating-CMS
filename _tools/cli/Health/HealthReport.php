@@ -53,7 +53,8 @@ final class HealthReport
         ?string $sMailerDsn = null,
         ?int $iNow = null,
         ?string $sProtectedRoot = null,
-        private readonly ?\Closure $oTranslate = null
+        private readonly ?\Closure $oTranslate = null,
+        private readonly ?string $sSendmailPath = null
     ) {
         $this->oDatabaseProbe = $oDatabaseProbe ?? $this->probeDatabase(...);
         $this->sMailerDsn = $sMailerDsn ?? (string)getenv('PH7_MAILER_DSN');
@@ -242,15 +243,7 @@ final class HealthReport
     {
         $sDsn = trim($this->sMailerDsn);
         if ($sDsn === '') {
-            $bSendmailConfigured = trim((string)ini_get('sendmail_path')) !== '';
-
-            return $this->check(
-                'Email transport',
-                $bSendmailConfigured ? 'pass' : 'fail',
-                $bSendmailConfigured
-                    ? 'PHP lists a sendmail command. Check that a test registration email reaches your inbox.'
-                    : 'Configure PH7_MAILER_DSN or a working server sendmail transport.'
-            );
+            return $this->checkLocalMail();
         }
 
         try {
@@ -278,6 +271,34 @@ final class HealthReport
             'Email transport',
             'pass',
             'PH7_MAILER_DSN loaded. Check that a test registration email reaches your inbox.'
+        );
+    }
+
+    private function checkLocalMail(): array
+    {
+        $sCommand = trim($this->sSendmailPath ?? (string)ini_get('sendmail_path'));
+        if ($sCommand === '') {
+            return $this->check(
+                'Email transport',
+                'fail',
+                'Configure PH7_MAILER_DSN or a working server sendmail transport.'
+            );
+        }
+
+        // Inspect only a simple absolute path. Never run the command or expose its arguments.
+        $sProgram = substr($sCommand, 0, strcspn($sCommand, " \t\r\n"));
+        if (!str_starts_with($sProgram, '/') || !@is_file($sProgram) || !@is_executable($sProgram)) {
+            return $this->check(
+                'Email transport',
+                'warning',
+                'PHP lists a mail command that this process could not verify. Check sendmail_path or configure PH7_MAILER_DSN.'
+            );
+        }
+
+        return $this->check(
+            'Email transport',
+            'pass',
+            'The local mail command is executable. Check that a test registration email reaches your inbox.'
         );
     }
 

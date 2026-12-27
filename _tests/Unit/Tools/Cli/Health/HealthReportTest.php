@@ -41,8 +41,11 @@ final class HealthReportTest extends TestCase
     }
 
     #[DataProvider('emailTransportProvider')]
-    public function testEmailTransportReportsWhatThisProcessCanLoad(string $sDsn, string $sExpectedStatus): void
-    {
+    public function testEmailTransportReportsWhatThisProcessCanLoad(
+        string $sDsn,
+        string $sExpectedStatus,
+        ?string $sSendmailPath = null
+    ): void {
         $this->writeConfig('production');
         $oReport = new HealthReport(
             $this->sProjectRoot,
@@ -51,7 +54,8 @@ final class HealthReportTest extends TestCase
                 'schema' => HealthReport::CURRENT_SCHEMA_VERSION,
                 'cron_secret' => 'a-unique-cron-secret'
             ],
-            $sDsn
+            $sDsn,
+            sSendmailPath: $sSendmailPath
         );
 
         $aChecks = $oReport->collect();
@@ -63,6 +67,12 @@ final class HealthReportTest extends TestCase
 
     public static function emailTransportProvider(): iterable
     {
+        yield 'missing local program with arguments' => ['', 'warning', '/missing.private.test/sendmail -t -i'];
+        yield 'local directory' => ['', 'warning', __DIR__];
+        yield 'relative command' => ['', 'warning', 'sendmail -t'];
+        yield 'executable with arguments' => ['', 'pass', PHP_BINARY . ' -t -i'];
+        yield 'empty configuration' => ['', 'fail', '  '];
+        yield 'SMTP bypasses the missing local program' => ['smtp://relay.private.test', 'pass', '/missing/sendmail'];
         yield 'valid SMTP configuration' => ['  smtp://relay.private.test:587  ', 'pass'];
         yield 'secure SMTP' => ['smtps://relay.private.test:465', 'pass'];
         yield 'invalid syntax' => ['malformed', 'fail'];
