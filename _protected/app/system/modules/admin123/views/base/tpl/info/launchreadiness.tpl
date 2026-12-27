@@ -70,7 +70,8 @@
                     </li>
                     {if $is_mail_enabled}
                         <li class="checkbox">
-                            <label><input type="checkbox" value="messaging" aria-describedby="launch-manual-help" /> {lang 'I sent a private message and read it from the other account.'}</label>
+                            <label><input type="checkbox" value="messaging" aria-describedby="launch-manual-help launch-message-help" /> {lang 'I sent a private message and read it from the other account.'}</label>
+                            <div id="launch-message-help">{% escape($launch_message_help) %}</div>
                             {if $is_payment_enabled}
                                 <div><a href="{{ $design->url('payment', 'admin', 'membershiplist') }}">{lang 'Memberships List'}</a></div>
                             {/if}

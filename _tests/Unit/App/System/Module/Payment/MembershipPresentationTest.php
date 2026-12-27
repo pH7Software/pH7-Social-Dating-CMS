@@ -205,7 +205,7 @@ final class MembershipPresentationTest extends TestCase
         $aView = [
             'launch_checks' => [], 'launch_signup_url' => 'https://example.test/signup',
             'launch_signup_help' => 'Activate <test>',
-            'is_mail_enabled' => true, 'str' => new Str(),
+            'is_mail_enabled' => true, 'launch_message_help' => '', 'str' => new Str(),
             'is_payment_enabled' => false
         ];
         $sTemplate = 'admin123/views/base/tpl/info/launchreadiness.tpl';
@@ -251,7 +251,7 @@ final class MembershipPresentationTest extends TestCase
     public function testBothAdminPanelsReserveTestPurchasesForSandboxCheckout(): void
     {
         $aView = [
-            'launch_checks' => [], 'launch_signup_url' => '', 'is_mail_enabled' => true,
+            'launch_checks' => [], 'launch_signup_url' => '', 'is_mail_enabled' => true, 'launch_message_help' => '',
             'str' => new Str(), 'is_payment_enabled' => true
         ];
         $aPlans = [(object)['enable' => 1, 'price' => '5.00']];
@@ -286,7 +286,7 @@ final class MembershipPresentationTest extends TestCase
         $aPlans = [(object)['groupId' => 4, 'name' => 'Gold <Plus>', 'enable' => 1, 'price' => '12.00']];
         $aView = [
             'launch_checks' => [], 'launch_signup_url' => '', 'str' => new Str(),
-            'is_mail_enabled' => true, 'is_payment_enabled' => true
+            'is_mail_enabled' => true, 'is_payment_enabled' => true, 'launch_message_help' => ''
         ];
 
         foreach (['info/launchreadiness.tpl', 'main/revenue_readiness.inc.tpl'] as $sFile) {
@@ -301,6 +301,23 @@ final class MembershipPresentationTest extends TestCase
             $aView['payment_readiness'] = RevenueReadiness::evaluate(true, $aPlans, ['paypal' => true], 1, 3);
             self::assertStringNotContainsString('before checkout', $this->renderTemplate($sTemplate, $aView));
         }
+    }
+
+    public function testFirstMessageHintStaysWithTheManualMailCheck(): void
+    {
+        $sTemplate = 'admin123/views/base/tpl/info/launchreadiness.tpl';
+        $aView = [
+            'launch_checks' => [], 'launch_signup_url' => '', 'str' => new Str(),
+            'is_mail_enabled' => true, 'is_payment_enabled' => false,
+            'launch_message_help' => 'Starting plan <test>'
+        ];
+        $sHtml = $this->renderTemplate($sTemplate, $aView);
+        self::assertStringContainsString('Starting plan &lt;test&gt;', $sHtml);
+        self::assertStringContainsString('aria-describedby="launch-manual-help launch-message-help"', $sHtml);
+        self::assertStringNotContainsString('payment/admin/', $sHtml);
+
+        $aView['is_mail_enabled'] = false;
+        self::assertStringNotContainsString('launch-message-help', $this->renderTemplate($sTemplate, $aView));
     }
 
     public function testLaunchChecklistHidesSignupLinkDuringMaintenance(): void
