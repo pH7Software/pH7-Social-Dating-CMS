@@ -7,5 +7,11 @@
     {/if}
     <label for="sample-email">{lang 'Email'}</label><input class="form-control" id="sample-email" type="email" />
     <label for="sample-secret">{lang 'Password'}</label><input class="form-control" id="sample-secret" type="password" autocomplete="new-password" />
-    <button class="btn btn-primary" type="submit">{if $screen === 'login'}{lang 'Sign in'}{else}{lang 'Join for free'}{/if}</button>
+    <button class="btn btn-primary" type="submit">
+        {if $screen === 'login'}
+            {% escape(UserDesignCore::loginButtonLabel(t('Login'))) %}
+        {else}
+            {% escape(UserDesignCore::signupButtonLabel()) %}
+        {/if}
+    </button>
 </form>
