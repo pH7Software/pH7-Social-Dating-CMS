@@ -340,6 +340,7 @@ function auditAdminJourneys(string $sBaseUrl): void
         if ($oPlans->evaluate('count(' . $sWeeks . ')') !== 2.0
             || $oPlans->evaluate('normalize-space((' . $sWeeks . ')[1])') !== '100.0% 1 of 1 new accounts paid through PayPal'
             || $oPlans->evaluate('normalize-space((' . $sWeeks . ')[2])') !== '0.0% 0 of 2 new accounts paid through PayPal'
+            || !str_contains($aThirtyDays['body'], 'To reach the earlier rate, the later group needed at least 2 of 2 to pay.')
         ) {
             fail('Expected distinct live PayPal payers within seven days of joining, grouped by signup week.');
         }

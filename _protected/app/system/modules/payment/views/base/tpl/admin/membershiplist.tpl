@@ -180,9 +180,22 @@
                 </div>
                 {if count($signup_weeks) == 1}
                     <p>{lang 'Only one week had signups. There is no second rate to compare.'}</p>
+                {else}
+                    {{ $earlier = $signup_weeks[0] }}
+                    {{ $later = $signup_weeks[1] }}
+                    {{ $target = (int)ceil($earlier->payers * $later->signups / $earlier->signups) }}
+                    {if $later->payers < $target}
+                        <p><strong>{lang 'To reach the earlier rate, the later group needed at least %0% of %1% to pay.', $target, (int)$later->signups}</strong></p>
+                    {elseif !$later->payers}
+                        <p>{lang 'No one paid in either group. Check whether new members see a paid plan.'}</p>
+                    {elseif $later->signups < $earlier->signups}
+                        <p>{lang 'Fewer members signed up, but the share who paid held steady or rose. Compare where signups came from.'}</p>
+                    {/if}
+                    {if $later->payers < $target || !$later->payers}
+                        <p>{lang 'Test checkout in sandbox mode on a staging site before changing prices.'}</p>
+                    {/if}
                 {/if}
                 <p>{lang 'We count each account still on file once. Only live PayPal payments confirmed in the first week qualify.'}</p>
-                <p>{lang 'If the rate drops, check which plans new members can buy. Test the checkout in sandbox mode on a staging site.'}</p>
             {/if}
         </div>
     </section>

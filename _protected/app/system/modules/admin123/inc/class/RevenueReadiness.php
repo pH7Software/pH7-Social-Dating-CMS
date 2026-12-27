@@ -69,6 +69,7 @@ final class RevenueReadiness
      *     payment_module:bool,
      *     paid_membership:bool,
      *     payment_gateway:bool,
+     *     show_signup_report:bool,
      *     mode_notice:string,
      *     signup_notice:string,
      *     ready_count:int,
@@ -99,6 +100,8 @@ final class RevenueReadiness
             'payment_module' => $bPaymentModuleEnabled,
             'paid_membership' => $bPaidMembership,
             'payment_gateway' => $bPaymentGateway,
+            'show_signup_report' => $bPaymentModuleEnabled && $bPaidMembership && $bSandbox === false
+                && ($aGatewayAvailability['paypal'] ?? false),
             'mode_notice' => $bGatewayConfigured ? self::modeNotice($bSandbox, $bPaidMembership) : '',
             'signup_notice' => $sSignupNotice,
             'ready_count' => $iReadyCount,

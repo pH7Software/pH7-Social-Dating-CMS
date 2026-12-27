@@ -23,6 +23,9 @@ without changing established PayPal checkout or membership fulfilment.
 
 ## Check the first week after signup
 
+With a paid plan and live PayPal configured, open **Compare first-week PayPal
+payments from new members** on the admin dashboard to jump to this report.
+
 In **Admin → Billing → Memberships List**, choose **Last 30 days and first-week
 payments**. The first panel groups checkout attempts by currency and start date.
 The comparison below it groups members by the week they joined. A member who
@@ -33,6 +36,12 @@ Each covers seven dates. The most recent seven days stay out so every account
 has had a full week. Use the two signup totals and the two payer counts to
 compare the same step on both weeks. A missing week means there is no rate to
 compare. A week with signups and zero qualifying payments has a rate of zero.
+
+For example, 30 of 50 paid one week and 35 of 70 the next. Five more members
+paid, yet the rate fell from 60% to 50%. The later group needed 42 payers
+to reach 60%. The report uses the original counts and rounds the required
+number up. This comparison cannot tell you why the rate changed or how much
+revenue you could recover. Small groups can swing with a single purchase.
 
 Only live PayPal membership checkouts started after joining and confirmed
 before the member’s seven-day anniversary qualify. The report reads local
