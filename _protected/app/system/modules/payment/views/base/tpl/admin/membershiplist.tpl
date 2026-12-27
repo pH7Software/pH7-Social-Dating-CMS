@@ -57,6 +57,10 @@
                             {if $checkout_available}
                                 <small>{lang 'With a matching live PayPal payment: %0%', (int)$plan->matched}</small>
                             {/if}
+                            <a aria-label="{lang 'Review accounts for %0%', escape($plan->name)}"
+                               href="{{ $design->url('payment', 'admin', 'membershiplist') }}?expiry_plan={% (int)$plan->groupId %}#expiry-review">
+                                {lang 'Review accounts'}
+                            </a>
                         </li>
                     {/each}
                 </ul>
@@ -64,6 +68,30 @@
                     <p>{lang 'A match means the account, plan and start time agree with a confirmed payment. Check for refunds and renewals before following up.'}</p>
                 {else}
                     <p>{lang 'These counts include manual assignments. Check renewals and cancellations before contacting members.'}</p>
+                {/if}
+                {if !empty($expiry_plan)}
+                    <div id="expiry-review">
+                        <h4>{lang 'Expiring accounts on %0%', escape($expiry_plan->name)}</h4>
+                        {if empty($expiring_members)}
+                            <p>{lang 'No accounts to review on this page.'}</p>
+                        {else}
+                            <ul class="list-group">
+                                {each $account in $expiring_members}
+                                    <li class="list-group-item">
+                                        <strong>{% escape($account->username) %} (#{% (int)$account->profileId %})</strong>
+                                        <div>{lang 'Access ends at %0% (site time)', escape($account->ends_at)}</div>
+                                        {if $checkout_available}
+                                            <small>{if $account->matched}{lang 'Matching live PayPal payment'}{else}{lang 'No matching live PayPal payment'}{/if}</small>
+                                        {/if}
+                                    </li>
+                                {/each}
+                            </ul>
+                        {/if}
+                        {if $total_pages > 1}
+                            {{ $design->pagination($total_pages, $current_page) }}
+                        {/if}
+                        <a href="{{ $design->url('payment', 'admin', 'membershiplist') }}#membership-expiries">{lang 'Back to expiry totals'}</a>
+                    </div>
                 {/if}
             {/if}
         </div>
@@ -173,39 +201,44 @@
             <h3 class="panel-title">{lang 'How many new members paid in their first week?'}</h3>
         </div>
         <div class="panel-body">
-            {if empty($signup_weeks)}
-                <p>{lang 'Neither week has any signups to compare.'}</p>
-            {else}
-                <p>{lang 'Compare two weeks of signups. We leave out the most recent week to give everyone seven days to pay.'}</p>
-                <div class="row">
-                    {each $week in $signup_weeks}
-                        <div class="col-sm-6">
-                            <h4>{lang 'Week starting %0%', escape($week->week_start)}</h4>
+            <p>{lang 'Compare two weeks of signups. We leave out the most recent week to give everyone seven days to pay.'}</p>
+            <div class="row">
+                {each $week in $signup_weeks}
+                    <div class="col-sm-6">
+                        <h4>{lang 'Week starting %0%', escape($week->week_start)}</h4>
+                        {if $week->signups}
                             <p><strong>{% number_format(100 * $week->payers / $week->signups, 1) %}%</strong>
                                 {lang '%0% of %1% new accounts paid through PayPal', (int)$week->payers, (int)$week->signups}
                             </p>
-                        </div>
-                    {/each}
-                </div>
-                {if count($signup_weeks) == 1}
-                    <p>{lang 'Only one week had signups. There is no second rate to compare.'}</p>
-                {else}
-                    {{ $earlier = $signup_weeks[0] }}
-                    {{ $later = $signup_weeks[1] }}
-                    {{ $target = (int)ceil($earlier->payers * $later->signups / $earlier->signups) }}
-                    {if $later->payers < $target}
-                        <p><strong>{lang 'To reach the earlier rate, the later group needed at least %0% of %1% to pay.', $target, (int)$later->signups}</strong></p>
-                    {elseif !$later->payers}
-                        <p>{lang 'No one paid in either group. Check whether new members see a paid plan.'}</p>
-                    {elseif $later->signups < $earlier->signups}
-                        <p>{lang 'Fewer members signed up, but the share who paid held steady or rose. Compare where signups came from.'}</p>
-                    {/if}
-                    {if $later->payers < $target || !$later->payers}
-                        <p>{lang 'Test checkout in sandbox mode on a staging site before changing prices.'}</p>
-                    {/if}
+                        {else}
+                            <p>{lang 'No signups on file.'}</p>
+                        {/if}
+                    </div>
+                {/each}
+            </div>
+            {{ $earlier = $signup_weeks[0] }}
+            {{ $later = $signup_weeks[1] }}
+            {if !$later->signups}
+                <p>
+                    {lang 'If you expected signups, test registration in a private browser window.'}
+                    <a href="{{ $design->url(PH7_ADMIN_MOD, 'info', 'launchreadiness') }}#launch-manual-title">{lang 'Check the public signup link'}</a>
+                </p>
+            {elseif !$earlier->signups}
+                <p>{lang 'Only one week had signups. There is no second rate to compare.'}</p>
+            {else}
+                {{ $target = (int)ceil($earlier->payers * $later->signups / $earlier->signups) }}
+                {if $later->payers < $target}
+                    <p><strong>{lang 'To reach the earlier rate, the later group needed at least %0% of %1% to pay.', $target, (int)$later->signups}</strong></p>
+                {elseif !$later->payers}
+                    <p>{lang 'No one paid in either group. Check whether new members see a paid plan.'}</p>
+                {elseif $later->signups < $earlier->signups}
+                    <p>{lang 'Fewer members signed up, but the share who paid held steady or rose. Compare where signups came from.'}</p>
                 {/if}
-                <p>{lang 'We count each account still on file once. Only live PayPal payments confirmed in the first week qualify.'}</p>
+                {if $later->payers < $target || !$later->payers}
+                    <p>{lang 'Test checkout in sandbox mode on a staging site before changing prices.'}</p>
+                {/if}
             {/if}
+            <p>{lang 'We count each account still on file once. Only live PayPal payments confirmed in the first week qualify.'}</p>
         </div>
     </section>
 {/if}

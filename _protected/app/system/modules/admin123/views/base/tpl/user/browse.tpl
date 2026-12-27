@@ -1,7 +1,17 @@
+{if $approval_week}
+    <p class="s_bMarg">
+        <a href="{{ $design->url(PH7_ADMIN_MOD, 'main', 'stat') }}#pending-activations">{lang 'Back to statistics'}</a> •
+        <a href="{{ $design->url(PH7_ADMIN_MOD, 'user', 'browse') }}">{lang 'Show all members'}</a>
+    </p>
+{/if}
 {if empty($browse)}
     <div class="alert alert-info center">
-        <p class="bold">{lang 'No members yet. New registrations will appear here.'}</p>
-        <a class="btn btn-primary" href="{{ $design->url(PH7_ADMIN_MOD, 'user', 'add') }}">{lang 'Add a User'}</a>
+        {if $approval_week}
+            <p>{lang 'No members to review on this page.'}</p>
+        {else}
+            <p class="bold">{lang 'No members yet. New registrations will appear here.'}</p>
+            <a class="btn btn-primary" href="{{ $design->url(PH7_ADMIN_MOD, 'user', 'add') }}">{lang 'Add a User'}</a>
+        {/if}
     </div>
 {else}
 <form method="post" action="{{ $design->url(PH7_ADMIN_MOD, 'user', 'browse') }}">
@@ -146,7 +156,7 @@
     </div>
 </form>
 
-{if $total_users > UserMilestoneCore::MILLENARIAN}
+{if !$approval_week && $total_users > UserMilestoneCore::MILLENARIAN}
     {manual_include 'milestone_reached.inc.tpl'}
 {/if}
 

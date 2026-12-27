@@ -9,11 +9,22 @@
 namespace PH7;
 
 use PH7\Framework\Layout\Html\Design;
+use PH7\Framework\Mvc\Model\DbConfig;
 
 class UserDesignCore extends Design
 {
     const NONE_IMG_FILENAME = 'none.svg';
     const PENDING_IMG_FILENAME = 'pending.svg';
+
+    public static function loginButtonLabel(string $sDefault): string
+    {
+        return DbConfig::getLanguageSetting('loginButtonLabel') ?: $sDefault;
+    }
+
+    public static function signupButtonLabel(): string
+    {
+        return DbConfig::getLanguageSetting('signupButtonLabel') ?: t('Join for free!');
+    }
 
     /**
      * Ajax counter endpoint to count the number of users registered on the site.

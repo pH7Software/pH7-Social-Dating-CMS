@@ -101,9 +101,9 @@
     margin: 15px 2px 4px 1px;
 }
 
-/** Buttons (links) **/
+/* Required field markers on the translucent signup card. */
 #form_join_user .pfbc-label strong {
-    color: #F55959 !important;
+    color: var(--ph7-error, #a12622) !important;
 }
 
 #form_login_user label {
@@ -112,16 +112,11 @@
 
 video#bgvid {
     position: fixed;
-    top: 50%;
-    left: 50%;
-    min-width: 100%;
-    min-height: 100%;
-    width: auto;
-    height: auto;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
     z-index: -100;
-    -webkit-transform: translateX(-50%) translateY(-50%);
-    transform: translateX(-50%) translateY(-50%);
-    background-size: cover;
 }
 
 @media (min-width: 768px) {
@@ -397,6 +392,13 @@ video#bgvid {
     font-weight: 600;
 }
 
+#content .login_button > .btn,
+#content :is(#form_join_user, #form_login_user) button[type=submit] {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 #content :is(#form_login_user, #form_join_user) button[type=submit]:not(.btn) {
     background: var(--ph7-gradient);
     color: #fff;
@@ -429,7 +431,7 @@ video#bgvid {
 
 #form_login_user {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) fit-content(34%);
     align-items: center;
     gap: .5rem .75rem;
 }

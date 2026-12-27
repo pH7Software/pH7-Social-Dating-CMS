@@ -41,8 +41,11 @@ final class HealthReportTest extends TestCase
     }
 
     #[DataProvider('emailTransportProvider')]
-    public function testEmailTransportReportsWhatThisProcessCanLoad(string $sDsn, string $sExpectedStatus): void
-    {
+    public function testEmailTransportReportsWhatThisProcessCanLoad(
+        string $sDsn,
+        string $sExpectedStatus,
+        ?string $sSendmailPath = null
+    ): void {
         $this->writeConfig('production');
         $oReport = new HealthReport(
             $this->sProjectRoot,
@@ -51,18 +54,26 @@ final class HealthReportTest extends TestCase
                 'schema' => HealthReport::CURRENT_SCHEMA_VERSION,
                 'cron_secret' => 'a-unique-cron-secret'
             ],
-            $sDsn
+            $sDsn,
+            sSendmailPath: $sSendmailPath
         );
 
         $aChecks = $oReport->collect();
 
         self::assertSame($sExpectedStatus, $this->checkStatus($aChecks, 'Email transport'));
+        self::assertSame($sExpectedStatus !== 'pass', $oReport->emailNeedsReview());
         self::assertSame($sExpectedStatus === 'fail', HealthReport::hasFailures($aChecks));
         self::assertStringNotContainsString('private.test', json_encode($aChecks, JSON_THROW_ON_ERROR));
     }
 
     public static function emailTransportProvider(): iterable
     {
+        yield 'missing local program with arguments' => ['', 'warning', '/missing.private.test/sendmail -t -i'];
+        yield 'local directory' => ['', 'warning', __DIR__];
+        yield 'relative command' => ['', 'warning', 'sendmail -t'];
+        yield 'executable with arguments' => ['', 'pass', PHP_BINARY . ' -t -i'];
+        yield 'empty configuration' => ['', 'fail', '  '];
+        yield 'SMTP bypasses the missing local program' => ['smtp://relay.private.test', 'pass', '/missing/sendmail'];
         yield 'valid SMTP configuration' => ['  smtp://relay.private.test:587  ', 'pass'];
         yield 'secure SMTP' => ['smtps://relay.private.test:465', 'pass'];
         yield 'invalid syntax' => ['malformed', 'fail'];
@@ -205,7 +216,7 @@ final class HealthReportTest extends TestCase
 
         self::assertSame(
             ['24h/Birthday', '96h/BannedIp', '96h/Database', '96h/General'],
-            $oReport->cronStartsToReview()
+            $oReport->cronRunsToReview()
         );
         $aFirstRun = $oReport->collect();
         self::assertFalse(HealthReport::hasFailures($aFirstRun));
@@ -225,7 +236,7 @@ final class HealthReportTest extends TestCase
         self::assertFalse(HealthReport::hasFailures($aChecks));
         self::assertStringContainsString(gmdate('Y-m-d H:i:s', (int)$sTime), json_encode($aChecks, JSON_THROW_ON_ERROR));
 
-        self::assertSame(['96h/Database', '96h/General'], $oReport->cronStartsToReview());
+        self::assertSame(['24h/Birthday', '96h/BannedIp', '96h/Database', '96h/General'], $oReport->cronRunsToReview());
 
         $aStrict = $oReport->collect(true);
         self::assertTrue(HealthReport::hasFailures($aStrict));
@@ -235,8 +246,44 @@ final class HealthReportTest extends TestCase
 
         file_put_contents($sDir . 'general.txt', (string)$iNow);
         file_put_contents($sDir . 'database.txt', (string)$iNow);
-        self::assertSame([], $oReport->cronStartsToReview());
         self::assertFalse(HealthReport::hasFailures($oReport->collect(true)));
+    }
+
+    public function testCompletionMustBelongToTheLatestRecentRun(): void
+    {
+        $this->writeConfig('production');
+        $iNow = 1_800_000_000;
+        $sDir = $this->sProjectRoot . '/_protected/app/system/core/assets/cron/_delay/';
+        $oReport = new HealthReport($this->sProjectRoot, static fn (): array => [], 'null://null', $iNow);
+        $sStart = (string)($iNow - 60);
+        foreach (['birthday', 'bannedip', 'database', 'general'] as $sJob) {
+            file_put_contents($sDir . $sJob . '.txt', $sStart);
+            file_put_contents($sDir . $sJob . '.txt.done', $sStart);
+        }
+        $sBirthday = $sDir . 'birthday.txt';
+        $sDone = $sBirthday . '.done';
+        self::assertSame([], $oReport->cronRunsToReview());
+        self::assertSame('pass', $this->checkStatus($oReport->collect(bRequireCompletedCron: true), '24h/Birthday'));
+
+        file_put_contents($sBirthday, (string)$iNow);
+        self::assertSame('pass', $this->checkStatus($oReport->collect(true), '24h/Birthday'));
+        self::assertSame(['24h/Birthday'], $oReport->cronRunsToReview());
+        self::assertSame('fail', $this->checkStatus($oReport->collect(bRequireCompletedCron: true), '24h/Birthday'));
+
+        unlink($sDone);
+        self::assertSame(['24h/Birthday'], $oReport->cronRunsToReview());
+        self::assertSame('fail', $this->checkStatus($oReport->collect(bRequireCompletedCron: true), '24h/Birthday'));
+        self::assertTrue(symlink($sBirthday, $sDone));
+        self::assertSame('fail', $this->checkStatus($oReport->collect(bRequireCompletedCron: true), '24h/Birthday'));
+        unlink($sDone);
+        file_put_contents($sDone, (string)$iNow);
+        self::assertSame([], $oReport->cronRunsToReview());
+        self::assertSame('pass', $this->checkStatus($oReport->collect(bRequireCompletedCron: true), '24h/Birthday'));
+
+        $sOld = (string)($iNow - 50 * 3600);
+        file_put_contents($sBirthday, $sOld);
+        file_put_contents($sDone, $sOld);
+        self::assertSame('fail', $this->checkStatus($oReport->collect(bRequireCompletedCron: true), '24h/Birthday'));
     }
 
     public function testInvalidMarkerIsNeverPrintedOrTreatedAsActivity(): void

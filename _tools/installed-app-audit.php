@@ -391,9 +391,9 @@ function auditEmptyMemberSearch(string $sBaseUrl, string $sCookiePath): void
 
 function assertCheckoutReportHidden(string $sBaseUrl, string $sCookiePath): void
 {
-    $aPage = request($sBaseUrl . '/payment/admin/membershiplist?days=30', $sCookiePath);
+    $aPage = request($sBaseUrl . '/payment/admin/membershiplist?days=30&expiry_plan=6', $sCookiePath);
     if (str_contains($aPage['body'], 'first-week-payments') || str_contains($aPage['body'], 'Paying members')
-        || str_contains($aPage['body'], 'membership-expiries')) {
+        || str_contains($aPage['body'], 'membership-expiries') || str_contains($aPage['body'], 'id="expiry-review"')) {
         fail('Membership payment counts were visible without an administrator session.');
     }
     $aPage = request($sBaseUrl . '/payment/admin/membershiplist?period=months', $sCookiePath);
@@ -462,7 +462,11 @@ function auditAdminJourneys(string $sBaseUrl): void
         foreach (['index', 'stat'] as $sAction) {
             $aReport = request($sBaseUrl . '/admin123/main/' . $sAction, $sAdminCookie);
             assertJourneyResponse('admin ' . $sAction, $aReport, ['marker' => 'site-statistics-title'], false);
-            assertRegistrationCounts(htmlXPath($aReport['body']), $sAction);
+            $oReport = htmlXPath($aReport['body']);
+            $oToday = assertRegistrationCounts($oReport, $sAction);
+            if ($sAction === 'stat') {
+                assertApprovalWeeks($oReport, $oToday, $sBaseUrl, $sAdminCookie);
+            }
         }
         fwrite(STDOUT, "PASS: both admin reports match installed member counts by day, week, month, year and gender.\n");
 
@@ -473,7 +477,7 @@ function auditAdminJourneys(string $sBaseUrl): void
         if ($oSettings->evaluate('count(' . $sHeadingSection . '//*[@id="visitor-headings"])') !== 1.0) {
             fail('Visitor headings must be in the General Settings tab.');
         }
-        foreach (['headline', 'slogan', 'promo_heading', 'members_heading', 'signup_title', 'signup_heading'] as $sField) {
+        foreach (['headline', 'slogan', 'promo_heading', 'members_heading', 'signup_title', 'signup_heading', 'login_button_label', 'signup_button_label'] as $sField) {
             $sInput = sprintf($sHeadingSection . '//input[@name="%s" and not(@disabled)]', $sField);
             if ($oSettings->evaluate('count(' . $sInput . ')') !== 1.0) {
                 fail('Missing or duplicate visitor heading field: ' . $sField);
@@ -495,7 +499,12 @@ function auditAdminJourneys(string $sBaseUrl): void
 
         $aReadiness = request($sBaseUrl . '/admin123/info/launchreadiness', $sAdminCookie);
         assertJourneyResponse('launch readiness', $aReadiness, ['marker' => 'Public signup link'], false);
-        $sSignupUrl = htmlXPath($aReadiness['body'])->evaluate('string(//input[@id="launch-signup-url" and @readonly]/@value)');
+        $oLaunch = htmlXPath($aReadiness['body']);
+        $sMessageHelp = $oLaunch->evaluate('normalize-space(//*[@id="launch-message-help"])');
+        if (!str_contains($sMessageHelp, 'can compose a message and open the inbox')) {
+            fail('Expected the default plan to allow a new member to compose and open the inbox.');
+        }
+        $sSignupUrl = $oLaunch->evaluate('string(//input[@id="launch-signup-url" and @readonly]/@value)');
         if ($sSignupUrl !== $sBaseUrl . '/signup') {
             fail('Launch readiness did not show the public signup URL.');
         }
@@ -506,11 +515,33 @@ function auditAdminJourneys(string $sBaseUrl): void
         $oPlans = htmlXPath($aPlans['body']);
         $sCounts = '//section[@id="membership-expiries"]//li';
         if ($oPlans->evaluate('count(' . $sCounts . ')') !== 1.0
-            || $oPlans->evaluate('normalize-space(' . $sCounts . ')') !== 'Gold: 2 With a matching live PayPal payment: 1'
+            || $oPlans->evaluate('normalize-space(' . $sCounts . ')') !== 'Gold: 2 With a matching live PayPal payment: 1 Review accounts'
         ) {
             fail('Expected two expiring Gold accounts and one matching live PayPal payer for the current plan term.');
         }
         fwrite(STDOUT, "PASS: membership expiries exclude past, renewed, inactive and banned accounts.\n");
+
+        $sReviewUrl = $oPlans->evaluate('string(' . $sCounts . '/a/@href)');
+        if (!is_string($sReviewUrl) || !str_starts_with($sReviewUrl, $sBaseUrl . '/')
+            || !str_ends_with($sReviewUrl, '?expiry_plan=6#expiry-review')
+            || str_contains($aPlans['body'], 'id="expiry-review"')) {
+            fail('Expected a plan review link without member rows on the summary page.');
+        }
+        $aUnknown = request($sBaseUrl . '/payment/admin/membershiplist?expiry_plan=999999', $sAdminCookie);
+        assertJourneyResponse('unknown expiry plan', $aUnknown, ['marker' => 'membership-expiries'], false);
+        if (str_contains($aUnknown['body'], 'id="expiry-review"')) {
+            fail('An unknown plan must not open an account review.');
+        }
+        $oReview = htmlXPath(request($sReviewUrl, $sAdminCookie)['body']);
+        $sAccounts = '//div[@id="expiry-review"]//li';
+        if ($oReview->evaluate('count(' . $sAccounts . ')') !== 2.0
+            || !str_starts_with($oReview->evaluate('normalize-space(' . $sAccounts . '[1]/strong)'), 'soon1 (#')
+            || !str_starts_with($oReview->evaluate('normalize-space(' . $sAccounts . '[2]/strong)'), 'soon2 (#')
+            || $oReview->evaluate('normalize-space(' . $sAccounts . '[1]/small)') !== 'Matching live PayPal payment'
+            || $oReview->evaluate('normalize-space(' . $sAccounts . '[2]/small)') !== 'No matching live PayPal payment') {
+            fail('The selected plan must show the same two accounts in expiry order with one live PayPal match.');
+        }
+        fwrite(STDOUT, "PASS: the expiry review shows each selected account once, earliest first.\n");
 
         $aList = request($sBaseUrl . '/report/admin/index', $sAdminCookie);
         $oXPath = htmlXPath($aList['body']);
@@ -537,8 +568,40 @@ function auditAdminJourneys(string $sBaseUrl): void
     fwrite(STDOUT, "PASS: the moderator queue shows the single report and its message.\n");
 }
 
+function assertApprovalWeeks(DOMXPath $oReport, DateTimeImmutable $oToday, string $sBaseUrl, string $sAdminCookie): void
+{
+    $sBrowse = $sBaseUrl . '/admin123/user/browse';
+    $aProfiles = [];
+    foreach ([7, 14] as $iDays) {
+        $sStart = $oToday->modify("-$iDays days")->format('Y-m-d');
+        $sUrl = $sBrowse . '?approval_week=' . $sStart;
+        if ($oReport->query("//div[@id='pending-activations']//a[@href='$sUrl']")->length !== 1) {
+            fail("Missing approval link for the week of $sStart.");
+        }
+        $aPage = request($sUrl, $sAdminCookie);
+        assertJourneyResponse('weekly approvals', $aPage, ['marker' => 'Awaiting admin approval: 1'], false);
+        $oMembers = htmlXPath($aPage['body'])->query('//tbody//input[@name="action[]"]/@value');
+        if ($oMembers->length !== 1 || in_array($oMembers->item(0)->nodeValue, $aProfiles, true)) {
+            fail("Expected one distinct member for the week of $sStart.");
+        }
+        $aProfiles[] = $oMembers->item(0)->nodeValue;
+    }
+    $sEmptyWeek = $oToday->modify('-21 days')->format('Y-m-d');
+    $aEmpty = request($sBrowse . '?approval_week=' . $sEmptyWeek, $sAdminCookie);
+    assertJourneyResponse('empty approval week', $aEmpty, ['marker' => 'No members to review on this page.'], false);
+    if (str_contains($aEmpty['body'], 'name="action[]"')) {
+        fail('An empty approval week displayed unrelated members.');
+    }
+    $aAll = request($sBrowse, $sAdminCookie);
+    assertJourneyResponse('all members', $aAll, ['marker' => 'Browse Users'], false);
+    if (htmlXPath($aAll['body'])->query('//tbody//input[@name="action[]"]')->length < 2) {
+        fail('The approval filter persisted when browsing all members.');
+    }
+    fwrite(STDOUT, "PASS: each approval link opens its own pending members and the full list remains available.\n");
+}
+
 /** Verify the rendered cells, including their order, against the installer smoke profiles. */
-function assertRegistrationCounts(DOMXPath $oReport, string $sAction): void
+function assertRegistrationCounts(DOMXPath $oReport, string $sAction): DateTimeImmutable
 {
     $sSection = '//section[@aria-labelledby="site-statistics-title"]';
     $aDays = $oReport->query($sSection . '//tr[th/time]');
@@ -575,6 +638,15 @@ function assertRegistrationCounts(DOMXPath $oReport, string $sAction): void
     $sEarlier = $sPending . '[2]';
     $sRange = $oToday->modify('-7 days')->format('Y-m-d') . ' to ' . $oToday->modify('-1 day')->format('Y-m-d');
     $sEarlierRange = $oToday->modify('-14 days')->format('Y-m-d') . ' to ' . $oToday->modify('-8 days')->format('Y-m-d');
+    $sActivity = $sSection . '//div[@id="signup-activity"]';
+    $sActivityText = $oReport->evaluate("normalize-space($sActivity/p[1])");
+    if (!str_contains($sActivityText, $sEarlierRange)
+        || !str_contains($sActivityText, 'Activity since ' . $oToday->modify('-7 days')->format('Y-m-d'))
+        || $oReport->evaluate("normalize-space($sActivity//strong)") !== '1 of 2'
+    ) {
+        fail("Expected later activity for one of the two earlier signups on admin $sAction.");
+    }
+
     if ($oReport->query($sPending)->length !== 2
         || !str_contains($oReport->evaluate("normalize-space($sLatest/p[1])"), $sRange)
         || $oReport->evaluate("normalize-space(($sLatest//strong)[1])") !== 'Awaiting email confirmation: 2'
@@ -613,6 +685,8 @@ function assertRegistrationCounts(DOMXPath $oReport, string $sAction): void
         assertReportCells($oReport, $oRow, $aCounts, "$sAction $sLabel");
     }
     assertReportCells($oReport, $aAccounts->item(0), $aTotals, "$sAction members");
+
+    return $oToday;
 }
 
 /** @param list<int> $aExpected */
@@ -670,12 +744,14 @@ function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $
     $aRestore = [
         'button_style' => $oSettings->evaluate('string(//select[@name="button_style"]/option[@selected]/@value)') ?: 'theme'
     ];
-    foreach (['headline', 'signup_title', 'button_color', 'button_text_color', 'button_hover_color'] as $sField) {
+    foreach (['headline', 'signup_title', 'login_button_label', 'signup_button_label', 'button_color', 'button_text_color', 'button_hover_color'] as $sField) {
         $aRestore[$sField] = $oSettings->evaluate(sprintf('string(//input[@name="%s"]/@value)', $sField));
     }
     $aChanges = [
         'headline' => 'Join the neighbourhood photo club',
         'signup_title' => 'Create your photo club profile',
+        'login_button_label' => 'Sign in & post',
+        'signup_button_label' => 'Join the photo club',
         'button_style' => 'custom',
         'button_color' => '#185049',
         'button_text_color' => '#ffffff',
@@ -694,6 +770,19 @@ function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $
         assertJourneyResponse('owner homepage', $aHome, ['marker' => $aChanges['headline']], false);
         $aSignup = request($sBaseUrl . '/signup', $sGuest);
         assertJourneyResponse('custom signup title', $aSignup, ['marker' => $aChanges['signup_title']], false);
+        $aLogin = request($sBaseUrl . '/login', $sGuest);
+        assertJourneyResponse('custom login', $aLogin, ['marker' => 'form_login_user'], false);
+        $sLink = htmlXPath($aHome['body'])->evaluate('normalize-space(//div[contains(@class,"login_button")]/a)');
+        if ($sLink !== $aChanges['login_button_label']) {
+            fail('The compact login link lost its saved label.');
+        }
+        foreach ([[$aHome, 'signup'], [$aSignup, 'signup'], [$aHome, 'login'], [$aLogin, 'login']] as [$aPage, $sAction]) {
+            $sForm = $sAction === 'signup' ? 'form_join_user' : 'form_login_user';
+            $sLabel = htmlXPath($aPage['body'])->evaluate("normalize-space(//form[@id='$sForm']//button[@type='submit'])");
+            if ($sLabel !== $aChanges[$sAction . '_button_label']) {
+                fail("The $sAction button did not display its saved label.");
+            }
+        }
         $sHref = htmlXPath($aHome['body'])->evaluate($sPalette);
         if ($sHref === $sBefore || !str_starts_with($sHref, '/asset/css/color.css?v=')) {
             fail('The custom palette did not refresh the public stylesheet.');
@@ -711,14 +800,16 @@ function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $
         assertJourneyResponse('restored homepage', $aAfter, ['marker' => $sBefore], false);
         assertJourneyResponse('restored signup', $aSignup, ['marker' => 'form_join_user'], false);
         if (str_contains($aAfter['body'], $aChanges['headline'])
+            || str_contains($aAfter['body'], $aChanges['signup_button_label'])
+            || str_contains(html_entity_decode($aAfter['body']), $aChanges['login_button_label'])
             || str_contains($aSignup['body'], $aChanges['signup_title'])
         ) {
-            fail('The public headings were not restored.');
+            fail('The public headings or button labels were not restored.');
         }
     } finally {
         unlink($sGuest);
     }
-    fwrite(STDOUT, "PASS: visitor headings and primary button colours reach signed-out pages and reset.\n");
+    fwrite(STDOUT, "PASS: visitor headings, member button labels and primary button colours reach signed-out pages and reset.\n");
 }
 
 function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
@@ -778,6 +869,13 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
         $sScreen = $oScreen->getAttribute('value');
         $aPreview = request($sSample, $sAdminCookie, ['screen' => $sScreen] + $aSample);
         assertJourneyResponse('design preview ' . $sScreen, $aPreview, ['marker' => '--ph7-brand:#123456'], false);
+        if (in_array($sScreen, ['login', 'signup'], true)) {
+            $sExpected = $sScreen === 'login' ? 'Login' : 'Join for free!';
+            $sLabel = htmlXPath($aPreview['body'])->evaluate('normalize-space(//form[.//input[@id="sample-email"]]//button)');
+            if ($sLabel !== $sExpected) {
+                fail("The $sScreen preview did not show the default member button label after reset.");
+            }
+        }
         if (!str_contains($aPreview['body'], 'studio-contrast-solid')
             || !str_contains($aPreview['body'], '</html>')
             || (isset($aExamples[$sScreen]) && !str_contains($aPreview['body'], $aExamples[$sScreen]))

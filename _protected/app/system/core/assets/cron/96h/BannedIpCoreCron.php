@@ -79,6 +79,7 @@ class BannedIpCoreCron extends Cron
         $this->doProcess();
 
         echo t('The banned IP list has been updated!');
+        $this->recordCompletion();
     }
 
     protected function doProcess(): void

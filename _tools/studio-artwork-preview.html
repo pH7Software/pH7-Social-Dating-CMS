@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en" data-audit-status="pending">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studio artwork check</title>
+<!-- Exercise the real editor with a static preview response. The generated artwork stays local. -->
+<form id="studio" style="overflow-wrap:anywhere" data-defaults="{}" data-preview="sample">
+    <input type="hidden" name="design[mode]" value="light">
+    <input type="hidden" name="design[button]">
+    <input type="hidden" name="design[contrast]" value="theme">
+    <label>Icon <input type="file" name="icon"></label>
+    <label>Cover <input type="file" name="cover"></label>
+    <input type="hidden" name="design[sections]">
+    <div id="studio-sections"></div>
+    <select id="studio-page"><option>home</option></select>
+    <select id="studio-device"><option>390</option></select>
+    <select id="studio-light"><option>light</option></select>
+    <select id="studio-preset"></select>
+    <select id="studio-property"></select>
+    <button id="studio-fix" type="button" disabled>Auto-Fix Contrast</button>
+    <button id="studio-reset-one" type="button"></button>
+    <button id="studio-clear" type="button">Clear artwork</button>
+    <button id="studio-export" type="button"></button>
+    <input id="studio-import" type="file">
+    <div id="studio-canvas" style="max-width:100%;height:240px;overflow:hidden">
+        <iframe sandbox="allow-same-origin" title="Preview"></iframe>
+    </div>
+    <div id="studio-status" data-failed="Preview failed"></div>
+    <div id="studio-report" data-check="Contrast" data-note="Local preview"
+         data-unknown="Review images" data-measured="Text ratio"></div>
+</form>
+<output id="outcome">Checking preview…</output>
+<script>
+    const form = document.getElementById('studio');
+    const frame = form.querySelector('iframe');
+    const report = document.getElementById('studio-report');
+    const failures = [];
+    const check = (ok, reason) => { if (!ok) failures.push(reason); };
+    const sample = `<!doctype html><link rel="stylesheet" href="/static/css/studio.css">
+        <style>html {--ph7-bg:white;--ph7-text:black;--ph7-surface:white;--ph7-link:#414141}
+            #logo h1 a {background: red; padding-inline-start: 50px}
+        </style>
+        <body class="ph7-studio"><div id="logo"><h1><a href="#">My club</a></h1></div>
+        <video id="bgvid"></video><div class="splash_signup_block">Sign up</div><p>Welcome</p></body>`;
+    window.fetch = async (url, options) => {
+        check(!Array.from(options.body.values()).some(value => value instanceof File), 'artwork sent to the preview server');
+        return new Response(sample, {headers: {'X-Studio-Palette': JSON.stringify({light: {
+            primary: '#000000', 'primary-dark': '#151515', 'on-primary': '#ffffff',
+            text: '#000000', bg: '#ffffff', link: '#333333', surface: '#ffffff', focus: '#333333', border: '#333333'
+        }})}});
+    };
+
+    // The preview must reserve the same space as a published icon before measuring text.
+    const art = document.createElement('canvas');
+    art.width = art.height = 512;
+    art.getContext('2d').fillRect(0, 0, 512, 512);
+    const bytes = Uint8Array.from(atob(art.toDataURL().split(',')[1]), char => char.charCodeAt(0));
+    const files = new DataTransfer();
+    files.items.add(new File([bytes], 'brand.png', {type: 'image/png'}));
+    form.elements.icon.files = files.files;
+    form.elements.cover.files = files.files;
+
+    let checkingArtwork = true;
+    const observer = new MutationObserver(() => {
+        if (!report.textContent.includes('Text ratio')) return;
+        const doc = frame.contentDocument;
+        const style = el => doc.defaultView.getComputedStyle(el);
+        const logo = style(doc.getElementById('logo'));
+        const cover = style(doc.body);
+        if (checkingArtwork) {
+            check(logo.backgroundImage.includes('blob:') && parseFloat(logo.paddingInlineStart) >= 50, 'icon space');
+            check(logo.backgroundSize === '42px 42px' && logo.backgroundRepeat === 'no-repeat', 'icon size');
+            check(style(doc.querySelector('#logo a')).paddingInlineStart === '0px', 'theme icon');
+            check(cover.backgroundImage.includes('blob:')
+                && cover.backgroundPosition === '50% 50%'
+                && cover.backgroundSize === 'cover', 'cover crop');
+            check(style(doc.getElementById('bgvid')).display === 'none', 'video over cover');
+            check(report.textContent.includes('Review images'), 'contrast measured too soon');
+            checkingArtwork = false;
+            document.getElementById('studio-clear').click();
+            return;
+        }
+        check(!logo.backgroundImage.includes('blob:') && !cover.backgroundImage.includes('blob:'), 'stale artwork');
+        check(!report.textContent.includes('Review images'), 'stale contrast');
+        check(style(doc.getElementById('bgvid')).display !== 'none', 'video still hidden');
+        check(logo.paddingInlineStart === '0px', 'stale icon spacing');
+        document.documentElement.dataset.auditStatus = failures.length ? 'failed' : 'passed';
+        document.documentElement.dataset.auditFailures = failures.join(', ');
+        document.getElementById('outcome').textContent = failures.join(', ') || 'Artwork and contrast checks passed';
+        observer.disconnect();
+    });
+    observer.observe(report, {childList: true});
+</script>
+<script src="/static/js/studio_editor.js"></script>
+</html>

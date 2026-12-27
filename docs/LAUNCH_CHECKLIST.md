@@ -7,7 +7,11 @@ not the end.
 The admin dashboard shows a launch-readiness checklist for HTTPS, installer
 removal, production mode, site status, and the cron secret. It also summarizes
 the server checks for PHP compatibility, required extensions, and installer
-removal. Open **Tool → Info → Launch readiness** for the full automated report
+removal. If **Check email setup** appears, open the **Email transport** result
+and check the PHP settings on the web server. Test registration and password
+reset delivery even when the check passes.
+
+Open **Tool → Info → Launch readiness** for the full automated report
 and links to Email settings, Automation settings, and Backup Manager. Manual
 confirmations on that page are saved in the current browser.
 Record evidence in your launch log and complete the remaining checks below.
@@ -97,13 +101,24 @@ you serve.
 - [ ] Open **Member registrations** in the admin dashboard. The daily chart
       includes today. The weekly rows cover the last 14 complete days, ending
       yesterday. Check the date ranges in your site’s time zone.
+- [ ] Check **Activity after signup** against the earlier signup week. On
+      15 May, the report counts accounts created from 1 to 7 May whose latest
+      activity falls between midnight on 8 May and the report time on 15 May.
+      An open tab can update that timestamp. A low count is a reason to check
+      pending approvals and test a first message and reply. Imports, test
+      accounts, deleted profiles and missing activity dates affect the count.
+- [ ] On a fresh install, check **Registrations → Administrators** before
+      adding another admin. The first account should count once on its signup
+      date, even when the server and site use different time zones.
 - [ ] Check **Pending account activation** for each signup week. A week appears
       only if members still need to confirm their email, verify their phone or
       receive admin approval. Banned accounts are excluded. Someone approved on
       day nine disappears from the count, so you cannot use it to measure how
       many people activated within seven days.
 - [ ] Test a missing code or link with an account you control. For manual
-      approvals, open **Review members** and check the registration dates.
+      approvals, open **Review members** for each week. The list should include
+      only members from that week who still need your approval. Return to the
+      report after approval and check that the count dropped by one.
 - [ ] Bounces and abuse complaints go to monitored mailboxes.
 - [ ] Unsubscribe behavior is tested for promotional/newsletter messages.
 
@@ -154,8 +169,22 @@ Use sandbox accounts on staging. A live checkout can charge real money.
 
 - [ ] Copy the public signup link from **Launch readiness**. Open it in a
       private browser window and create a member with a real external mailbox.
-- [ ] Activate the account, complete the profile, upload media, search, send a
-      message, block/report another test account, and reset the password.
+- [ ] Check the member activation step shown beside the link. For email, open
+      the activation link from the test inbox. For manual review, approve the
+      test account in Admin. For SMS, sign in and enter the code on your test
+      phone. With immediate activation, try signing in directly. If the step
+      differs from your plan, open **Registration** under the signup link and
+      check **Account activation type for Members**.
+- [ ] Complete the profile, upload media, search, block/report another test
+      account and reset the password.
+- [ ] With Mail enabled, compare the starting plan in **Launch readiness** with
+      the access you promised. Use **Add User** for the second test account
+      if registration limits prevent another signup. Check both plans and
+      leave the signup limits in place.
+- [ ] In separate sessions, send a message, open the other inbox, reply and
+      read the reply as the original sender. If a plan limits messaging, check
+      the restriction first. Test the exchange with eligible accounts on staging.
+      Use sandbox mode for any test checkout.
 - [ ] If the PWA module is enabled, open **Account → Edit Profile** on HTTPS
       as a member. When the browser offers **Install this app**, dismiss it and
       check that the page still works. In Safari on iPhone, expand **Add to

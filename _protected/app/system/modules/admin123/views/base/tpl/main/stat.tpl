@@ -43,6 +43,17 @@
         </table>
     </div>
 
+    {if $signup_activity['all']}
+        <div class="panel-body" id="signup-activity">
+            <h3>{lang 'Activity after signup'}</h3>
+            <p>{lang 'Accounts created from %0% to %1%', $signup_activity['start'], $signup_activity['end']}<br />
+                {lang 'Activity since %0%', $signup_activity['since']} ·
+                <strong>{lang '%0% of %1%', $signup_activity['recent'], $signup_activity['all']}</strong>
+            </p>
+            <p>{lang 'An open tab can count as activity. Use two test accounts to check that a new member can send a message and get a reply.'}</p>
+        </div>
+    {/if}
+
     {if $pending_activations}
         <div class="panel-body" id="pending-activations">
             <h3>{lang 'Pending account activation'}</h3>
@@ -59,7 +70,7 @@
                     {if !empty($aPendingWeek['manual'])}
                         <p class="s_bMarg">
                             <strong>{lang 'Awaiting admin approval: %0%', $aPendingWeek['manual']}</strong><br />
-                            <a href="{{ $design->url(PH7_ADMIN_MOD, 'user', 'browse') }}">{lang 'Review members'}</a>
+                            <a href="{{ $design->url(PH7_ADMIN_MOD, 'user', 'browse') }}?approval_week={% $aPendingWeek['start'] %}">{lang 'Review members'}</a>
                         </p>
                     {/if}
                     {if !empty($aPendingWeek['sms'])}

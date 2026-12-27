@@ -11,7 +11,9 @@ declare(strict_types=1);
 namespace PH7\Test\Unit\App\System\Module\Admin123\Models;
 
 require_once PH7_PATH_SYS_MOD . 'admin123/models/SiteStatisticsModel.php';
+require_once PH7_PATH_SYS_MOD . 'admin123/models/ApprovalWeekModel.php';
 
+use PH7\ApprovalWeekModel;
 use PH7\DbTableName;
 use PH7\Framework\Mvc\Model\Engine\Db;
 use PH7\SiteStatisticsModel;
@@ -102,6 +104,38 @@ final class SiteStatisticsModelTest extends TestCase
         ], $aReport['weeks']);
     }
 
+    public function testReviewWeekMatchesTheManualCountAcrossPagesAndAfterApproval(): void
+    {
+        $this->oDatabase->exec('ALTER TABLE qa_members ADD profileId INTEGER');
+        $this->oDatabase->exec('ALTER TABLE qa_members ADD groupId INTEGER DEFAULT 2');
+        $this->oDatabase->exec('CREATE TABLE qa_memberships (groupId INTEGER, name TEXT)');
+        $this->oDatabase->exec("INSERT INTO qa_memberships VALUES (2, 'Free')");
+        $this->oDatabase->exec("INSERT INTO qa_members (profileId, username, joinDate, active, ban, sex) VALUES
+            (1, 'before', '2024-02-25 23:59:59', 3, 0, 'female'),
+            (2, 'first', '2024-02-26 00:00:00', 3, 0, 'female'),
+            (3, 'second', '2024-02-26 00:00:00', 3, 0, 'female'),
+            (4, 'last', '2024-03-03 23:59:59', 3, 0, 'female'),
+            (5, 'today', '2024-03-04 00:00:00', 3, 0, 'female'),
+            (6, 'banned', '2024-02-29 12:00:00', 3, 1, 'female'),
+            (7, 'ghost', '2024-02-29 12:00:00', 3, 0, 'female'),
+            (8, 'email', '2024-02-29 12:00:00', 2, 0, 'female'),
+            (9, 'sms', '2024-02-29 12:00:00', 4, 0, 'female')");
+
+        $oReport = new SiteStatisticsModel(new \DateTimeImmutable('2024-03-04 10:00:00'));
+        $aReport = $oReport->registrationReport();
+        $oWeek = ApprovalWeekModel::fromStart($aReport['weeks'][0]['start']);
+        self::assertNotNull($oWeek);
+        self::assertSame($aReport['weeks'][0]['end'], $oWeek->end());
+        self::assertSame($aReport['pending']['manual'], $oWeek->total());
+        self::assertSame(['first', 'second'], array_column($oWeek->members(0, 2), 'username'));
+        self::assertSame(['last'], array_column($oWeek->members(2, 2), 'username'));
+        $this->oDatabase->exec('UPDATE qa_members SET active = 1 WHERE profileId IN (2, 3, 4)');
+        self::assertSame(0, $oWeek->total());
+        self::assertSame([], $oWeek->members(0, 2));
+        self::assertNull(ApprovalWeekModel::fromStart('2024-02-30'));
+        self::assertNull(ApprovalWeekModel::fromStart('today'));
+    }
+
     public function testPendingStepsFollowTheTwoCompleteSignupWeeksUntilActivation(): void
     {
         $oInsert = $this->oDatabase->prepare('INSERT INTO qa_members (username, sex, joinDate, active, ban) VALUES (?, ?, ?, ?, ?)');
@@ -138,6 +172,30 @@ final class SiteStatisticsModelTest extends TestCase
         self::assertSame($aReport['weeks'], $aUpdated['weeks']);
     }
 
+    public function testLaterActivityUsesOnlyTheEarlierSignupWeekAndStopsAtReportTime(): void
+    {
+        $oReport = new SiteStatisticsModel(new \DateTimeImmutable('2024-04-10 12:00:00 Pacific/Auckland'));
+        self::assertSame(0, $oReport->registrationReport()['previous_week_active']);
+
+        $oInsert = $this->oDatabase->prepare('INSERT INTO qa_members (username, sex, joinDate, lastActivity) VALUES (?, ?, ?, ?)');
+        foreach ([
+            ['before', 'male', '2024-03-26 23:59:59', '2024-04-05 10:00:00'],
+            ['first', 'female', '2024-03-27 00:00:00', '2024-04-03 00:00:00'],
+            ['last', 'female', '2024-04-02 23:59:59', '2024-04-10 12:00:00'],
+            ['early', 'female', '2024-04-02 12:00:00', '2024-04-02 23:59:59'],
+            ['future', 'female', '2024-04-02 12:00:00', '2024-04-10 12:00:01'],
+            ['unknown', 'female', '2024-04-02 12:00:00', null],
+            ['newer', 'male', '2024-04-03 00:00:00', '2024-04-08 12:00:00'],
+            [PH7_GHOST_USERNAME, 'male', '2024-04-01 09:00:00', '2024-04-09 12:00:00'],
+        ] as $aRow) {
+            $oInsert->execute($aRow);
+        }
+
+        $aReport = $oReport->registrationReport();
+        self::assertSame([1, 5], array_column($aReport['weeks'], 'all'));
+        self::assertSame(2, $aReport['previous_week_active']);
+    }
+
     public function testMidnightClockChangeDoesNotShiftPreviousCalendarBoundaries(): void
     {
         // Cairo skipped midnight on 26 April. The other periods still start at 00:00.
@@ -153,6 +211,29 @@ final class SiteStatisticsModelTest extends TestCase
         self::assertSame(1, $aMembers['female']['month']);
         self::assertSame(2, $aMembers['male']['year']);
         self::assertSame($aMembers['all']['today'], $oReport->registrationReport()['days']['2024-04-26']['all']);
+    }
+
+    public function testOnlyMembersHaveAnInstallerPlaceholder(): void
+    {
+        foreach (['members', 'affiliates', 'admins'] as $sTable) {
+            $oInsert = $this->oDatabase->prepare(
+                "INSERT INTO qa_$sTable (username, sex, joinDate, lastActivity) VALUES (?, 'female', ?, ?)"
+            );
+            $oInsert->execute([PH7_GHOST_USERNAME, '2025-01-01 00:00:00', '2025-01-06 09:00:00']);
+        }
+
+        $oReport = new SiteStatisticsModel(new \DateTimeImmutable('2025-01-06 09:00:00 Pacific/Auckland'));
+        $aAccounts = $oReport->accounts();
+        foreach ([DbTableName::ADMIN, DbTableName::AFFILIATE] as $sRole) {
+            foreach (['all', 'female'] as $sGroup) {
+                self::assertSame([0, 0, 1, 1, 1], array_values($aAccounts['joined'][$sRole][$sGroup]));
+                self::assertSame([1, 1, 1, 1, 1], array_values($aAccounts['active'][$sRole][$sGroup]));
+            }
+        }
+        foreach (['joined', 'active'] as $sMetric) {
+            self::assertSame([0, 0, 0, 0, 0], array_values($aAccounts[$sMetric][DbTableName::MEMBER]['all']));
+        }
+        self::assertSame([0, 0], array_column($oReport->registrationReport()['weeks'], 'all'));
     }
 
     public function testWeekCanCrossNewYearWithoutResettingAtTheStartOfTheMonth(): void

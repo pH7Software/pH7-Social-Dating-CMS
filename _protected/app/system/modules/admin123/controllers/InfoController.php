@@ -45,7 +45,8 @@ class InfoController extends Controller
     {
         $this->view->page_title = $this->view->h1_title = t('Launch readiness');
 
-        $aChecks = (new HealthReport(PH7_PATH_ROOT, sProtectedRoot: PH7_PATH_PROTECTED, oTranslate: \t(...)))->collect();
+        $oReport = new HealthReport(PH7_PATH_ROOT, sProtectedRoot: PH7_PATH_PROTECTED, oTranslate: \t(...));
+        $aChecks = $oReport->collect(bRequireCompletedCron: true);
         $aStatusOrder = ['fail' => 0, 'warning' => 1, 'pass' => 2];
         usort(
             $aChecks,
@@ -55,7 +56,20 @@ class InfoController extends Controller
         $this->view->launch_signup_url = DbConfig::getSetting('siteStatus') === DbConfig::MAINTENANCE_SITE
             ? ''
             : Uri::get('user', 'signup', 'step1');
-        $this->view->is_mail_enabled = SysMod::isEnabled('mail');
+        $iActivationType = (int)DbConfig::getSetting('userActivationType');
+        $this->view->launch_signup_help = LaunchReadiness::signupHelp(
+            $iActivationType,
+            $iActivationType === RegistrationCore::SMS_ACTIVATION && SysMod::isEnabled('sms-verification')
+        );
+        $bMailEnabled = SysMod::isEnabled('mail');
+        $this->view->is_mail_enabled = $bMailEnabled;
+        if ($bMailEnabled) {
+            $iGroupId = (int)DbConfig::getSetting('defaultMembershipGroupId');
+            $this->view->launch_message_help = LaunchReadiness::messageHelp(
+                $iGroupId > 0 ? (new UserCoreModel())->getMemberships($iGroupId) : false
+            );
+        }
+
         $this->view->is_payment_enabled = SysMod::isEnabled('payment');
         $this->view->payment_readiness = RevenueReadiness::check((bool)$this->view->is_payment_enabled);
 

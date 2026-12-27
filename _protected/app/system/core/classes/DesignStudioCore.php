@@ -179,6 +179,12 @@ final class DesignStudioCore
             $aClasses[] = 'studio-' . $sKey . '-' . $aDesign[$sKey];
         }
 
+        foreach (['icon', 'cover'] as $sKey) {
+            if (!empty($aDesign[$sKey])) {
+                $aClasses[] = 'studio-with-' . $sKey;
+            }
+        }
+
         return implode(' ', $aClasses);
     }
 
@@ -213,12 +219,10 @@ final class DesignStudioCore
             $sCss .= $bDark && $aDesign['mode'] === 'system' ? '@media(prefers-color-scheme:dark){' . $sRules . '}' : $sRules;
         }
 
-        if ($aDesign['icon']) {
-            $sCss .= 'body.ph7-studio #logo{background-repeat:no-repeat;background-position:8px center;padding-inline-start:58px;background-image:url("' . DesignImageCore::url('icon', $aDesign['icon']) . '");background-size:42px 42px}body.ph7-studio #logo h1 a{background:none!important;padding-inline-start:0}';
-        }
-        if ($aDesign['cover']) {
-            $sCss .= 'body.ph7-studio:has(.splash_signup_block) #bgvid{display:none}body.ph7-studio:has(.splash_signup_block){background:center/cover no-repeat url("' .
-                DesignImageCore::url('cover', $aDesign['cover']) . '") !important}';
+        foreach (['icon', 'cover'] as $sKey) {
+            if ($aDesign[$sKey]) {
+                $sCss .= 'body.ph7-studio{--ph7-' . $sKey . '-image:url("' . DesignImageCore::url($sKey, $aDesign[$sKey]) . '")}';
+            }
         }
 
         return $sCss;

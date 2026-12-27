@@ -87,6 +87,9 @@ try {
     );
 
     $aResponse = request($sBaseUrl . '_install/?a=config_site', $sCookiePath);
+    $aLanguage = parse_ini_file($sPackageRoot . '/_protected/app/langs/en_US/config/config.ini', true, INI_SCANNER_RAW);
+    $oZone = new DateTimeZone($aLanguage['language.application']['timezone']);
+    $sBeforeSignup = (new DateTimeImmutable('now', $oZone))->format('Y-m-d H:i:s');
     postStep(
         $sBaseUrl . '_install/?a=config_site',
         $sCookiePath,
@@ -107,6 +110,7 @@ try {
         ],
         'name="niche_submit"'
     );
+    $sAfterSignup = (new DateTimeImmutable('now', $oZone))->format('Y-m-d H:i:s');
 
     $aResponse = request($sBaseUrl . '_install/?a=niche', $sCookiePath);
     postStep(
@@ -153,9 +157,13 @@ try {
             $sDatabasePrefix
         )
     )->fetchColumn();
-    $iAdminCount = (int)$oDatabase->query(
-        sprintf("SELECT COUNT(*) FROM %sadmins WHERE username = 'releasegate'", $sDatabasePrefix)
-    )->fetchColumn();
+    $oInitialAdmin = $oDatabase->query(
+        sprintf("SELECT joinDate, lastActivity FROM %sadmins WHERE username = 'releasegate'", $sDatabasePrefix)
+    )->fetch(PDO::FETCH_OBJ);
+    if (!$oInitialAdmin || $oInitialAdmin->joinDate < $sBeforeSignup || $oInitialAdmin->joinDate > $sAfterSignup
+        || $oInitialAdmin->lastActivity !== $oInitialAdmin->joinDate) {
+        fail('Expected the first administrator’s registration and initial activity in the site time zone.');
+    }
     $aMemberIds = $oDatabase->query(
         sprintf('SELECT profileId FROM %smembers WHERE profileId > 1 ORDER BY profileId', $sDatabasePrefix)
     )->fetchAll(PDO::FETCH_COLUMN);
@@ -168,20 +176,23 @@ try {
         [0, 'female', 2], [1, 'male', 2], [1, 'male', 3], [2, 'couple'], [2, 'female'],
         [3, 'male'], [6, 'male'], [7, 'male', 2], [7, 'couple', 4], [7, 'couple']
     ];
-    if ($sSchemaVersion !== '1.6.7' || $iAdminCount !== 1 || count($aMemberIds) !== count($aRegistrations)) {
+    if ($sSchemaVersion !== '1.6.7' || count($aMemberIds) !== count($aRegistrations)) {
         fail('The installer did not persist the expected schema, administrator, and sample profiles.');
     }
 
     // Synthetic local records for the admin report. No payment provider is contacted.
     // Use the installed site's local calendar even when MySQL runs in UTC.
-    $aLanguage = parse_ini_file($sPackageRoot . '/_protected/app/langs/en_US/config/config.ini', true, INI_SCANNER_RAW);
-    $oToday = new DateTimeImmutable('today', new DateTimeZone($aLanguage['language.application']['timezone']));
+    $oToday = new DateTimeImmutable('today', $oZone);
     $oJoin = $oDatabase->prepare(
-        "UPDATE {$sDatabasePrefix}members SET joinDate = :joined, sex = :gender, active = :activation, ban = 0 WHERE profileId = :id"
+        "UPDATE {$sDatabasePrefix}members
+         SET joinDate = :joined, lastActivity = :seen, sex = :gender, active = :activation, ban = 0
+         WHERE profileId = :id"
     );
+    // Of the two older signups, only the 11-day-old account was active again in the next week.
     foreach ($aRegistrations as $iMember => [$iDays, $sGender]) {
         $oJoin->execute([
             'joined' => $oToday->modify("-$iDays days")->format('Y-m-d H:i:s'),
+            'seen' => $oToday->modify($iDays === 11 ? '-7 days' : "-$iDays days")->format('Y-m-d H:i:s'),
             'gender' => $sGender,
             'activation' => $aRegistrations[$iMember][2] ?? 1,
             'id' => $aMemberIds[$iMember]

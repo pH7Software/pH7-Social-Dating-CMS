@@ -53,7 +53,8 @@ final class HealthReport
         ?string $sMailerDsn = null,
         ?int $iNow = null,
         ?string $sProtectedRoot = null,
-        private readonly ?\Closure $oTranslate = null
+        private readonly ?\Closure $oTranslate = null,
+        private readonly ?string $sSendmailPath = null
     ) {
         $this->oDatabaseProbe = $oDatabaseProbe ?? $this->probeDatabase(...);
         $this->sMailerDsn = $sMailerDsn ?? (string)getenv('PH7_MAILER_DSN');
@@ -105,8 +106,11 @@ final class HealthReport
         return $aChecks;
     }
 
-    public function collect(bool $bRequireRecentCron = false, bool $bRequireScheduledBackup = false): array
-    {
+    public function collect(
+        bool $bRequireRecentCron = false,
+        bool $bRequireScheduledBackup = false,
+        bool $bRequireCompletedCron = false
+    ): array {
         $aChecks = $this->collectQuickChecks();
         $sStartupPath = $this->path('_constants.php');
         $bStartupReadable = is_file($sStartupPath) && is_readable($sStartupPath);
@@ -205,26 +209,32 @@ final class HealthReport
 
         return [
             ...$aChecks,
-            ...$this->collectCronStarts($bRequireRecentCron, $bRequireScheduledBackup),
+            ...$this->collectCronStarts($bRequireRecentCron, $bRequireScheduledBackup, $bRequireCompletedCron),
             $this->checkCacheAge()
         ];
     }
 
     /**
-     * Read only the four local delay markers for the admin dashboard.
+     * Check local start and finish markers without running the full health report.
      *
      * @return list<string>
      */
-    public function cronStartsToReview(): array
+    public function cronRunsToReview(): array
     {
         $aJobs = [];
-        foreach ($this->collectCronStarts(false) as $aCheck) {
-            if ($aCheck['status'] === 'warning') {
+        foreach ($this->collectCronStarts(false, bRequireCompletedCron: true) as $aCheck) {
+            if ($aCheck['status'] !== 'pass') {
                 $aJobs[] = $aCheck['name'];
             }
         }
 
         return $aJobs;
+    }
+
+    /** Check the mail configuration without sending a message or querying the database. */
+    public function emailNeedsReview(): bool
+    {
+        return $this->checkEmailTransport()['status'] !== 'pass';
     }
 
     public static function hasFailures(array $aChecks): bool
@@ -242,15 +252,7 @@ final class HealthReport
     {
         $sDsn = trim($this->sMailerDsn);
         if ($sDsn === '') {
-            $bSendmailConfigured = trim((string)ini_get('sendmail_path')) !== '';
-
-            return $this->check(
-                'Email transport',
-                $bSendmailConfigured ? 'pass' : 'fail',
-                $bSendmailConfigured
-                    ? 'PHP lists a sendmail command. Check that a test registration email reaches your inbox.'
-                    : 'Configure PH7_MAILER_DSN or a working server sendmail transport.'
-            );
+            return $this->checkLocalMail();
         }
 
         try {
@@ -278,6 +280,34 @@ final class HealthReport
             'Email transport',
             'pass',
             'PH7_MAILER_DSN loaded. Check that a test registration email reaches your inbox.'
+        );
+    }
+
+    private function checkLocalMail(): array
+    {
+        $sCommand = trim($this->sSendmailPath ?? (string)ini_get('sendmail_path'));
+        if ($sCommand === '') {
+            return $this->check(
+                'Email transport',
+                'fail',
+                'Configure PH7_MAILER_DSN or a working server sendmail transport.'
+            );
+        }
+
+        // Inspect only a simple absolute path. Never run the command or expose its arguments.
+        $sProgram = substr($sCommand, 0, strcspn($sCommand, " \t\r\n"));
+        if (!str_starts_with($sProgram, '/') || !@is_file($sProgram) || !@is_executable($sProgram)) {
+            return $this->check(
+                'Email transport',
+                'warning',
+                'PHP lists a mail command that this process could not verify. Check sendmail_path or configure PH7_MAILER_DSN.'
+            );
+        }
+
+        return $this->check(
+            'Email transport',
+            'pass',
+            'The local mail command is executable. Check that a test registration email reaches your inbox.'
         );
     }
 
@@ -328,14 +358,20 @@ final class HealthReport
     }
 
     /** @return list<array{name: string, status: string, detail: string}> */
-    private function collectCronStarts(bool $bRequireRecentCron, bool $bRequireScheduledBackup = false): array
-    {
+    private function collectCronStarts(
+        bool $bRequireRecentCron,
+        bool $bRequireScheduledBackup = false,
+        bool $bRequireCompletedCron = false
+    ): array {
         $aChecks = [];
         foreach (self::CRON_INTERVAL_HOURS as $sJob => $iHours) {
             $bCheckArchive = $bRequireScheduledBackup && $sJob === 'Database';
-            $iStartedAt = $this->readCronStart($sJob);
-            $aStart = $this->checkCronStart($sJob, $iHours, $bRequireRecentCron || $bCheckArchive, $iStartedAt);
-            $aChecks[] = $aStart;
+            $iStartedAt = $this->readCronMarker($sJob);
+            $bRequired = $bRequireRecentCron || $bCheckArchive || $bRequireCompletedCron;
+            $aStart = $this->checkCronStart($sJob, $iHours, $bRequired, $iStartedAt);
+            $aChecks[] = $bRequireCompletedCron && $iStartedAt !== null && $aStart['status'] === 'pass'
+                ? $this->checkCronCompletion($sJob, $aStart['name'], $iStartedAt)
+                : $aStart;
             if ($bCheckArchive) {
                 $aChecks[] = $this->checkScheduledBackup($aStart['status'] === 'pass' ? $iStartedAt : null);
             }
@@ -344,12 +380,27 @@ final class HealthReport
         return $aChecks;
     }
 
-    private function readCronStart(string $sJob): ?int
+    private function readCronMarker(string $sJob, string $sSuffix = '.txt'): ?int
     {
-        $sFile = $this->sProtectedRoot . '/app/system/core/assets/cron/_delay/' . strtolower($sJob) . '.txt';
+        $sFile = $this->sProtectedRoot . '/app/system/core/assets/cron/_delay/' . strtolower($sJob) . $sSuffix;
         $sStart = !is_link($sFile) && is_file($sFile) ? @file_get_contents($sFile, false, null, 0, 12) : false;
 
         return $sStart !== false && preg_match('/\A[1-9][0-9]{0,10}\z/', $sStart) ? (int)$sStart : null;
+    }
+
+    /** @return array{name: string, status: string, detail: string} */
+    private function checkCronCompletion(string $sJob, string $sName, int $iStartedAt): array
+    {
+        $bFinished = $this->readCronMarker($sJob, '.txt.done') === $iStartedAt;
+
+        return $this->check(
+            $sName,
+            $bFinished ? 'pass' : 'fail',
+            $bFinished
+                ? 'Last start: %0% UTC. The job reached the end. Verify the result separately.'
+                : 'Last start: %0% UTC. No finish recorded for this run. Check for a running job, errors or missing write permissions.',
+            gmdate('Y-m-d H:i:s', $iStartedAt)
+        );
     }
 
     /** @return array{name: string, status: string, detail: string} */

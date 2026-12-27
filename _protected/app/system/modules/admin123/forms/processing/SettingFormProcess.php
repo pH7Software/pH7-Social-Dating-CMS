@@ -213,7 +213,9 @@ class SettingFormProcess extends Form
             'promo_heading' => 'promoHeading',
             'members_heading' => 'membersHeading',
             'signup_title' => 'signupTitle',
-            'signup_heading' => 'signupHeading'
+            'signup_heading' => 'signupHeading',
+            'login_button_label' => 'loginButtonLabel',
+            'signup_button_label' => 'signupButtonLabel'
         ];
         foreach ($aHeadings as $sField => $sSetting) {
             if ($this->httpRequest->postExists($sField)) {

@@ -9,17 +9,21 @@ until this release is published.
 - Chat keeps an unsent message available for retry until the server confirms
   sending. Members can install the web app from the footer when their browser
   offers installation.
-- Site owners can check when scheduled jobs last started. The upgrade rehearsal
-  compares the restored database with its backup, including member plans,
-  payment history, private messages and photo records.
+- The [optional completion check](../_tools/cli/README.md) shows whether
+  the latest scheduled run reached its last step. Allow each job to finish
+  once after upgrading. Verify the actual backup or delivery separately.
+  The upgrade rehearsal compares the restored database with its backup,
+  including member plans, payment history, private messages and photo records.
 - Edit the guest homepage and primary button colours in Smart Design Studio.
   Preview changes against your theme. The PWA manifest follows the site's
-  branding. General Settings also lets owners change visitor headings.
+  branding. Preview your icon and cover before saving a draft. Edit visitor
+  headings and sign-in and signup button labels by language in General Settings.
 - Members see what happens to unused membership days before they pay.
-  Administrators can check which plans expire soon, distinguish first-time
-  buyers from repeat buyers, compare live PayPal receipts by currency and
-  see a reminder when checkout is live. Existing one-time purchases continue
-  to use the installed provider settings.
+  Administrators can [review the accounts behind each plan’s seven-day
+  expiry count](PAYMENT_INTEGRATIONS.md#review-memberships-expiring-this-week),
+  distinguish first-time buyers from repeat buyers and compare live PayPal
+  receipts by currency. A reminder appears when checkout is live. Existing
+  one-time purchases continue to use the installed provider settings.
 - Registration depends less on profile photo loading. Long account menus stay
   reachable on small screens. Profile fields rendered as text avoid a favicon
   request. Launch checks help owners diagnose repeated admin sign-in prompts.
@@ -34,8 +38,13 @@ until this release is published.
   footer spans the viewport on the splash and missing-page layouts.
   A missing page offers return actions. Account activation links now
   lead to the correct member or affiliate flow.
-- Health checks flag mail settings that discard registration messages.
-  Module Manager protects saved data when a duplicate module is staged.
+- The admin dashboard flags email setup problems before you invite members.
+  [Launch readiness](LAUNCH_CHECKLIST.md) shows how to activate a test
+  account and whether the starting plan allows messages. Verify email
+  delivery and exchange a message between two eligible test accounts.
+  Review pending approvals by signup week and see how many accounts from
+  the earlier week showed later activity. An open tab can count as activity.
+- Module Manager protects saved data when a duplicate module is staged.
 - A site with an unreadable configuration now directs the owner to check
   their files and permissions. Keep the installer offline during recovery.
 

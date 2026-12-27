@@ -33,7 +33,11 @@ before updating an existing installation.
 - A working server/hosting sendmail transport, or SMTP credentials supplied as
   `PH7_MAILER_DSN` to the PHP web process.
 
-Check the important values before downloading the application:
+Before buying hosting, confirm that you can run PHP from a private terminal
+in the site folder. Even with the complete ZIP, you need this access to
+[open the installer](#open-the-installer-for-a-new-site).
+
+Check these values before downloading the application:
 
 ```console
 php -v
@@ -203,13 +207,20 @@ are not supported. Include the external port in `PH7_CANONICAL_HOST` when it is
 non-standard. Direct nginx/Apache deployments normally need neither proxy
 variable.
 
-Create the out-of-band installer access token as the deployment user and keep
-the printed value temporarily in a password manager:
+### Open the installer for a new site
+
+In a private terminal, run the following as the deployment user. Save the
+token in a password manager until setup finishes. The command prints it once.
 
 ```console
 cd /var/www/ph7builder
 php _install/create-install-token.php
 ```
+
+If you see **An installer token already exists**, use your saved token to
+resume. If you lost it during a fresh installation, run
+`php _install/create-install-token.php --rotate` from the same directory.
+This replaces the old token. Reload the installer and enter the new one.
 
 The generator stores only a one-way hash and makes it readable by the web
 server. If an existing v18.6.1 deployment still reports that installer access
@@ -246,8 +257,8 @@ Keep the installer offline on an existing site. A fresh setup needs a separate e
 
 ## 6. Lock the installation down
 
-On the final installer screen, record the admin URL and use **Remove installer
-folder**. Then verify it is gone and remove temporary root write access:
+On the final screen, save the admin URL and choose **Remove the installer**.
+Confirm that the `_install` folder is gone and remove temporary root write access:
 
 ```console
 test ! -d /var/www/ph7builder/_install
@@ -328,10 +339,12 @@ below with your real HTTPS domain and URL-encoded secret:
 35 2 */4 * * curl --fail --silent --show-error 'https://example.com/asset/cron/96h/General/?secret_word=REPLACE_WITH_CRON_SECRET'
 ```
 
-After the first scheduled runs, check **Admin → Launch readiness** for each
-job’s last recorded start. You can also [monitor recent starts from the command
-line](../_tools/cli/README.md#detect-missed-scheduled-jobs). Review the logs to
-verify completion. If you enabled scheduled local database backups with
+After installation or upgrade, let each job run once. Open **Admin → Launch
+readiness** to check when each job started and whether it reached the end.
+If a finish is missing, check whether the job is still running and review the
+logs before retrying. You can also [monitor completion from the command
+line](../_tools/cli/README.md#check-that-jobs-reached-the-end). If you enabled
+scheduled local database backups with
 `option=backup`, [verify the resulting archive](../_tools/cli/README.md#verify-the-scheduled-database-archive)
 after the job finishes.
 
@@ -413,8 +426,12 @@ different settings.
   process. Check the provider, URL format and installed mailer support. A bad
   override disables the local fallback.
 - **Warning** — a test transport such as `null://null` discards messages.
-  Keep it in isolated tests. Remove it from the delivery path before launch.
-- **Passed** — the configured transport loaded or PHP lists a sendmail command.
+  Remove it before launch. If the report cannot verify the local command,
+  check the executable in PHP’s `sendmail_path` on the affected host. PHP can
+  list a default path even when the program is missing. Relative commands,
+  quoted paths and wrappers may need manual verification.
+- **Passed** — the configured transport loaded or PHP lists an executable file
+  at the start of the local mail command.
   The report sends nothing and cannot confirm inbox delivery.
 
 Whichever transport you choose, enable email activation temporarily, register
@@ -427,7 +444,9 @@ prove inbox delivery.
 1. Admin → Settings → General: site name, theme, homepage behavior, language,
    registration, security, spam, and moderation defaults.
    Under **Visitor headings**, edit the homepage headline, slogan and signup
-   headings for the language shown. Clear an optional override to restore the
+   headings and member login and signup button labels for the language shown.
+   Use up to 16 characters for login and 36 for signup, for example “Join the
+   photo club”. Clear an optional override to restore the
    translated default. A blank promotional heading restores the localised
    location text. Personal invitations keep their own greeting.
    In **Customisation**, leave **Primary buttons** on **Use theme colors**

@@ -25,6 +25,7 @@
     </div>
 </header>
 <main role="main" class="container" id="content">
+    <video id="bgvid" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
     <div class="col-md-8 login_block">
         <form id="form_login_user">
             <div class="pfbc-element"><input class="pfbc-textbox" type="email" placeholder="Email" aria-label="Your Email"></div>
@@ -65,7 +66,7 @@
         </div>
         <form id="form_join_user" class="form-horizontal" onsubmit="return false">
             <div class="form-group">
-                <label for="preview-name">Your first name</label>
+                <div class="pfbc-label"><label for="preview-name"><strong>*</strong> Your first name</label></div>
                 <input id="preview-name" class="form-control" type="text" placeholder="First name">
             </div>
             <div class="form-group">
@@ -117,6 +118,11 @@ window.addEventListener('load', () => {
     const assert = (condition, message) => {
         if (!condition) failures.push(message);
     };
+    const backdrop = document.querySelector('#bgvid');
+    const bounds = backdrop.getBoundingClientRect();
+    assert(getComputedStyle(backdrop).objectFit === 'cover'
+        && Math.abs(bounds.width - innerWidth) <= 1 && Math.abs(bounds.height - innerHeight) <= 1,
+        'The splash video should fill the viewport without showing bands of its poster behind it.');
     const logo = document.querySelector('#logo').getBoundingClientRect();
     const form = document.querySelector('#form_join_user').getBoundingClientRect();
     const footer = document.querySelector('footer').getBoundingClientRect();
@@ -146,6 +152,10 @@ window.addEventListener('load', () => {
     assert(form.top + scrollY < 900, 'The signup form must remain near the opening value proposition.');
     if (twoColumns) {
         assert(signIn.height === 0, 'Use only the inline login form when the forms sit side by side.');
+        const recovery = getComputedStyle(document.querySelector('#form_login_user .bt_login_forgot a'));
+        const remember = getComputedStyle(document.querySelector('.bt_login_remember label'));
+        assert(recovery.color === remember.color && recovery.textDecorationLine.includes('underline'),
+            'Password recovery must stay legible on the translucent card and recognisable as a link.');
         const login = document.querySelector('.login_block').getBoundingClientRect();
         const signup = signupBlock.getBoundingClientRect();
         const promo = introBlock.getBoundingClientRect();

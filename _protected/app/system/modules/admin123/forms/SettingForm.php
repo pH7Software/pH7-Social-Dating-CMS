@@ -542,6 +542,18 @@ class SettingForm
             'value' => DbConfig::getLanguageSetting('signupHeading'),
             'validation' => new Str(1, 150)
         ]));
+        $oForm->addElement(new Textbox(t('Member login button:'), 'login_button_label', [
+            'description' => t('Use a short label for the compact homepage form. Leave blank for the translated default.'),
+            'value' => DbConfig::getLanguageSetting('loginButtonLabel'),
+            'maxlength' => 16,
+            'validation' => new Str(1, 16)
+        ]));
+        $oForm->addElement(new Textbox(t('Member signup button:'), 'signup_button_label', [
+            'description' => t('Shown on the homepage and the first signup step. Leave blank for the translated default.'),
+            'value' => DbConfig::getLanguageSetting('signupButtonLabel'),
+            'maxlength' => 36,
+            'validation' => new Str(1, 36)
+        ]));
     }
 
     private static function getTpls(File $oFile): array

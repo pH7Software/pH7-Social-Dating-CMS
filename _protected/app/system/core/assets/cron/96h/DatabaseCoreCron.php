@@ -38,6 +38,7 @@ class DatabaseCoreCron extends Cron
         $this->optimizeDatabaseTables();
 
         echo '<br />' . t('Cron job finished!');
+        $this->recordCompletion();
     }
 
     private function executeRequestedOption(): void

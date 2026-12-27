@@ -103,6 +103,10 @@ templates and application caches so the new files take effect.
 
 Upload a square icon of at least 512 pixels and a welcome cover as PNG or JPEG,
 up to 2 MB, 6 megapixels and 4096 pixels per side. Image processing requires GD.
+The editor previews your selected files locally. Check the space beside the
+site name and the centre crop on the welcome screen at each device width.
+Review text over photos manually. The report flags image backgrounds it
+cannot measure. Files reach your server when you save a draft or publish.
 A saved image is re-encoded as PNG. Public artwork uses random file names.
 Only use images you can publish. Removing an image from a draft does not erase
 the file needed by another revision. Include these files in storage planning.
