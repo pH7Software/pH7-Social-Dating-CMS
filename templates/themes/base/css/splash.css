@@ -129,6 +129,11 @@ video#bgvid {
         display: none;
     }
 
+    /* Keep the forms and brand together on large monitors. */
+    body:where(:not(.ph7-studio), .studio-hero-classic):has(> #content > .splash_signup_block) > :is(header, #content) {
+        max-width: 1200px;
+    }
+
     /* Keep the classic hero in normal flow, even when a heading wraps. */
     body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .login_block):has(> .splash_signup_block) {
         display: grid;

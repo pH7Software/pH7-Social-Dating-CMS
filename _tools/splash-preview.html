@@ -142,6 +142,7 @@ window.addEventListener('load', () => {
         const promo = document.querySelector('.pull-left').getBoundingClientRect();
         assert(login.right < signup.left && Math.abs(login.top - signup.top) < 1,
             'Sign-in must sit alongside signup at the top left.');
+        assert(signup.left - login.right <= 144, 'Keep both forms close on wide screens.');
         assert(promo.top >= login.bottom && promo.right < signup.left, 'The introduction belongs below sign-in.');
         assert(login.height < 160, 'Sign-in should stay compact.');
         assert(document.querySelectorAll('#form_join_user input:not([type=checkbox])').length === 4,
