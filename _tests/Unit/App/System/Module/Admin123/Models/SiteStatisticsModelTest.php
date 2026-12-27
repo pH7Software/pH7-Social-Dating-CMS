@@ -39,11 +39,13 @@ final class SiteStatisticsModelTest extends TestCase
         foreach (['members', 'affiliates', 'admins'] as $sTable) {
             $this->oDatabase->exec("CREATE TABLE qa_$sTable (username TEXT, sex TEXT, joinDate TEXT, lastActivity TEXT)");
         }
+        $this->oDatabase->exec('ALTER TABLE qa_members ADD active INTEGER DEFAULT 1');
+        $this->oDatabase->exec('ALTER TABLE qa_members ADD ban INTEGER DEFAULT 0');
     }
 
     public function testEachCalendarBoundaryAndGenderUseTheSameInstant(): void
     {
-        $oInsert = $this->oDatabase->prepare('INSERT INTO qa_members VALUES (?, ?, ?, ?)');
+        $oInsert = $this->oDatabase->prepare('INSERT INTO qa_members (username, sex, joinDate, lastActivity) VALUES (?, ?, ?, ?)');
         foreach ([
             ['old', 'male', '2023-12-31 23:59:59', '2024-04-03 00:00:00'],
             ['newyear', 'female', '2024-01-01 00:00:00', null],
@@ -77,7 +79,7 @@ final class SiteStatisticsModelTest extends TestCase
 
     public function testCompletedWeeksExcludeTodayAndIncludeEmptyDaysAcrossDaylightSaving(): void
     {
-        $oInsert = $this->oDatabase->prepare('INSERT INTO qa_members VALUES (?, ?, ?, NULL)');
+        $oInsert = $this->oDatabase->prepare('INSERT INTO qa_members (username, sex, joinDate, lastActivity) VALUES (?, ?, ?, NULL)');
         foreach ([
             ['outside', 'male', '2024-03-26 23:59:59'],
             ['first', 'female', '2024-03-27 00:00:00'],
@@ -92,6 +94,7 @@ final class SiteStatisticsModelTest extends TestCase
         }
         $oReport = new SiteStatisticsModel(new \DateTimeImmutable('2024-04-10 00:15:00 Pacific/Auckland'));
         $aReport = $oReport->registrationReport();
+        self::assertSame(['email' => 0, 'manual' => 0, 'sms' => 0], $aReport['pending']);
         self::assertSame([0, 0, 0, 1, 0, 1, 1], array_column($aReport['days'], 'all'));
         self::assertSame([
             ['start' => '2024-04-03', 'end' => '2024-04-09', 'all' => 3, 'female' => 0, 'male' => 2, 'couple' => 1],
@@ -99,10 +102,39 @@ final class SiteStatisticsModelTest extends TestCase
         ], $aReport['weeks']);
     }
 
+    public function testPendingStepsUseCurrentStatusForTheLastSevenCompleteSignupDays(): void
+    {
+        $oInsert = $this->oDatabase->prepare('INSERT INTO qa_members (username, sex, joinDate, active, ban) VALUES (?, ?, ?, ?, ?)');
+        foreach ([
+            ['earlier', 'male', '2024-04-02 23:59:59', 2, 0],
+            ['first', 'female', '2024-04-03 00:00:00', 2, 0],
+            ['again', 'male', '2024-04-09 12:00:00', 2, 0],
+            ['review', 'male', '2024-04-09 12:00:00', 3, 0],
+            ['sms', 'male', '2024-04-09 23:59:59', 4, 0],
+            ['approved', 'male', '2024-04-09 18:00:00', 1, 0],
+            ['declined', 'male', '2024-04-09 18:00:00', 0, 0],
+            ['banned', 'male', '2024-04-09 18:00:00', 2, 1],
+            [PH7_GHOST_USERNAME, 'male', '2024-04-09 18:00:00', 2, 0],
+            ['today', 'male', '2024-04-10 00:00:00', 3, 0],
+            ['undated', 'male', null, 4, 0],
+        ] as $aRow) {
+            $oInsert->execute($aRow);
+        }
+
+        $oReport = new SiteStatisticsModel(new \DateTimeImmutable('2024-04-10 00:15:00 Pacific/Auckland'));
+        $aReport = $oReport->registrationReport();
+        self::assertSame(7, $aReport['weeks'][0]['all']);
+        self::assertSame(6, $aReport['weeks'][0]['male']);
+        self::assertSame(['email' => 2, 'manual' => 1, 'sms' => 1], $aReport['pending']);
+
+        $this->oDatabase->exec("UPDATE qa_members SET active = 1 WHERE username = 'again'");
+        self::assertSame(['email' => 1, 'manual' => 1, 'sms' => 1], $oReport->registrationReport()['pending']);
+    }
+
     public function testMidnightClockChangeDoesNotShiftPreviousCalendarBoundaries(): void
     {
         // Cairo skipped midnight on 26 April. The other periods still start at 00:00.
-        $this->oDatabase->exec("INSERT INTO qa_members VALUES
+        $this->oDatabase->exec("INSERT INTO qa_members (username, sex, joinDate, lastActivity) VALUES
             ('year', 'male', '2024-01-01 00:00:00', NULL),
             ('month', 'female', '2024-04-01 00:30:00', NULL),
             ('week', 'couple', '2024-04-22 00:59:59', NULL),

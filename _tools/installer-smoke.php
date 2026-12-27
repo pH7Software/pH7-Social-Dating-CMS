@@ -162,10 +162,11 @@ try {
 
     // The first six profiles also drive the checkout fixtures below. The final
     // ten supply today's signups, empty days and the two complete weeks.
+    // Optional activation status: 2 for email, 3 for manual review, 4 for SMS.
     $aRegistrations = [
         [18, 'female'], [12, 'couple'], [11, 'couple'], [90, 'male'], [90, 'male'], [90, 'male'],
-        [0, 'female'], [1, 'male'], [1, 'male'], [2, 'couple'], [2, 'female'],
-        [3, 'male'], [6, 'male'], [7, 'male'], [7, 'couple'], [7, 'couple']
+        [0, 'female', 2], [1, 'male', 2], [1, 'male', 3], [2, 'couple'], [2, 'female'],
+        [3, 'male'], [6, 'male'], [7, 'male', 2], [7, 'couple', 4], [7, 'couple']
     ];
     if ($sSchemaVersion !== '1.6.7' || $iAdminCount !== 1 || count($aMemberIds) !== count($aRegistrations)) {
         fail('The installer did not persist the expected schema, administrator, and sample profiles.');
@@ -176,12 +177,13 @@ try {
     $aLanguage = parse_ini_file($sPackageRoot . '/_protected/app/langs/en_US/config/config.ini', true, INI_SCANNER_RAW);
     $oToday = new DateTimeImmutable('today', new DateTimeZone($aLanguage['language.application']['timezone']));
     $oJoin = $oDatabase->prepare(
-        "UPDATE {$sDatabasePrefix}members SET joinDate = :joined, sex = :gender WHERE profileId = :id"
+        "UPDATE {$sDatabasePrefix}members SET joinDate = :joined, sex = :gender, active = :activation, ban = 0 WHERE profileId = :id"
     );
     foreach ($aRegistrations as $iMember => [$iDays, $sGender]) {
         $oJoin->execute([
             'joined' => $oToday->modify("-$iDays days")->format('Y-m-d H:i:s'),
             'gender' => $sGender,
+            'activation' => $aRegistrations[$iMember][2] ?? 1,
             'id' => $aMemberIds[$iMember]
         ]);
     }

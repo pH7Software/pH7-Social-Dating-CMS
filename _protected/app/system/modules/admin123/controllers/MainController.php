@@ -144,6 +144,7 @@ class MainController extends Controller
 
         $aRegistrations = $oReport->registrationReport();
         $this->view->registration_weeks = $aRegistrations['weeks'];
+        $this->view->pending_activations = array_filter($aRegistrations['pending']);
         $aDays = $aRegistrations['days'];
         $this->view->registration_peak = max(1, ...array_column($aDays, 'all'));
         $aDaily = [];

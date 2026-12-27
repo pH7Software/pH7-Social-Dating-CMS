@@ -43,6 +43,32 @@
         </table>
     </div>
 
+    {if $pending_activations}
+        <div class="panel-body" id="pending-activations">
+            <h3>{lang 'Pending account activation'}</h3>
+            <p class="s_bMarg">{lang 'Members who joined from %0% to %1% and still need activation. Banned accounts are excluded.', $registration_weeks[0]['start'], $registration_weeks[0]['end']}</p>
+            {if !empty($pending_activations['email'])}
+                <p class="s_bMarg">
+                    <strong>{lang 'Awaiting email confirmation: %0%', $pending_activations['email']}</strong><br />
+                    {lang 'Create a test account and check your inbox and spam folder.'}
+                    <a href="{{ $design->url(PH7_ADMIN_MOD, 'setting', 'general') }}#p=email">{lang 'Email settings'}</a>
+                </p>
+            {/if}
+            {if !empty($pending_activations['manual'])}
+                <p class="s_bMarg">
+                    <strong>{lang 'Awaiting admin approval: %0%', $pending_activations['manual']}</strong><br />
+                    <a href="{{ $design->url(PH7_ADMIN_MOD, 'user', 'browse') }}">{lang 'Review members'}</a>
+                </p>
+            {/if}
+            {if !empty($pending_activations['sms'])}
+                <p class="s_bMarg">
+                    <strong>{lang 'Awaiting SMS verification: %0%', $pending_activations['sms']}</strong><br />
+                    {lang 'Check whether a test phone receives the verification code.'}
+                </p>
+            {/if}
+        </div>
+    {/if}
+
     <div class="panel-body">
         <h3>{lang 'Site statistics'}</h3>
         <p>{lang 'Weeks start on Monday. Each column runs from the start of that calendar period to now.'}</p>
