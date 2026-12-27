@@ -28,7 +28,12 @@
     <div class="col-md-8 login_block">
         <form id="form_login_user">
             <div class="pfbc-element"><input class="pfbc-textbox" type="email" placeholder="Email" aria-label="Your Email"></div>
-            <div class="pfbc-element"><input class="pfbc-textbox" type="password" placeholder="Password" aria-label="Your Password"></div>
+            <div class="pfbc-element">
+                <div class="pwd_field">
+                    <input class="pfbc-textbox" type="password" placeholder="Password" aria-label="Your Password">
+                    <button type="button" class="pwd_toggle" aria-label="Show password">👁</button>
+                </div>
+            </div>
             <div class="pfbc-element"><button class="ui-button" type="submit">Login</button></div>
             <div class="bt_login_remember">
                 <div class="pfbc-element">
@@ -106,9 +111,14 @@ window.addEventListener('load', () => {
     const assert = (condition, message) => {
         if (!condition) failures.push(message);
     };
+    // The phone template puts the introduction after signup, including in landscape.
+    const signupBlock = document.querySelector('.splash_signup_block');
+    const introBlock = document.querySelector('.pull-left');
+    const phoneOrder = parameters.has('phone');
+    if (phoneOrder) signupBlock.after(introBlock);
+
     const logo = document.querySelector('#logo').getBoundingClientRect();
     const form = document.querySelector('#form_join_user').getBoundingClientRect();
-    const signupBlock = document.querySelector('.splash_signup_block');
     const footer = document.querySelector('footer').getBoundingClientRect();
     const credit = document.querySelector('.ft_copy p a').getBoundingClientRect();
     const navigation = document.querySelector('.bottom_nav').getBoundingClientRect();
@@ -121,29 +131,36 @@ window.addEventListener('load', () => {
         'Every production stylesheet must load.'
     );
     assert(document.documentElement.scrollWidth <= innerWidth, 'The splash page must not overflow horizontally.');
-    const desktop = matchMedia('(min-width: 992px)').matches;
+    const twoColumns = matchMedia('(min-width: 768px)').matches;
     const signIn = signupBlock.querySelector('.login_button a').getBoundingClientRect();
-    if (!desktop) {
+    if (!twoColumns) {
         assert(Math.round(signIn.height) >= 44 && Math.round(form.top - signIn.bottom) >= 12,
             'Keep the sign-in target large enough and separated from the signup card.');
-        const intro = document.querySelector('.pull-left').getBoundingClientRect();
-        assert(signupBlock.getBoundingClientRect().top >= intro.bottom, 'Mobile content must not overlap signup.');
-    }
-    if (innerWidth < 768) {
+        const intro = introBlock.getBoundingClientRect();
+        const signup = signupBlock.getBoundingClientRect();
+        assert(phoneOrder ? intro.top >= signup.bottom : signup.top >= intro.bottom, 'Keep the phone signup and introduction separate.');
         assert(getComputedStyle(document.querySelector('.profiles_window')).display === 'none', 'The mobile profile montage must not delay signup.');
     }
     assert(document.querySelector('#logo').scrollWidth <= logo.width + 1, 'The site name must fit inside the header.');
     assert(logo.height <= 72, 'The mobile brand header must remain compact.');
     assert(form.top + scrollY < 900, 'The signup form must remain near the opening value proposition.');
-    if (desktop) {
-        assert(signIn.height === 0, 'Use only the inline login form on desktop.');
+    if (twoColumns) {
+        assert(signIn.height === 0, 'Use only the inline login form when the forms sit side by side.');
         const login = document.querySelector('.login_block').getBoundingClientRect();
         const signup = signupBlock.getBoundingClientRect();
-        const promo = document.querySelector('.pull-left').getBoundingClientRect();
+        const promo = introBlock.getBoundingClientRect();
         assert(login.right < signup.left && Math.abs(login.top - signup.top) < 1,
             'Sign-in must sit alongside signup at the top left.');
         assert(signup.left - login.right <= 144, 'Keep both forms close on wide screens.');
         assert(promo.top >= login.bottom && promo.right < signup.left, 'The introduction belongs below sign-in.');
+        const email = document.querySelector('#form_login_user input[type=email]').getBoundingClientRect();
+        const password = document.querySelector('#form_login_user input[type=password]').getBoundingClientRect();
+        const reveal = document.querySelector('#form_login_user .pwd_toggle').getBoundingClientRect();
+        const submit = document.querySelector('#form_login_user button[type=submit]').getBoundingClientRect();
+        assert(email.width >= 112 && email.right <= password.left && password.right <= submit.left && submit.right <= login.right,
+            'Keep both sign-in fields and the submit button inside the card without overlap.');
+        assert(reveal.left - password.left >= 86 && reveal.right <= password.right && form.width >= 300,
+            'Leave room for the password hint, visibility button and registration fields on tablets.');
         assert(login.height < 160, 'Sign-in should stay compact.');
         assert(document.querySelectorAll('#form_join_user input:not([type=checkbox])').length === 4,
             'Preview the four first-step registration fields.');
@@ -164,7 +181,7 @@ window.addEventListener('load', () => {
         'Video and non-video pages must use the same black banner.');
     assert(Math.abs(banner.bottom - innerHeight) <= 1 && document.documentElement.scrollHeight <= innerHeight + 1,
         'The banner must end at the viewport edge, even with diagnostics enabled.');
-    if (desktop) {
+    if (matchMedia('(min-width: 992px)').matches) {
         assert(credit.left < innerWidth / 3 && navigation.right > innerWidth * 2 / 3,
             'Keep the credit on the left and the links on the right.');
     }

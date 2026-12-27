@@ -124,7 +124,7 @@ video#bgvid {
     background-size: cover;
 }
 
-@media (min-width: 992px) {
+@media (min-width: 768px) {
     #content:has(> .login_block) .splash_signup_block > .login_button {
         display: none;
     }
@@ -134,10 +134,10 @@ video#bgvid {
         max-width: 1200px;
     }
 
-    /* Keep the classic hero in normal flow, even when a heading wraps. */
+    /* Keep signup on the right and leave space for sign-in on narrow tablets. */
     body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .login_block):has(> .splash_signup_block) {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(360px, 36%);
+        grid-template-columns: minmax(0, 1fr) clamp(36%, 360px, 42%);
         grid-template-areas:
             "notice notice"
             "login join"
@@ -256,13 +256,19 @@ video#bgvid {
     }
 }
 
-/* Keep the compact sign-in link and reserve separate space for both cards. */
+/* Alternate Studio layouts keep the compact sign-in link on tablets. */
 @media (max-width: 991.98px) {
-    .login_block {
+    /* Keep the password hint clear of the reveal control on narrow tablets. */
+    #content .login_block #form_login_user {
+        padding: .75em;
+        column-gap: .5rem;
+    }
+
+    .ph7-studio:not(.studio-hero-classic) .login_block {
         display: none;
     }
 
-    .login_button {
+    .ph7-studio:not(.studio-hero-classic) .login_button {
         display: block !important;
         margin-bottom: 12px;
     }
@@ -272,6 +278,18 @@ video#bgvid {
         align-items: center;
         min-height: 44px;
     }
+}
+
+/* Below the tablet breakpoint */
+@media (max-width: 767.98px) {
+    .login_block {
+        display: none;
+    }
+
+    .login_button {
+        display: block !important;
+        margin-bottom: 12px;
+    }
 
     body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .splash_signup_block) > :is(.pull-left, .splash_signup_block) {
         float: none !important;
@@ -280,10 +298,7 @@ video#bgvid {
         margin-inline: auto;
         clear: both;
     }
-}
 
-/* Below the tablet breakpoint */
-@media (max-width: 767.98px) {
     html, body {
         overflow-x: hidden;
     }
@@ -400,6 +415,15 @@ video#bgvid {
 
 #content #form_join_user .pfbc-element {
     min-width: 0;
+}
+
+/* PFBC adds 1.8em above each field and the submit row on top of the card padding. */
+#content .splash_signup_block #form_join_user {
+    padding-block: .85em;
+}
+
+#content .splash_signup_block #form_join_user :is(.pfbc-label, .pfbc-buttons) {
+    padding-top: .5em;
 }
 
 #form_login_user {

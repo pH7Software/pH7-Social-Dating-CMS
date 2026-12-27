@@ -105,6 +105,8 @@ audit_page '_tools/splash-preview.html?audit=1' '1024,768' 'base splash small de
 audit_page '_tools/splash-preview.html?audit=1' '1024,624' 'short splash with scrolling form'
 audit_page '_tools/splash-preview.html?audit=1' '1920,1080' 'base splash wide desktop'
 audit_page '_tools/splash-preview.html?audit=1' '768,724' 'base splash tablet breakpoint'
+audit_page '_tools/splash-preview.html?audit=1&phone=1' '844,390' 'landscape phone splash with signup before the introduction'
+audit_page '_tools/splash-preview.html?audit=1&phone=1' '390,844' 'phone splash with signup before the introduction'
 audit_page '_tools/splash-preview.html?audit=1' '767,900' 'base splash below tablet breakpoint'
 audit_page '_tools/splash-preview.html?audit=1' '390,844' 'base splash mobile'
 audit_page '_tools/splash-preview.html?audit=1' '320,740' 'base splash narrow mobile'
