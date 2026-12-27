@@ -125,40 +125,40 @@ video#bgvid {
 }
 
 @media (min-width: 992px) {
-    /* Both forms belong to the same account column, independent of promo height. */
-    .splash_signup_block:has(> .login_block) > .login_button {
+    #content:has(> .login_block) .splash_signup_block > .login_button {
         display: none;
     }
 
-    body:not(.studio-hero-center) #content:has(> .splash_signup_block) {
-        --account-width: min(46%, clamp(400px, 42%, 560px));
+    /* Keep the classic hero in normal flow, even when a heading wraps. */
+    body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .login_block):has(> .splash_signup_block) {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) var(--account-width);
-        grid-template-areas: "notice notice" "intro account";
-        column-gap: clamp(24px, 4vw, 72px);
+        grid-template-columns: minmax(0, 1fr) minmax(360px, 36%);
+        grid-template-areas:
+            "notice notice"
+            "login join"
+            "intro join";
+        grid-template-rows: auto auto 1fr;
+        align-content: start;
+        column-gap: 30px;
         align-items: start;
     }
 
-    body:not(.studio-hero-center) #content:has(> .splash_signup_block) > :is(.pull-left, .splash_signup_block) {
+    body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .splash_signup_block) > :is(.login_block, .pull-left, .splash_signup_block) {
         min-width: 0;
         width: 100%;
         margin: 0;
         padding-inline: 0;
-        overflow-wrap: anywhere;
     }
 
-    #content:has(> .splash_signup_block) > .pull-left {
+    body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .splash_signup_block) > .pull-left {
         grid-area: intro;
+        margin-top: 20px;
     }
 
-    #content > .splash_signup_block {
-        grid-area: account;
-    }
-
-    #content .splash_signup_block > .login_block {
-        margin: 0 0 16px;
-        padding: 0;
-        width: 100%;
+    body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .splash_signup_block) > .login_block {
+        grid-area: login;
+        margin-top: 0;
+        max-width: 640px;
     }
 
     #content .login_block #form_login_user > .pfbc-element,
@@ -173,6 +173,10 @@ video#bgvid {
 
     #content .login_block #form_login_user {
         padding: .75em 1em;
+    }
+
+    body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .login_block) > .splash_signup_block {
+        grid-area: join;
     }
 
     #content:has(> .splash_signup_block)::before,
@@ -266,8 +270,8 @@ video#bgvid {
     }
 }
 
-/* 760px or less */
-@media (max-width: 760px) {
+/* Below the tablet breakpoint */
+@media (max-width: 767.98px) {
     html, body {
         overflow-x: hidden;
     }
@@ -365,7 +369,7 @@ video#bgvid {
     font-weight: 600;
 }
 
-#content .splash_signup_block :is(#form_login_user, #form_join_user) button[type=submit]:not(.btn) {
+#content :is(#form_login_user, #form_join_user) button[type=submit]:not(.btn) {
     background: var(--ph7-gradient);
     color: #fff;
     border: 0;
@@ -376,7 +380,7 @@ video#bgvid {
     width: 100%;
 }
 
-/* PFBC supplies an intrinsic input width. Fill the account column in both forms. */
+/* PFBC supplies an intrinsic input width. Fill the available width in the registration card. */
 #content #form_join_user :is(input.pfbc-textbox, input.form-control) {
     width: 100%;
     max-width: 100%;

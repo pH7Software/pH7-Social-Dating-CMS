@@ -35,6 +35,23 @@ class DesignTest extends TestCase
         $this->oDesign = new Design;
     }
 
+    public function testAvatarLookupsShareOnePageBudget(): void
+    {
+        $oElapsed = new \ReflectionProperty(Design::class, 'iGravatarTimeNs');
+        $oRemaining = new \ReflectionMethod(Design::class, 'remainingGravatarMs');
+        $iPrevious = $oElapsed->getValue();
+        try {
+            $oElapsed->setValue(null, 240_000_000);
+            self::assertSame(10, $oRemaining->invoke(null));
+            $oElapsed->setValue(null, 249_500_000);
+            self::assertSame(0, $oRemaining->invoke(null));
+            $oElapsed->setValue(null, 251_000_000);
+            self::assertSame(0, $oRemaining->invoke(null));
+        } finally {
+            $oElapsed->setValue(null, $iPrevious);
+        }
+    }
+
     public function testSetFlashMsgWithDefaultType(): void
     {
         $this->oDesign->setFlashMsg('Hey You!');

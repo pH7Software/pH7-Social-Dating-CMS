@@ -593,7 +593,9 @@ body:has(> #content > :is(.splash_signup_block, .page-not-found)) > footer [role
     padding-bottom: calc(10px + env(safe-area-inset-bottom));
 }
 
-body:has(> #content > :is(.splash_signup_block, .page-not-found)) > footer [role="contentinfo"] :is(.ft_copy p, .bottom_nav, a):not(.show_dropdown *) {
+/* Let the site owner's footer links, hover colours and button palette take precedence. */
+:where(body:has(> #content > :is(.splash_signup_block, .page-not-found))) > footer :where([role="contentinfo"]) :is(.ft_copy p, .bottom_nav, a):not(:where(.show_dropdown *)),
+:where(body:has(> #content > :is(.splash_signup_block, .page-not-found))) > footer .ft_dm > :where(.dropdown_item_css) > a.dropdown_item {
     color: #fff !important;
 }
 
