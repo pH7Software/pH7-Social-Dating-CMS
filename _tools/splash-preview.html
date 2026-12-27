@@ -66,7 +66,7 @@
         </div>
         <form id="form_join_user" class="form-horizontal" onsubmit="return false">
             <div class="form-group">
-                <label for="preview-name">Your first name</label>
+                <div class="pfbc-label"><label for="preview-name"><strong>*</strong> Your first name</label></div>
                 <input id="preview-name" class="form-control" type="text" placeholder="First name">
             </div>
             <div class="form-group">
@@ -152,6 +152,10 @@ window.addEventListener('load', () => {
     assert(form.top + scrollY < 900, 'The signup form must remain near the opening value proposition.');
     if (twoColumns) {
         assert(signIn.height === 0, 'Use only the inline login form when the forms sit side by side.');
+        const recovery = getComputedStyle(document.querySelector('#form_login_user .bt_login_forgot a'));
+        const remember = getComputedStyle(document.querySelector('.bt_login_remember label'));
+        assert(recovery.color === remember.color && recovery.textDecorationLine.includes('underline'),
+            'Password recovery must stay legible on the translucent card and recognisable as a link.');
         const login = document.querySelector('.login_block').getBoundingClientRect();
         const signup = signupBlock.getBoundingClientRect();
         const promo = introBlock.getBoundingClientRect();

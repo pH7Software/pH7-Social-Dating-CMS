@@ -35,16 +35,18 @@ body {
     color: #333 !important;
 }
 
-.bt_login_forgot a, #promo_text, #promo_text a {
+#promo_text, #promo_text a {
     color: #FFF !important;
 }
 
-#form_login_user label, #form_join_user label, #form_join_user label a, #form_join_user em {
+#form_login_user label, #form_join_user label, #form_join_user label a, #form_join_user em,
+#form_login_user .bt_login_forgot a {
     color: #333 !important;
 }
 
-#form_join_user .pfbc-label strong, #form_login_user .bt_login_forgot a {
-    color: var(--ph7-primary-dark, #C92E63) !important;
+#form_login_user .bt_login_forgot a {
+    text-decoration: underline;
+    text-underline-offset: .15em;
 }
 
 #promo_text h2, #promo_text h2 a {
@@ -117,11 +119,8 @@ footer a:focus-visible {
 }
 
 @media (prefers-color-scheme: dark) {
-    #form_login_user label, #form_join_user label, #form_join_user label a, #form_join_user em {
+    #form_login_user label, #form_join_user label, #form_join_user label a, #form_join_user em,
+    #form_login_user .bt_login_forgot a {
         color: #EEE !important;
-    }
-
-    #form_join_user .pfbc-label strong, #form_login_user .bt_login_forgot a {
-        color: var(--ph7-link-hover, #FF9FBD) !important;
     }
 }
