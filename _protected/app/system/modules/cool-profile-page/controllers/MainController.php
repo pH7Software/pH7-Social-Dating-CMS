@@ -36,9 +36,10 @@ class MainController extends ProfileBaseController
         // Read the profile information
         $oUser = $this->oUserModel->readProfile($this->iProfileId);
         if ($oUser) {
-            // The administrators can view all profiles and profile visits are not saved.
-            if (!AdminCore::auth() || UserCore::isAdminLoggedAs()) {
-                $this->initPrivacy($oUser);
+            if (!$this->checkProfilePrivacy($oUser)) {
+                $this->output();
+
+                return;
             }
 
             // Assign the profile background image to the view

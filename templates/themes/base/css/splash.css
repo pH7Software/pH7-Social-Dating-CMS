@@ -124,15 +124,76 @@ video#bgvid {
     background-size: cover;
 }
 
-.login_block {
-    margin: -52px 0 10px 52%;
-    width: 580px;
-}
+@media (min-width: 992px) {
+    #content:has(> .login_block) .splash_signup_block > .login_button {
+        display: none;
+    }
 
-@media (min-width: 1210px) {
-    .splash_signup_block {
-        /* Align with the login block's 52% offset and fixed 580px width. */
-        margin-right: calc(48% - 580px);
+    /* Keep the classic hero in normal flow, even when a heading wraps. */
+    body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .login_block):has(> .splash_signup_block) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(360px, 36%);
+        grid-template-areas:
+            "notice notice"
+            "login join"
+            "intro join";
+        grid-template-rows: auto auto 1fr;
+        align-content: start;
+        column-gap: 30px;
+        align-items: start;
+    }
+
+    body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .splash_signup_block) > :is(.login_block, .pull-left, .splash_signup_block) {
+        min-width: 0;
+        width: 100%;
+        margin: 0;
+        padding-inline: 0;
+    }
+
+    body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .splash_signup_block) > .pull-left {
+        grid-area: intro;
+        margin-top: 20px;
+    }
+
+    body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .splash_signup_block) > .login_block {
+        grid-area: login;
+        margin-top: 0;
+        max-width: 640px;
+    }
+
+    #content .login_block #form_login_user > .pfbc-element,
+    #form_login_user .bt_login_remember .pfbc-checkbox {
+        margin: 0;
+        padding: 0;
+    }
+
+    #content .login_block #form_login_user button[type=submit] {
+        margin: 0;
+    }
+
+    #content .login_block #form_login_user {
+        padding: .75em 1em;
+    }
+
+    body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .login_block) > .splash_signup_block {
+        grid-area: join;
+    }
+
+    #content:has(> .splash_signup_block)::before,
+    #content:has(> .splash_signup_block)::after {
+        display: none;
+    }
+
+    #content:has(> .splash_signup_block) > :is(.msg, .alert, .studio-sections) {
+        grid-column: 1 / -1;
+    }
+
+    #content:has(> .splash_signup_block) > .msg {
+        grid-area: notice;
+    }
+
+    #content:has(> .splash_signup_block) > .msg:empty {
+        display: none;
     }
 }
 
@@ -169,16 +230,6 @@ video#bgvid {
     }
 }
 
-/* 1209px or less */
-@media (max-width: 1209px) {
-    .login_block {
-        display: none;
-    }
-
-    .login_button {
-        display: block !important;
-    }
-}
 
 /* 1230px or less */
 @media (max-width: 1230px) {
@@ -197,6 +248,25 @@ video#bgvid {
         float: left;
         height: 200px;
         width: 393px;
+    }
+}
+
+/* Keep the compact sign-in link and reserve separate space for both cards. */
+@media (max-width: 991.98px) {
+    .login_block {
+        display: none;
+    }
+
+    .login_button {
+        display: block !important;
+    }
+
+    body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .splash_signup_block) > :is(.pull-left, .splash_signup_block) {
+        float: none !important;
+        width: 100%;
+        max-width: 36rem;
+        margin-inline: auto;
+        clear: both;
     }
 }
 
@@ -291,6 +361,16 @@ video#bgvid {
     padding: 1.4em 1.6em;
 }
 
+#content :is(#form_join_user, #form_login_user) button[type=submit] {
+    min-height: 44px;
+    border-radius: var(--ph7-radius, 8px);
+    font-weight: 600;
+}
+
+#content #form_join_user button[type=submit] {
+    width: 100%;
+}
+
 #form_login_user {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
@@ -313,7 +393,7 @@ video#bgvid {
 }
 
 #form_login_user > .bt_login_forgot {
-    grid-column: 2;
+    grid-column: 2 / -1;
 }
 
 #form_login_user > .bt_login_remember,

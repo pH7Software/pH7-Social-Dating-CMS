@@ -240,12 +240,22 @@ final class ThemeAssetTest extends TestCase
         }
     }
 
+    public function testRegistrationHistoryRendersWithoutSendingTotalsToAChartProvider(): void
+    {
+        $sAdminTemplateDirectory = dirname(PH7_PATH_PROTECTED) .
+            '/_protected/app/system/modules/admin123/views/base/tpl';
+        $sTemplate = file_get_contents($sAdminTemplateDirectory . '/main/stat.tpl');
+        self::assertIsString($sTemplate);
+        self::assertStringContainsString('$daily_registrations', $sTemplate);
+        self::assertStringContainsString('<meter ', $sTemplate);
+        self::assertStringNotContainsString('<script', $sTemplate);
+    }
+
     public function testAdminChartsUseCurrentLoaderApi(): void
     {
         $sAdminTemplateDirectory = dirname(PH7_PATH_PROTECTED) .
             '/_protected/app/system/modules/admin123/views/base/tpl';
         $aChartTemplates = [
-            $sAdminTemplateDirectory . '/main/stat.tpl',
             $sAdminTemplateDirectory . '/tool/cache.tpl',
             $sAdminTemplateDirectory . '/tool/freespace.tpl'
         ];
@@ -266,7 +276,6 @@ final class ThemeAssetTest extends TestCase
         $sAdminTemplateDirectory = dirname(PH7_PATH_PROTECTED) .
             '/_protected/app/system/modules/admin123/views/base/tpl';
         $aChartResizeBindings = [
-            $sAdminTemplateDirectory . '/main/stat.tpl' => 'resize.ph7UserChart',
             $sAdminTemplateDirectory . '/tool/cache.tpl' => 'resize.ph7CacheChart',
             $sAdminTemplateDirectory . '/tool/freespace.tpl' => 'resize.ph7FreeSpaceChart'
         ];

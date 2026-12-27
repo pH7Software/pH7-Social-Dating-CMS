@@ -43,7 +43,7 @@
             <div style="clear: both;"></div>
         </form>
     </div>
-    <div class="left col-lg-7 col-md-8 col-sm-7 col-xs-12">
+    <div class="pull-left col-lg-7 col-md-8 col-sm-7 col-xs-12">
         <h1 class="red3 italic underline">Meet people. Build genuine connections.</h1>
         <div class="center profiles_window thumb pic_block" aria-hidden="true">
             <span>Profile preview</span>
@@ -64,10 +64,19 @@
                 <input id="preview-name" class="form-control" type="text" placeholder="First name">
             </div>
             <div class="form-group">
+                <label for="preview-nickname">Your nickname</label>
+                <input id="preview-nickname" class="form-control" type="text" autocomplete="username">
+            </div>
+            <div class="form-group">
                 <label for="preview-email">Your email</label>
                 <input id="preview-email" class="form-control" type="email" placeholder="Email">
             </div>
-            <button class="btn btn-primary" type="submit">Join for free</button>
+            <div class="form-group">
+                <label for="preview-password">Your password</label>
+                <input id="preview-password" class="form-control" type="password" autocomplete="new-password">
+            </div>
+            <label><input type="checkbox"> I agree to the Terms of Service</label>
+            <button class="btn btn-primary btn-block" type="submit">Join for free</button>
         </form>
     </div>
 </main>
@@ -109,16 +118,25 @@ window.addEventListener('load', () => {
         'Every production stylesheet must load.'
     );
     assert(document.documentElement.scrollWidth <= innerWidth, 'The splash page must not overflow horizontally.');
+    if (innerWidth < 992) {
+        const intro = document.querySelector('.pull-left').getBoundingClientRect();
+        assert(signupBlock.getBoundingClientRect().top >= intro.bottom, 'Mobile content must not overlap signup.');
+    }
     if (innerWidth <= 760) {
         assert(getComputedStyle(document.querySelector('.profiles_window')).display === 'none', 'The mobile profile montage must not delay signup.');
     }
     assert(logo.height <= 72, 'The mobile brand header must remain compact.');
     assert(form.top + scrollY < 900, 'The signup form must remain near the opening value proposition.');
-    if (innerWidth >= 1210) {
-        assert(
-            Math.abs(loginBlock.getBoundingClientRect().right - signupBlock.getBoundingClientRect().right) < 1,
-            'The desktop signup and login cards must share a right edge.'
-        );
+    if (innerWidth >= 992) {
+        const login = loginBlock.getBoundingClientRect();
+        const signup = signupBlock.getBoundingClientRect();
+        const promo = document.querySelector('.pull-left').getBoundingClientRect();
+        assert(login.right < signup.left && Math.abs(login.top - signup.top) < 1,
+            'Sign-in must sit alongside signup at the top left.');
+        assert(promo.top >= login.bottom && promo.right < signup.left, 'The introduction belongs below sign-in.');
+        assert(login.height < 160, 'Sign-in should stay compact.');
+        assert(document.querySelectorAll('#form_join_user input:not([type=checkbox])').length === 4,
+            'Preview the four first-step registration fields.');
     }
     assert(
         footerChildren.every((child) => child.left >= footer.left && child.right <= footer.right
