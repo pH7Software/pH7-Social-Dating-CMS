@@ -15867,6 +15867,10 @@ msgstr ""
 msgid "Enable at least one paid membership"
 msgstr ""
 
+#: _protected/app/system/modules/admin123/inc/class/RevenueReadiness.php
+msgid "New members get the paid plan “%0%” at signup, before checkout. If you sell this plan as an upgrade, choose a different starting plan."
+msgstr ""
+
 #: _protected/app/system/modules/admin123/views/base/tpl/main/revenue_readiness.inc.tpl
 msgid "Configure an available payment gateway"
 msgstr ""
