@@ -242,11 +242,67 @@
         }
     }
 
+    async function checkAppInstallation() {
+        // Isolate the registration script from the preview site's real service workers.
+        const oFrame = document.createElement('iframe');
+        oFrame.hidden = true;
+        document.body.appendChild(oFrame);
+        const oWindow = oFrame.contentWindow;
+        const oDocument = oFrame.contentDocument;
+        const oSibling = { scope: location.origin + '/other/', unregister: () => assert(false, 'Leave other sites registered.') };
+        Object.defineProperty(oWindow.navigator, 'serviceWorker', {value: {
+            register: async () => ({ scope: '/' }),
+            getRegistrations: async () => [oSibling]
+        }});
+        const oResponse = await fetch('/_protected/app/system/modules/user/views/base/tpl/setting/index.tpl');
+        const oTemplate = document.createElement('template');
+        oTemplate.innerHTML = await oResponse.text();
+        const oPanel = oTemplate.content.querySelector('[data-pwa-install]');
+        const oButton = oPanel.querySelector('button');
+        const oAction = oPanel.querySelector('[data-install-action]');
+        const oGuide = oPanel.querySelector('details');
+        oDocument.body.appendChild(oPanel);
+        const oScript = oDocument.createElement('script');
+        oScript.src = '/templates/system/modules/pwa/themes/base/js/sw-register.js';
+        await new Promise(function (resolve, reject) {
+            oScript.onload = resolve;
+            oScript.onerror = reject;
+            oDocument.head.appendChild(oScript);
+        });
+        function offer() {
+            const oEvent = new oWindow.Event('beforeinstallprompt', {cancelable: true});
+            oEvent.prompt = function () { ++iPrompts; };
+            oEvent.userChoice = Promise.resolve({outcome: 'dismissed'});
+            oWindow.dispatchEvent(oEvent);
+            return oEvent;
+        }
+        let iPrompts = 0;
+        assert(oPanel.hidden, 'No install invitation should be shown without a browser offer.');
+        assert(offer().defaultPrevented && !oAction.hidden && oGuide.hidden && !oPanel.hidden,
+            'Show the install action only when the browser offers installation.');
+        oButton.click();
+        oButton.click();
+        assert(iPrompts === 1 && oPanel.hidden, 'Consume the prompt only once and hide the used action.');
+        assert(offer().defaultPrevented && !oPanel.hidden, 'A fresh prompt enables the member action again.');
+        oWindow.dispatchEvent(new oWindow.Event('appinstalled'));
+        assert(oPanel.hidden && !oWindow.pH7Pwa.isInstallable(), 'Hide the action after installation.');
+        Object.defineProperty(oWindow.navigator, 'standalone', {value: false, configurable: true});
+        oWindow.dispatchEvent(new oWindow.Event('appinstalled'));
+        assert(!oGuide.hidden && oAction.hidden, 'Show manual steps when the Home Screen API is present.');
+        Object.defineProperty(oWindow.navigator, 'standalone', {value: true});
+        oWindow.dispatchEvent(new oWindow.Event('appinstalled'));
+        assert(oPanel.hidden, 'Hide the guide inside the installed app.');
+        oPanel.remove();
+        assert(!offer().defaultPrevented, 'Leave native installation available on pages without the action.');
+        oFrame.remove();
+    }
+
     async function runChecks() {
         try {
             await checkProfileDecisions();
             await checkSplashVideoPreferences();
             await checkMarketplaceDiscovery();
+            await checkAppInstallation();
             assert(document.documentElement.scrollWidth <= innerWidth, 'Keep the preview inside the viewport.');
         } catch (oError) {
             aFailures.push('Unexpected check error: ' + oError.message);
