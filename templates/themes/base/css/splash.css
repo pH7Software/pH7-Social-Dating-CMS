@@ -264,6 +264,13 @@ video#bgvid {
 
     .login_button {
         display: block !important;
+        margin-bottom: 12px;
+    }
+
+    .login_button > .btn {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
     }
 
     body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .splash_signup_block) > :is(.pull-left, .splash_signup_block) {

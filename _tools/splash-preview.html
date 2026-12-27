@@ -55,7 +55,7 @@
     </div>
     <div class="right col-lg-4 col-md-4 col-sm-5 col-xs-11 splash_signup_block">
         <h1 class="red3 italic underline">Welcome to our community</h1>
-        <div class="login_button center">
+        <div class="login_button hidden center">
             <a href="#" class="btn btn-primary btn-lg"><strong>Sign in</strong></a>
         </div>
         <form id="form_join_user" class="form-horizontal" onsubmit="return false">
@@ -122,7 +122,10 @@ window.addEventListener('load', () => {
     );
     assert(document.documentElement.scrollWidth <= innerWidth, 'The splash page must not overflow horizontally.');
     const desktop = matchMedia('(min-width: 992px)').matches;
+    const signIn = signupBlock.querySelector('.login_button a').getBoundingClientRect();
     if (!desktop) {
+        assert(Math.round(signIn.height) >= 44 && Math.round(form.top - signIn.bottom) >= 12,
+            'Keep the sign-in target large enough and separated from the signup card.');
         const intro = document.querySelector('.pull-left').getBoundingClientRect();
         assert(signupBlock.getBoundingClientRect().top >= intro.bottom, 'Mobile content must not overlap signup.');
     }
@@ -133,6 +136,7 @@ window.addEventListener('load', () => {
     assert(logo.height <= 72, 'The mobile brand header must remain compact.');
     assert(form.top + scrollY < 900, 'The signup form must remain near the opening value proposition.');
     if (desktop) {
+        assert(signIn.height === 0, 'Use only the inline login form on desktop.');
         const login = document.querySelector('.login_block').getBoundingClientRect();
         const signup = signupBlock.getBoundingClientRect();
         const promo = document.querySelector('.pull-left').getBoundingClientRect();
