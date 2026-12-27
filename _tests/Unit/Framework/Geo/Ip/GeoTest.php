@@ -21,7 +21,6 @@ use PHPUnit\Framework\TestCase;
 final class GeoTest extends TestCase
 {
     private string $sSandboxPath;
-    private string $sOriginalErrorLog;
 
     protected function setUp(): void
     {
@@ -30,12 +29,10 @@ final class GeoTest extends TestCase
         // Load the real class next to a disposable database, never altering the application's copy.
         self::assertTrue(copy(PH7_PATH_FRAMEWORK . 'Geo/Ip/Geo.class.php', $this->sSandboxPath . '/Geo.class.php'));
         require $this->sSandboxPath . '/Geo.class.php';
-        $this->sOriginalErrorLog = (string)ini_set('error_log', $this->sSandboxPath . '/error.log');
     }
 
     protected function tearDown(): void
     {
-        ini_set('error_log', $this->sOriginalErrorLog);
         foreach (glob($this->sSandboxPath . '/*') as $sPath) {
             unlink($sPath);
         }
@@ -44,8 +41,7 @@ final class GeoTest extends TestCase
 
     public function testMissingDatabaseReturnsUnknownLocationWithRecoveryMessage(): void
     {
-        $this->assertUnknownLocation();
-        self::assertStringContainsString('Restore GeoLite2-City.mmdb', file_get_contents($this->sSandboxPath . '/error.log'));
+        $this->assertUnknownLocationWithRecoveryMessage();
     }
 
     public function testUnreadableDatabaseReturnsUnknownLocationWithRecoveryMessage(): void
@@ -57,8 +53,7 @@ final class GeoTest extends TestCase
             self::markTestSkipped('This user can read files regardless of permission bits.');
         }
 
-        $this->assertUnknownLocation();
-        self::assertStringContainsString('Restore GeoLite2-City.mmdb', file_get_contents($this->sSandboxPath . '/error.log'));
+        $this->assertUnknownLocationWithRecoveryMessage();
     }
 
     public function testCorruptDatabaseReturnsUnknownLocation(): void
@@ -93,6 +88,21 @@ final class GeoTest extends TestCase
         $this->copyBundledDatabase();
         $this->expectException(InvalidArgumentException::class);
         Geo::getCountryCode('not-an-ip');
+    }
+
+    private function assertUnknownLocationWithRecoveryMessage(): void
+    {
+        // PHPUnit 12 starts capturing error_log() after setUp().
+        $sLogPath = $this->sSandboxPath . '/error.log';
+        $sPreviousLog = ini_set('error_log', $sLogPath);
+        self::assertIsString($sPreviousLog);
+
+        try {
+            $this->assertUnknownLocation();
+            self::assertStringContainsString('Restore GeoLite2-City.mmdb', file_get_contents($sLogPath));
+        } finally {
+            ini_set('error_log', $sPreviousLog);
+        }
     }
 
     private function assertUnknownLocation(): void

@@ -30,7 +30,7 @@ final class ProfileActionsTest extends TestCase
     ): void {
         $data = (object)['username' => 'test-member'];
         $str = new Str();
-        $design = $this->createMock(Design::class);
+        $design = $this->createStub(Design::class);
         $design->method('url')->willReturnCallback(
             static function ($sModule, $sController, $sAction, $sUsername = null): void {
                 echo '/' . implode('/', array_filter([$sModule, $sController, $sAction, $sUsername]));

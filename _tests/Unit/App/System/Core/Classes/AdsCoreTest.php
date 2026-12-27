@@ -45,10 +45,10 @@ final class AdsCoreTest extends TestCase
         AdsCore::checkTable('wrong_table');
     }
 
-    #[DataProvider('tableNamesProvider')]
-    public function testCorrectTableToId(string $sTableName): void
+    public function testCorrectTableToId(): void
     {
-        $this->assertSame('adsId', AdsCore::convertTableToId($sTableName));
+        $this->assertSame('adsId', AdsCore::convertTableToId(DbTableName::AD));
+        $this->assertSame('adsId', AdsCore::convertTableToId(DbTableName::AD_AFFILIATE));
     }
 
     public function testIncorrectTableToId(): void

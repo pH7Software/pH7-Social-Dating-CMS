@@ -68,7 +68,7 @@
     "bacon/bacon-qr-code": "^3.0",
     "ezyang/htmlpurifier": "^4.19",
     "geoip2/geoip2": "^3.3",
-    "guzzlehttp/guzzle": "^7.4",
+    "guzzlehttp/guzzle": "^8",
     "ph-7/cute-link-names": "^2.0",
     "ph-7/datatype": "^1.0",
     "ph-7/html-to-text": "^2.0",
@@ -76,7 +76,7 @@
     "ph-7/passcode-password-generator": "^2.0",
     "ph-7/ph2gravatar": "^2.0",
     "robthree/twofactorauth": "^3.0",
-    "stripe/stripe-php": "^23.1",
+    "stripe/stripe-php": "^24",
     "symfony/console": "^7.4",
     "symfony/mailer": "^7.4",
     "twbs/bootstrap": "^3.4",
@@ -117,7 +117,7 @@
     "friendsofphp/php-cs-fixer": "^3.95",
     "phake/phake": "^4.1",
     "phpstan/phpstan": "^2.1",
-    "phpunit/phpunit": "^11.5"
+    "phpunit/phpunit": "^12.5"
   },
   "suggest": {
     "symfony/thanks": "Thank your favorite PHP projects on GitHub (in the form of GitHub stars) using CLI"
