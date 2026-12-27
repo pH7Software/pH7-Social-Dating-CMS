@@ -228,6 +228,12 @@ final class HealthReport
         return $aJobs;
     }
 
+    /** Check the mail configuration without sending a message or querying the database. */
+    public function emailNeedsReview(): bool
+    {
+        return $this->checkEmailTransport()['status'] !== 'pass';
+    }
+
     public static function hasFailures(array $aChecks): bool
     {
         foreach ($aChecks as $aCheck) {

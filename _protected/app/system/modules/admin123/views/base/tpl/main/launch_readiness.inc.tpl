@@ -4,7 +4,7 @@
             <a href="{{ $design->url(PH7_ADMIN_MOD, 'info', 'launchreadiness') }}">{lang 'Launch readiness'}</a>
             {if $launch_needs_attention}
                 <span class="label label-danger">{lang 'Server checks need attention'}</span>
-            {elseif !$cron_starts_to_review}
+            {elseif !$cron_starts_to_review && !$email_needs_review}
                 <span class="label label-success">{lang 'Server checks passed'}</span>
             {/if}
         </h2>
@@ -41,6 +41,14 @@
                 <strong>{lang 'Review scheduled jobs'}</strong><br />
                 {lang 'No recent start recorded for %0%.', escape($cron_starts_to_review)}
                 <a href="{{ $design->url(PH7_ADMIN_MOD, 'info', 'launchreadiness') }}">{lang 'Review start times'}</a>
+            </p>
+        {/if}
+
+        {if $email_needs_review}
+            <p class="alert alert-warning">
+                <strong>{lang 'Email transport'}</strong><br />
+                {lang 'Check your mail configuration before members try to register or reset a password.'}<br />
+                <a class="alert-link" href="{{ $design->url(PH7_ADMIN_MOD, 'info', 'launchreadiness') }}">{lang 'Check email setup'}</a>
             </p>
         {/if}
 

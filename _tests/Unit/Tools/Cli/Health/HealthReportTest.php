@@ -61,6 +61,7 @@ final class HealthReportTest extends TestCase
         $aChecks = $oReport->collect();
 
         self::assertSame($sExpectedStatus, $this->checkStatus($aChecks, 'Email transport'));
+        self::assertSame($sExpectedStatus !== 'pass', $oReport->emailNeedsReview());
         self::assertSame($sExpectedStatus === 'fail', HealthReport::hasFailures($aChecks));
         self::assertStringNotContainsString('private.test', json_encode($aChecks, JSON_THROW_ON_ERROR));
     }
