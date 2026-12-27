@@ -35,13 +35,30 @@
     </table>
 </div>
 
-<div class="s_tMarg center">
+<div class="s_tMarg">
     <hr />
-    <p>
+    <p class="text-center">
         <a class="btn btn-default btn-sm"  href="{{ $design->url('payment', 'admin', 'addmembership') }}">
             {lang 'Add new Membership'}
         </a>
     </p>
+    <section id="membership-expiries" class="panel panel-default">
+        <div class="panel-heading">
+            <h3 class="panel-title">{lang 'Memberships expiring in the next 7 days'}</h3>
+        </div>
+        <div class="panel-body">
+            {if empty($upcoming_expiries)}
+                <p>{lang 'No upcoming expiries for active members.'}</p>
+            {else}
+                <ul class="list-inline">
+                    {each $plan in $upcoming_expiries}
+                        <li>{% escape($plan->name) %}: <strong>{% (int)$plan->total %}</strong></li>
+                    {/each}
+                </ul>
+                <p>{lang 'These counts include manual assignments. Check renewals and cancellations before contacting members.'}</p>
+            {/if}
+        </div>
+    </section>
 </div>
 
 <section id="checkout-activity" class="panel panel-default">
@@ -85,12 +102,14 @@
                         <div class="col-sm-6">
                             <strong>{% escape($checkout_months['earlier']) %}</strong>
                             <p>{lang 'Gross: %0%', escape((string)$row->earlier_gross)}<br />
-                                {lang 'Paying members: %0%', (int)$row->earlier_payers}</p>
+                                {lang 'Paying members: %0%', (int)$row->earlier_payers}<br />
+                                {lang 'First-time payers: %0%', (int)$row->earlier_first_payers}</p>
                         </div>
                         <div class="col-sm-6">
                             <strong>{% escape($checkout_months['later']) %}</strong>
                             <p>{lang 'Gross: %0%', escape((string)$row->later_gross)}<br />
-                                {lang 'Paying members: %0%', (int)$row->later_payers}</p>
+                                {lang 'Paying members: %0%', (int)$row->later_payers}<br />
+                                {lang 'First-time payers: %0%', (int)$row->later_first_payers}</p>
                         </div>
                     </div>
                     {if $row->earlier_payers > 0}
@@ -101,6 +120,7 @@
                         <p>{lang 'Nobody paid in this currency in the earlier month. There is no group to compare.'}</p>
                     {/if}
                 {/each}
+                <p>{lang 'First-time payers made their first recorded live PayPal payment that month. A member who paid in multiple currencies that month appears in each. Do not add the counts across currencies.'}</p>
                 <p>{lang 'A member can pay twice for a plan change or skip a month on a longer plan. Compare plan lengths before following up.'}</p>
                 <a href="#membership-plans">{lang 'Review plan lengths'}</a>
             {/if}

@@ -61,6 +61,36 @@ class PaymentModel extends UserCoreModel
         $this->orm->delete(DbTableName::MEMBERSHIP, 'groupId', $iGroupId);
     }
 
+    /**
+     * Count active accounts by plan, even if the plan is closed to new signups.
+     *
+     * @return list<object>
+     */
+    public function getUpcomingExpiries(): array
+    {
+        $rStmt = Db::getInstance()->prepare(
+            'SELECT g.name, COUNT(*) AS total FROM' . Db::prefix(DbTableName::MEMBER) . 'AS m
+            INNER JOIN' . Db::prefix(DbTableName::MEMBERSHIP) . 'AS g USING(groupId)
+            WHERE m.active = 1 AND m.ban = 0 AND g.expirationDays > 0
+                AND m.groupId NOT IN (:visitorGroup, :pendingGroup)
+                AND m.membershipDate <= :currentTime
+                AND DATE_ADD(m.membershipDate, INTERVAL g.expirationDays DAY)
+                    BETWEEN :start AND DATE_ADD(:windowStart, INTERVAL 7 DAY)
+            GROUP BY g.groupId, g.name ORDER BY g.name'
+        );
+        $rStmt->execute([
+            'visitorGroup' => self::VISITOR_GROUP,
+            'pendingGroup' => self::PENDING_GROUP,
+            'currentTime' => $this->sCurrentDate,
+            'start' => $this->sCurrentDate,
+            'windowStart' => $this->sCurrentDate
+        ]);
+        $aCounts = $rStmt->fetchAll(\PDO::FETCH_OBJ);
+        Db::free($rStmt);
+
+        return $aCounts;
+    }
+
     public function createPayPalCheckout(
         string $sCheckoutReference,
         int $iProfileId,
@@ -151,21 +181,30 @@ class PaymentModel extends UserCoreModel
         $rStmt = Db::getInstance()->prepare(
             "SELECT currency, COUNT(earlier_total) AS earlier_payers, COUNT(later_total) AS later_payers,
                 COALESCE(SUM(earlier_total), 0) AS earlier_gross, COALESCE(SUM(later_total), 0) AS later_gross,
+                COUNT(CASE WHEN first_payment >= :firstMonth THEN earlier_total END) AS earlier_first_payers,
+                COUNT(CASE WHEN first_payment >= :secondMonth THEN later_total END) AS later_first_payers,
                 COUNT(CASE WHEN earlier_total IS NOT NULL THEN later_total END) AS both_payers,
                 COALESCE(SUM(CASE WHEN earlier_total IS NOT NULL THEN later_total END), 0) AS repeat_gross
             FROM (
-                SELECT expected_currency AS currency, profile_id,
+                SELECT c.expected_currency AS currency, c.profile_id,
+                    (
+                        SELECT MIN(history.completed_at) FROM{$sTable}AS history
+                        WHERE history.profile_id = c.profile_id AND history.provider = c.provider
+                            AND history.sandbox = 0 AND history.status = 'completed'
+                    ) AS first_payment,
                     SUM(CASE WHEN completed_at < :earlierEnd THEN expected_amount END) AS earlier_total,
                     SUM(CASE WHEN completed_at >= :laterStart THEN expected_amount END) AS later_total
-                FROM{$sTable}
+                FROM{$sTable}AS c
                 WHERE provider = :provider AND sandbox = 0 AND status = 'completed'
                     AND completed_at >= :start AND completed_at < :end
-                GROUP BY expected_currency, profile_id
+                GROUP BY c.expected_currency, c.profile_id, c.provider
             ) AS monthly_payments
             GROUP BY currency ORDER BY currency"
         );
         $rStmt->execute([
             'provider' => self::PAYPAL_PROVIDER,
+            'firstMonth' => $oEarlier->format('Y-m-d'),
+            'secondMonth' => $oLater->format('Y-m-d'),
             'start' => $oEarlier->format('Y-m-d'),
             'earlierEnd' => $oLater->format('Y-m-d'),
             'laterStart' => $oLater->format('Y-m-d'),

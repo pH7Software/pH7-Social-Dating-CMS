@@ -348,6 +348,8 @@ function auditAdminJourneys(string $sBaseUrl): void
         $sReport = htmlXPath($aMonths['body'])->evaluate('normalize-space(//section[@id="checkout-activity"])');
         if (!is_string($sReport)
             || !str_contains($sReport, 'EUR')
+            || !str_contains($sReport, 'First-time payers: 2')
+            || !str_contains($sReport, 'First-time payers: 1')
             || !str_contains($sReport, '1 of 2 members who paid in ')
             || !str_contains($sReport, 'They paid 40.00 of the second month')
             || !str_contains($sReport, 'Gross: 60.00')
@@ -401,6 +403,17 @@ function auditAdminJourneys(string $sBaseUrl): void
             fail('Launch readiness did not show the public signup URL.');
         }
         fwrite(STDOUT, "PASS: launch readiness shows the public signup URL.\n");
+
+        $aPlans = request($sBaseUrl . '/payment/admin/membershiplist', $sAdminCookie);
+        assertJourneyResponse('membership expiries', $aPlans, ['marker' => 'Memberships expiring in the next 7 days'], false);
+        $oPlans = htmlXPath($aPlans['body']);
+        $sCounts = '//section[@id="membership-expiries"]//li';
+        if ($oPlans->evaluate('count(' . $sCounts . ')') !== 1.0
+            || $oPlans->evaluate('normalize-space(' . $sCounts . ')') !== 'Gold: 2'
+        ) {
+            fail('Expected exactly two active Gold memberships approaching expiry.');
+        }
+        fwrite(STDOUT, "PASS: membership expiries exclude past, renewed, inactive and banned accounts.\n");
 
         $aList = request($sBaseUrl . '/report/admin/index', $sAdminCookie);
         $oXPath = htmlXPath($aList['body']);
