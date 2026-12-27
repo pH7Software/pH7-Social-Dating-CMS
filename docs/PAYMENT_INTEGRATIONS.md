@@ -21,6 +21,19 @@ the subscription domain described below exists.
 New direct gateways should implement the existing one-time payment behaviour
 without changing established PayPal checkout or membership fulfilment.
 
+## Review memberships expiring this week
+
+Open **Admin → Billing → Memberships List**. The seven-day expiry count
+includes manually assigned plans. The PayPal count shows how many of those
+accounts have a completed live checkout for the same member, plan and
+membership start time. Each account counts once. If checkout history is
+unavailable, the report leaves out the PayPal count.
+
+For example, if two Gold accounts expire and one matches, check that receipt
+for refunds and later renewals. The other account might have a manually
+assigned plan or an older payment record. Neither count tells you who will
+renew. No reminders are sent and no access is changed.
+
 ## Check the first week after signup
 
 With a paid plan and live PayPal configured, open **Compare first-week PayPal

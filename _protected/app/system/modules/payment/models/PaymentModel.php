@@ -66,10 +66,19 @@ class PaymentModel extends UserCoreModel
      *
      * @return list<object>
      */
-    public function getUpcomingExpiries(): array
+    public function getUpcomingExpiries(bool $bMatchPayments = false): array
     {
+        // Checkout writes both timestamps together. Multiple matching receipts still mean one account.
+        $sMatches = $bMatchPayments
+            ? ', SUM(EXISTS (
+                SELECT 1 FROM' . Db::prefix(DbTableName::PAYMENT_TRANSACTION) . "AS p
+                WHERE p.profile_id = m.profileId AND p.membership_id = m.groupId
+                    AND p.completed_at = m.membershipDate
+                    AND p.provider = :provider AND p.sandbox = 0 AND p.status = 'completed'
+            )) AS matched"
+            : '';
         $rStmt = Db::getInstance()->prepare(
-            'SELECT g.name, COUNT(*) AS total FROM' . Db::prefix(DbTableName::MEMBER) . 'AS m
+            'SELECT g.name, COUNT(*) AS total' . $sMatches . ' FROM' . Db::prefix(DbTableName::MEMBER) . 'AS m
             INNER JOIN' . Db::prefix(DbTableName::MEMBERSHIP) . 'AS g USING(groupId)
             WHERE m.active = 1 AND m.ban = 0 AND g.expirationDays > 0
                 AND m.groupId NOT IN (:visitorGroup, :pendingGroup)
@@ -78,13 +87,17 @@ class PaymentModel extends UserCoreModel
                     BETWEEN :start AND DATE_ADD(:windowStart, INTERVAL 7 DAY)
             GROUP BY g.groupId, g.name ORDER BY g.name'
         );
-        $rStmt->execute([
+        $aParams = [
             'visitorGroup' => self::VISITOR_GROUP,
             'pendingGroup' => self::PENDING_GROUP,
             'currentTime' => $this->sCurrentDate,
             'start' => $this->sCurrentDate,
             'windowStart' => $this->sCurrentDate
-        ]);
+        ];
+        if ($bMatchPayments) {
+            $aParams['provider'] = self::PAYPAL_PROVIDER;
+        }
+        $rStmt->execute($aParams);
         $aCounts = $rStmt->fetchAll(\PDO::FETCH_OBJ);
         Db::free($rStmt);
 
