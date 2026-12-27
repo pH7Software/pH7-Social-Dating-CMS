@@ -14,6 +14,7 @@ use PDOException;
 use PH7\Framework\Cache\Cache;
 use PH7\Framework\Layout\Html\Design;
 use PH7\Framework\Mvc\Router\Uri;
+use PH7\Framework\Navigation\Page;
 use PH7\Framework\Url\Header;
 
 class AdminController extends MainController
@@ -46,8 +47,38 @@ class AdminController extends MainController
             $this->view->h2_title = $this->sTitle;
             $this->view->memberships = $oMembership;
             $this->addCheckoutActivity();
-            $this->view->upcoming_expiries = $this->oPayModel->getUpcomingExpiries($this->view->checkout_available);
+            $this->addExpiryReview();
             $this->output();
+        }
+    }
+
+    private function addExpiryReview(): void
+    {
+        $bHistory = $this->view->checkout_available;
+        $aPlans = $this->oPayModel->getUpcomingExpiries($bHistory);
+        $this->view->upcoming_expiries = $aPlans;
+        $sPlan = $this->httpRequest->get('expiry_plan');
+        if ($sPlan === '') {
+            return;
+        }
+
+        foreach ($aPlans as $oPlan) {
+            if ((string)$oPlan->groupId !== $sPlan) {
+                continue;
+            }
+
+            $oPage = new Page();
+            $this->view->total_pages = $oPage->getTotalPages((int)$oPlan->total);
+            $this->view->current_page = $oPage->getCurrentPage();
+            $this->view->expiry_plan = $oPlan;
+            $this->view->expiring_members = $this->oPayModel->getExpiringMembers(
+                (int)$oPlan->groupId,
+                $oPage->getFirstItem(),
+                $oPage->getNbItemsPerPage(),
+                $bHistory
+            );
+
+            break;
         }
     }
 

@@ -57,6 +57,10 @@
                             {if $checkout_available}
                                 <small>{lang 'With a matching live PayPal payment: %0%', (int)$plan->matched}</small>
                             {/if}
+                            <a aria-label="{lang 'Review accounts for %0%', escape($plan->name)}"
+                               href="{{ $design->url('payment', 'admin', 'membershiplist') }}?expiry_plan={% (int)$plan->groupId %}#expiry-review">
+                                {lang 'Review accounts'}
+                            </a>
                         </li>
                     {/each}
                 </ul>
@@ -64,6 +68,30 @@
                     <p>{lang 'A match means the account, plan and start time agree with a confirmed payment. Check for refunds and renewals before following up.'}</p>
                 {else}
                     <p>{lang 'These counts include manual assignments. Check renewals and cancellations before contacting members.'}</p>
+                {/if}
+                {if !empty($expiry_plan)}
+                    <div id="expiry-review">
+                        <h4>{lang 'Expiring accounts on %0%', escape($expiry_plan->name)}</h4>
+                        {if empty($expiring_members)}
+                            <p>{lang 'No accounts to review on this page.'}</p>
+                        {else}
+                            <ul class="list-group">
+                                {each $account in $expiring_members}
+                                    <li class="list-group-item">
+                                        <strong>{% escape($account->username) %} (#{% (int)$account->profileId %})</strong>
+                                        <div>{lang 'Access ends at %0% (site time)', escape($account->ends_at)}</div>
+                                        {if $checkout_available}
+                                            <small>{if $account->matched}{lang 'Matching live PayPal payment'}{else}{lang 'No matching live PayPal payment'}{/if}</small>
+                                        {/if}
+                                    </li>
+                                {/each}
+                            </ul>
+                        {/if}
+                        {if $total_pages > 1}
+                            {{ $design->pagination($total_pages, $current_page) }}
+                        {/if}
+                        <a href="{{ $design->url('payment', 'admin', 'membershiplist') }}#membership-expiries">{lang 'Back to expiry totals'}</a>
+                    </div>
                 {/if}
             {/if}
         </div>
