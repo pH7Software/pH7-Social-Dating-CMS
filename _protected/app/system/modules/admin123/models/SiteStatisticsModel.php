@@ -181,8 +181,12 @@ final class SiteStatisticsModel
 
         $sSql = 'SELECT ' . implode(', ', $aSelect) . ' FROM' . Db::prefix($sTable);
         if ($bAccounts) {
-            $sSql .= 'WHERE username <> ? GROUP BY sex';
-            $aParams[] = PH7_GHOST_USERNAME;
+            // Only the members table has a placeholder for deleted profiles.
+            if ($sTable === DbTableName::MEMBER) {
+                $sSql .= 'WHERE username <> ? ';
+                $aParams[] = PH7_GHOST_USERNAME;
+            }
+            $sSql .= 'GROUP BY sex';
         } elseif ($sTable === DbTableName::NOTE) {
             $sSql .= 'WHERE approved = 1';
         }

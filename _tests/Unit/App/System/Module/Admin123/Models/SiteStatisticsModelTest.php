@@ -155,6 +155,29 @@ final class SiteStatisticsModelTest extends TestCase
         self::assertSame($aMembers['all']['today'], $oReport->registrationReport()['days']['2024-04-26']['all']);
     }
 
+    public function testOnlyMembersHaveAnInstallerPlaceholder(): void
+    {
+        foreach (['members', 'affiliates', 'admins'] as $sTable) {
+            $oInsert = $this->oDatabase->prepare(
+                "INSERT INTO qa_$sTable (username, sex, joinDate, lastActivity) VALUES (?, 'female', ?, ?)"
+            );
+            $oInsert->execute([PH7_GHOST_USERNAME, '2025-01-01 00:00:00', '2025-01-06 09:00:00']);
+        }
+
+        $oReport = new SiteStatisticsModel(new \DateTimeImmutable('2025-01-06 09:00:00 Pacific/Auckland'));
+        $aAccounts = $oReport->accounts();
+        foreach ([DbTableName::ADMIN, DbTableName::AFFILIATE] as $sRole) {
+            foreach (['all', 'female'] as $sGroup) {
+                self::assertSame([0, 0, 1, 1, 1], array_values($aAccounts['joined'][$sRole][$sGroup]));
+                self::assertSame([1, 1, 1, 1, 1], array_values($aAccounts['active'][$sRole][$sGroup]));
+            }
+        }
+        foreach (['joined', 'active'] as $sMetric) {
+            self::assertSame([0, 0, 0, 0, 0], array_values($aAccounts[$sMetric][DbTableName::MEMBER]['all']));
+        }
+        self::assertSame([0, 0], array_column($oReport->registrationReport()['weeks'], 'all'));
+    }
+
     public function testWeekCanCrossNewYearWithoutResettingAtTheStartOfTheMonth(): void
     {
         $this->oDatabase->exec("INSERT INTO qa_admins VALUES ('first', 'male', '2024-12-30 00:00:00', null)");
