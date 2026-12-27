@@ -102,12 +102,14 @@
                         <div class="col-sm-6">
                             <strong>{% escape($checkout_months['earlier']) %}</strong>
                             <p>{lang 'Gross: %0%', escape((string)$row->earlier_gross)}<br />
-                                {lang 'Paying members: %0%', (int)$row->earlier_payers}</p>
+                                {lang 'Paying members: %0%', (int)$row->earlier_payers}<br />
+                                {lang 'First-time payers: %0%', (int)$row->earlier_first_payers}</p>
                         </div>
                         <div class="col-sm-6">
                             <strong>{% escape($checkout_months['later']) %}</strong>
                             <p>{lang 'Gross: %0%', escape((string)$row->later_gross)}<br />
-                                {lang 'Paying members: %0%', (int)$row->later_payers}</p>
+                                {lang 'Paying members: %0%', (int)$row->later_payers}<br />
+                                {lang 'First-time payers: %0%', (int)$row->later_first_payers}</p>
                         </div>
                     </div>
                     {if $row->earlier_payers > 0}
@@ -118,6 +120,7 @@
                         <p>{lang 'Nobody paid in this currency in the earlier month. There is no group to compare.'}</p>
                     {/if}
                 {/each}
+                <p>{lang 'First-time payers made their first recorded live PayPal payment that month. A member who paid in multiple currencies that month appears in each. Do not add the counts across currencies.'}</p>
                 <p>{lang 'A member can pay twice for a plan change or skip a month on a longer plan. Compare plan lengths before following up.'}</p>
                 <a href="#membership-plans">{lang 'Review plan lengths'}</a>
             {/if}

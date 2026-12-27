@@ -221,6 +221,8 @@ final class MembershipPresentationTest extends TestCase
             'later_gross' => '75.00',
             'earlier_payers' => 2,
             'later_payers' => 3,
+            'earlier_first_payers' => 2,
+            'later_first_payers' => 0,
             'both_payers' => 1,
             'repeat_gross' => '19.90'
         ]];
@@ -228,11 +230,14 @@ final class MembershipPresentationTest extends TestCase
         self::assertStringContainsString('A&amp;B', $sMonth);
         self::assertStringContainsString('2025-12 and 2026-01', $sMonth);
         self::assertStringContainsString('Gross: 41.05', $sMonth);
+        self::assertStringContainsString('First-time payers: 2', $sMonth);
+        self::assertStringContainsString('First-time payers: 0', $sMonth);
         self::assertStringContainsString('Gross: 75.00', $sMonth);
         self::assertStringContainsString('1 of 2 members who paid in 2025-12 paid again in 2026-01.', $sMonth);
         self::assertStringContainsString('They paid 19.90 of the second month’s 75.00 total.', $sMonth);
         self::assertStringContainsString('href="#membership-plans"', $sMonth);
 
+        $aView['checkout_months']['rows'][0]->earlier_first_payers = 0;
         $aView['checkout_months']['rows'][0]->earlier_payers = 0;
         $aView['checkout_months']['rows'][0]->earlier_gross = 0;
         $aView['checkout_months']['rows'][0]->both_payers = 0;
