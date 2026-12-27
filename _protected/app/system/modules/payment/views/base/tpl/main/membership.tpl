@@ -15,9 +15,9 @@
                                 <div class="pull-left">
                                     <h4 class="underline">{% escape($membership->name) %}</h4>
                                     <h5>
-                                        {% escape($config->values['module.setting']['currency_sign']) %}{% $membership->totalPrice %}
+                                        {if !empty($studio_sample)}USD {else}{% escape($config->values['module.setting']['currency_sign']) %}{/if}{% $membership->totalPrice %}
                                         <span class="small">
-                                            {if $config->values['module.setting']['vat_rate'] > 0}
+                                            {if empty($studio_sample) AND $config->values['module.setting']['vat_rate'] > 0}
                                                 ({lang 'including %0%% VAT', $config->values['module.setting']['vat_rate']})
                                             {/if}
                                             {% escape(PaymentDesign::membershipTerms((int)$membership->expirationDays)) %}
