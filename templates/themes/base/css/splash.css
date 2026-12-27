@@ -142,7 +142,8 @@ video#bgvid {
             "notice notice"
             "login join"
             "intro join";
-        grid-template-rows: auto auto 1fr;
+        /* A short landscape viewport must scroll before the introduction can overlap login. */
+        grid-template-rows: auto max-content 1fr;
         align-content: start;
         column-gap: 30px;
         align-items: start;
