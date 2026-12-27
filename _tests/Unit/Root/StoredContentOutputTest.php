@@ -221,11 +221,11 @@ final class StoredContentOutputTest extends TestCase
         }
 
         $sPrefix = str_repeat('你', 49);
-        $sTitle = str_repeat('é', 19) . '界末';
+        $sTitle = str_repeat('é', 29) . '界末';
         foreach ([false, true] as $bAdmin) {
             $aCases[($bAdmin ? 'admin: ' : 'member: ') . 'Unicode preview'] = [
                 $bAdmin, $sPrefix . '&amp;後', $sPrefix . '&後',
-                $sTitle, str_repeat('é', 19) . '界', $sPrefix . '&'
+                $sTitle, str_repeat('é', 29) . '界', $sPrefix . '&'
             ];
             $aCases[($bAdmin ? 'admin: ' : 'member: ') . 'encoded subject'] = [
                 $bAdmin, 'Message', 'Message',
