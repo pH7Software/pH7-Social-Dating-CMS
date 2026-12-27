@@ -1,0 +1,104 @@
+<?php
+
+/**
+ * @author         Pierre-Henry Soria <hello@ph7builder.com>
+ * @copyright      (c) 2026, Pierre-Henry Soria and pH7Builder contributors.
+ * @license        MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
+ */
+
+declare(strict_types=1);
+
+namespace PH7\Test\Unit\App\System\Module\Admin123\Models;
+
+require_once PH7_PATH_SYS_MOD . 'admin123/models/SiteStatisticsModel.php';
+
+use PH7\DbTableName;
+use PH7\Framework\Mvc\Model\Engine\Db;
+use PH7\SiteStatisticsModel;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\TestCase;
+
+#[RunTestsInSeparateProcesses]
+#[PreserveGlobalState(false)]
+final class SiteStatisticsModelTest extends TestCase
+{
+    private \PDO $oDatabase;
+
+    protected function setUp(): void
+    {
+        if (!defined('PH7_GHOST_USERNAME')) {
+            define('PH7_GHOST_USERNAME', 'ghost');
+        }
+        $this->oDatabase = new \PDO('sqlite::memory:');
+        $this->oDatabase->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
+        (new \ReflectionProperty(Db::class, 'oInstance'))->setValue(null, (new \ReflectionClass(Db::class))->newInstanceWithoutConstructor());
+        (new \ReflectionProperty(Db::class, 'oDb'))->setValue(null, $this->oDatabase);
+        (new \ReflectionProperty(Db::class, 'sPrefix'))->setValue(null, 'qa_');
+
+        foreach (['members', 'affiliates', 'admins'] as $sTable) {
+            $this->oDatabase->exec("CREATE TABLE qa_$sTable (username TEXT, sex TEXT, joinDate TEXT, lastActivity TEXT)");
+        }
+    }
+
+    public function testEachCalendarBoundaryAndGenderUseTheSameInstant(): void
+    {
+        $oInsert = $this->oDatabase->prepare('INSERT INTO qa_members VALUES (?, ?, ?, ?)');
+        foreach ([
+            ['old', 'male', '2023-12-31 23:59:59', '2024-04-03 00:00:00'],
+            ['newyear', 'female', '2024-01-01 00:00:00', null],
+            ['leap', 'male', '2024-02-29 12:00:00', '2024-03-31 23:59:59'],
+            ['sunday', 'female', '2024-03-31 23:59:59', null],
+            ['monday', 'couple', '2024-04-01 00:00:00', '2024-04-01 12:00:00'],
+            ['yesterday', 'male', '2024-04-02 23:59:59', null],
+            ['midnight', 'female', '2024-04-03 00:00:00', '2024-04-03 06:30:00'],
+            ['now', 'male', '2024-04-03 06:30:00', null],
+            ['future', 'male', '2024-04-03 06:30:01', '2024-04-03 06:30:01'],
+            ['import', 'female', null, null],
+            [PH7_GHOST_USERNAME, 'couple', '2024-04-03 06:15:00', '2024-04-03 06:15:00'],
+        ] as $aRow) {
+            $oInsert->execute($aRow);
+        }
+        $oReport = new SiteStatisticsModel(new \DateTimeImmutable('2024-04-03 06:30:00 Pacific/Auckland'));
+        $aAccounts = $oReport->accounts();
+        $aMembers = $aAccounts['joined'][DbTableName::MEMBER];
+        self::assertSame([2, 4, 4, 7, 9], array_values($aMembers['all']));
+        self::assertSame([1, 2, 2, 3, 4], array_values($aMembers['male']));
+        self::assertSame([1, 1, 1, 3, 4], array_values($aMembers['female']));
+        self::assertSame([0, 1, 1, 1, 1], array_values($aMembers['couple']));
+        self::assertSame([2, 3, 3, 4, 4], array_values($aAccounts['active'][DbTableName::MEMBER]['all']));
+        $aDays = $oReport->dailyRegistrations();
+        self::assertSame([0, 0, 0, 1, 1, 1, 2], array_column($aDays, 'all'));
+        self::assertSame($aMembers['all']['today'], $aDays['2024-04-03']['all']);
+        self::assertSame(1, $aDays['2024-04-01']['couple']);
+        self::assertSame(0, $aAccounts['joined'][DbTableName::AFFILIATE]['all']['all']);
+        self::assertArrayNotHasKey('couple', $aAccounts['joined'][DbTableName::ADMIN]);
+    }
+
+    public function testWeekCanCrossNewYearWithoutResettingAtTheStartOfTheMonth(): void
+    {
+        $this->oDatabase->exec("INSERT INTO qa_admins VALUES ('first', 'male', '2024-12-30 00:00:00', null)");
+        $this->oDatabase->exec("INSERT INTO qa_affiliates VALUES ('other', 'female', '2025-01-01 00:00:00', null)");
+        $oReport = new SiteStatisticsModel(new \DateTimeImmutable('2025-01-01 00:00:00 America/Chicago'));
+        $aJoined = $oReport->accounts()['joined'];
+        self::assertSame([0, 1, 0, 0, 1], array_values($aJoined[DbTableName::ADMIN]['male']));
+        self::assertSame([1, 1, 1, 1, 1], array_values($aJoined[DbTableName::AFFILIATE]['female']));
+        self::assertSame(array_fill(0, 7, 0), array_column($oReport->dailyRegistrations(), 'all'));
+    }
+
+    public function testPostsMessagesAndCommentsUseIndependentCalendarCounts(): void
+    {
+        foreach (['blogs', 'notes', 'messages', 'comments_profile', 'comments_picture', 'comments_video', 'comments_blog', 'comments_note'] as $sTable) {
+            $sDate = $sTable === 'messages' ? 'sendDate' : 'createdDate';
+            $this->oDatabase->exec("CREATE TABLE qa_$sTable ($sDate TEXT, approved INTEGER DEFAULT 1)");
+            $this->oDatabase->exec("INSERT INTO qa_$sTable ($sDate) VALUES ('2024-03-01 00:00:00'), ('2024-03-31 23:59:59'), ('2023-12-31 23:30:00')");
+        }
+        $this->oDatabase->exec("INSERT INTO qa_notes VALUES ('2024-03-31 21:00:00', 0)");
+        $oReport = new SiteStatisticsModel(new \DateTimeImmutable('2024-03-31 23:59:59 Europe/Paris'));
+        $aContent = $oReport->content();
+        self::assertCount(8, $aContent);
+        foreach ($aContent as $aValues) {
+            self::assertSame([1, 1, 2, 2, 3], array_values($aValues));
+        }
+    }
+}

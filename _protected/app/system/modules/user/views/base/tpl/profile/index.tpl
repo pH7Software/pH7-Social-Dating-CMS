@@ -147,16 +147,7 @@
             <div class="break"></div>
         {/if}
 
-        <p>
-            <span class="bold">{lang 'First name:'}</span>
-            <span class="italic">
-                <a itemprop="name" href="{{ $design->url('user','browse','index', '?country='.$country_code.'&first_name='.$first_name) }}">
-                    {first_name}
-                </a>
-            </span>
-        </p>
-        <div class="break"></div>
-
+        {manual_include 'member_name.inc.tpl'}
         {if !empty($middle_name)}
             <p>
                 <span class="bold">{lang 'Middle name:'}</span>
@@ -308,18 +299,7 @@
 
         {{ RatingDesignCore::voting($id,DbTableName::MEMBER) }}
 
-        <div class="profile_desc">
-            {if !empty($punchline)}
-                <div class="punchline">{punchline}</div>
-            {/if}
-
-            {if !empty($description)}
-                <div itemprop="description" class="quote italic">{description}</div>
-                <div class="ad_336_280">
-                    {designModel.ad(336, 280)}
-                </div>
-            {/if}
-        </div>
+        {manual_include 'about_member.inc.tpl'}
     </div>
 
     {if $is_map_enabled}

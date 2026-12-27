@@ -98,6 +98,127 @@ class PaymentModel extends UserCoreModel
         return $bCreated;
     }
 
+    /**
+     * Group live checkout attempts by currency and count each paying profile once per currency.
+     * A previous payment can be in any currency, but must have completed before the window.
+     *
+     * @return list<object>
+     */
+    public function getPayPalActivity(string $sStart, string $sEnd): array
+    {
+        $sTable = Db::prefix(DbTableName::PAYMENT_TRANSACTION);
+        $rStmt = Db::getInstance()->prepare(
+            "SELECT c.expected_currency AS currency, COUNT(*) AS attempts,
+                SUM(CASE WHEN c.status = 'completed' THEN 1 ELSE 0 END) AS confirmed,
+                SUM(CASE WHEN c.status = 'pending' THEN 1 ELSE 0 END) AS pending,
+                SUM(CASE WHEN c.status = 'completed' THEN c.expected_amount ELSE 0 END) AS gross,
+                COUNT(DISTINCT CASE WHEN c.status = 'completed' THEN c.profile_id END) AS payers,
+                COUNT(DISTINCT CASE WHEN c.status = 'completed' AND EXISTS (
+                    SELECT 1 FROM{$sTable}AS earlier
+                    WHERE earlier.profile_id = c.profile_id AND earlier.provider = c.provider
+                        AND earlier.sandbox = 0 AND earlier.status = 'completed' AND earlier.completed_at < :historyStart
+                ) THEN c.profile_id END) AS returning_payers
+            FROM{$sTable}AS c
+            WHERE c.provider = :provider AND c.sandbox = 0
+                AND c.status IN ('pending', 'completed')
+                AND c.created_at >= :start AND c.created_at < :end
+            GROUP BY c.expected_currency ORDER BY c.expected_currency"
+        );
+        $rStmt->execute([
+            'provider' => self::PAYPAL_PROVIDER,
+            'start' => $sStart,
+            'end' => $sEnd,
+            'historyStart' => $sStart
+        ]);
+        $aRows = $rStmt->fetchAll(\PDO::FETCH_OBJ);
+        Db::free($rStmt);
+
+        return $aRows;
+    }
+
+    /**
+     * Compare the last two complete calendar months by confirmation, regardless of checkout start.
+     * One subtotal per member and currency keeps extra purchases in gross without counting a payer twice.
+     *
+     * @return array{earlier: string, later: string, rows: list<object>}
+     */
+    public function getMonthlyPayPalActivity(\DateTimeImmutable $oToday): array
+    {
+        $oEnd = $oToday->modify('first day of this month midnight');
+        $oLater = $oEnd->modify('-1 month');
+        $oEarlier = $oEnd->modify('-2 months');
+        $sTable = Db::prefix(DbTableName::PAYMENT_TRANSACTION);
+        $rStmt = Db::getInstance()->prepare(
+            "SELECT currency, COUNT(earlier_total) AS earlier_payers, COUNT(later_total) AS later_payers,
+                COALESCE(SUM(earlier_total), 0) AS earlier_gross, COALESCE(SUM(later_total), 0) AS later_gross,
+                COUNT(CASE WHEN earlier_total IS NOT NULL THEN later_total END) AS both_payers,
+                COALESCE(SUM(CASE WHEN earlier_total IS NOT NULL THEN later_total END), 0) AS repeat_gross
+            FROM (
+                SELECT expected_currency AS currency, profile_id,
+                    SUM(CASE WHEN completed_at < :earlierEnd THEN expected_amount END) AS earlier_total,
+                    SUM(CASE WHEN completed_at >= :laterStart THEN expected_amount END) AS later_total
+                FROM{$sTable}
+                WHERE provider = :provider AND sandbox = 0 AND status = 'completed'
+                    AND completed_at >= :start AND completed_at < :end
+                GROUP BY expected_currency, profile_id
+            ) AS monthly_payments
+            GROUP BY currency ORDER BY currency"
+        );
+        $rStmt->execute([
+            'provider' => self::PAYPAL_PROVIDER,
+            'start' => $oEarlier->format('Y-m-d'),
+            'earlierEnd' => $oLater->format('Y-m-d'),
+            'laterStart' => $oLater->format('Y-m-d'),
+            'end' => $oEnd->format('Y-m-d')
+        ]);
+        $aRows = $rStmt->fetchAll(\PDO::FETCH_OBJ);
+        Db::free($rStmt);
+
+        return [
+            'earlier' => $oEarlier->format('Y-m'),
+            'later' => $oLater->format('Y-m'),
+            'rows' => $aRows
+        ];
+    }
+
+    /**
+     * Allow every signup seven full days before comparing the two preceding weeks.
+     * Only aggregate counts leave the database. A second payment cannot add another member.
+     *
+     * @return list<object>
+     */
+    public function getFirstWeekPayPalActivity(\DateTimeImmutable $oToday): array
+    {
+        $sEarlier = $oToday->modify('-21 days')->format('Y-m-d');
+        $sLater = $oToday->modify('-14 days')->format('Y-m-d');
+        $sMembers = Db::prefix(DbTableName::MEMBER);
+        $sPayments = Db::prefix(DbTableName::PAYMENT_TRANSACTION);
+        $rStmt = Db::getInstance()->prepare(
+            "SELECT CASE WHEN m.joinDate < :split THEN :earlier ELSE :later END AS week_start,
+                COUNT(DISTINCT m.profileId) AS signups, COUNT(DISTINCT p.profile_id) AS payers
+            FROM{$sMembers}AS m
+            LEFT JOIN{$sPayments}AS p ON p.profile_id = m.profileId
+                AND p.provider = :provider AND p.sandbox = 0 AND p.status = 'completed'
+                AND p.created_at >= m.joinDate AND p.completed_at >= p.created_at
+                AND p.completed_at < DATE_ADD(m.joinDate, INTERVAL 7 DAY)
+            WHERE m.profileId <> :ghost AND m.joinDate >= :start AND m.joinDate < :end
+            GROUP BY week_start ORDER BY week_start"
+        );
+        $rStmt->execute([
+            'split' => $sLater,
+            'earlier' => $sEarlier,
+            'later' => $sLater,
+            'provider' => self::PAYPAL_PROVIDER,
+            'ghost' => PH7_GHOST_ID,
+            'start' => $sEarlier,
+            'end' => $oToday->modify('-7 days')->format('Y-m-d')
+        ]);
+        $aRows = $rStmt->fetchAll(\PDO::FETCH_OBJ);
+        Db::free($rStmt);
+
+        return $aRows;
+    }
+
     public function getPayPalCheckout(string $sCheckoutReference): ?\stdClass
     {
         $rStmt = Db::getInstance()->prepare(

@@ -5,13 +5,31 @@
 
 {if !$is_admin_auth AND !$is_aff_auth}
     <div class="col-md-8 login_block animated fadeInDown">
-        {{ LoginSplashForm::display() }}
+        {if !empty($studio_sample)}
+            <form id="form_login_user" autocomplete="off">
+                <div class="pfbc-element">
+                    <label class="sr-only" for="sample-login-email">{lang 'Email'}</label>
+                    <input type="email" id="sample-login-email" class="pfbc-textbox" placeholder="{lang 'Email'}" />
+                </div>
+                <div class="pfbc-element">
+                    <label class="sr-only" for="sample-login-password">{lang 'Password'}</label>
+                    <input type="password" id="sample-login-password" class="pfbc-textbox" placeholder="{lang 'Password'}" autocomplete="new-password" />
+                </div>
+                <div class="pfbc-element"><button type="submit">{lang 'Sign in'}</button></div>
+            </form>
+        {else}
+            {{ LoginSplashForm::display() }}
+        {/if}
     </div>
 {/if}
 
 {if !$is_mobile}
     <div class="pull-left col-lg-7 col-md-8 col-sm-7 col-xs-11 animated fadeInLeft">
-        {manual_include 'user_promo_block.inc.tpl'}
+        {if !empty($studio_sample)}
+            {{ $this->display('main/user_promo_block.inc.tpl', $sample_path) }}
+        {else}
+            {manual_include 'user_promo_block.inc.tpl'}
+        {/if}
     </div>
 {/if}
 
@@ -28,10 +46,21 @@
         </div>
     {/if}
 
-    {{ JoinForm::step1() }}
+    {if !empty($studio_sample)}
+        {{ $this->display('main/sample_form.inc.tpl', $sample_path) }}
+    {else}
+        {{ JoinForm::step1() }}
+    {/if}
 
     {if $is_mobile}
         <div class="s_tMarg"></div>
-        {manual_include 'user_promo_block.inc.tpl'}
+        {if !empty($studio_sample)}
+            {{ $this->display('main/user_promo_block.inc.tpl', $sample_path) }}
+        {else}
+            {manual_include 'user_promo_block.inc.tpl'}
+        {/if}
     {/if}
 </div>
+{if !empty($home_design)}
+    {{ DesignStudioCore::sections($home_design, $is_payment_enabled) }}
+{/if}
