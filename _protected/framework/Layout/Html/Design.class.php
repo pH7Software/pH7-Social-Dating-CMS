@@ -13,6 +13,7 @@ defined('PH7') or exit('Restricted access');
 use PH7\AdminCore;
 use PH7\AffiliateCore;
 use PH7\DbTableName;
+use PH7\DesignStudioCore;
 use PH7\Framework\Benchmark\Benchmark;
 use PH7\Framework\Cache\Cache;
 use PH7\Framework\Core\Kernel;
@@ -714,6 +715,14 @@ class Design
         echo $sHtml;
     }
 
+    private static function isWebUrl(string $sUrl): bool
+    {
+        return filter_var($sUrl, FILTER_VALIDATE_URL) !== false
+            && in_array(strtolower((string)parse_url($sUrl, PHP_URL_SCHEME)), ['http', 'https'], true)
+            && !str_contains($sUrl, '"')
+            && !str_contains($sUrl, '\\');
+    }
+
     /**
      * Get the favicon of a website, displayed with the HTML `<img /> tag.
      *
@@ -723,6 +732,10 @@ class Design
      */
     public function favicon(string $sUrl)
     {
+        if (!self::isWebUrl($sUrl)) {
+            return;
+        }
+
         $iFaviconSize = 16;
         $sImg = Browser::favicon($sUrl);
         $sName = Http::getHostName($sUrl);
@@ -873,11 +886,7 @@ HTML;
      */
     public function urlTag($sLink, $bNoFollow = true)
     {
-        if (!filter_var($sLink, FILTER_VALIDATE_URL)
-            || !in_array(strtolower((string)parse_url($sLink, PHP_URL_SCHEME)), ['http', 'https'], true)
-            || str_contains($sLink, '"')
-            || str_contains($sLink, '\\')
-        ) {
+        if (!self::isWebUrl($sLink)) {
             echo $this->oStr->escape($sLink);
             return;
         }
@@ -1028,6 +1037,10 @@ HTML;
      */
     public function externalCssFile($sFile, $sCssMedia = null)
     {
+        // Custom layouts copied before Studio still call this helper with the original URL.
+        if (defined('PH7_RELATIVE') && $sFile === PH7_RELATIVE . 'asset/css/color.css') {
+            $sFile .= '?v=' . DesignStudioCore::colourVersion();
+        }
         $sCssMedia = $sCssMedia !== null ? ' media="' . $sCssMedia . '"' : '';
 
         echo '<link rel="stylesheet" href="', $sFile, '"', $sCssMedia, ' />';

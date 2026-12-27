@@ -31,6 +31,7 @@ class Backup implements GenerableFile
     public const ARCHIVE_FILE_EXT = 'gz';
 
     private const GZIP_COMPRESS_LEVEL = 9;
+    private const CHUNK_SIZE = 65_536;
 
     private ?string $sPath;
 
@@ -118,19 +119,15 @@ class Backup implements GenerableFile
      */
     public function save(): void
     {
-        $rHandle = fopen($this->sPath, 'wb');
-        fwrite($rHandle, $this->sSql);
-        fclose($rHandle);
+        $this->saveToServer(false);
     }
 
     /**
-     * Saves the backup in the gzip compressed archive in the server.
+     * Saves a gzip archive on the server.
      */
     public function saveArchive(): void
     {
-        $rArchive = gzopen($this->sPath, 'w');
-        gzwrite($rArchive, $this->sSql);
-        gzclose($rArchive);
+        $this->saveToServer(true);
     }
 
     /**
@@ -196,6 +193,78 @@ class Backup implements GenerableFile
             "--\r\n\r\n";
 
         return $sSql;
+    }
+
+    private function saveToServer(bool $bArchive): void
+    {
+        if (!isset($this->sSql) || $this->sSql === '' || empty($this->sPath)) {
+            throw new \RuntimeException('Missing backup data or destination.');
+        }
+
+        // Keep the previous dump available until a complete replacement can be renamed in place.
+        $sDirectory = realpath(dirname($this->sPath));
+        if ($sDirectory === false || !is_dir($sDirectory) || is_link($this->sPath)) {
+            throw new \RuntimeException('Invalid backup destination.');
+        }
+
+        $sTemporary = @tempnam($sDirectory, 'ph7-backup-');
+        if ($sTemporary === false) {
+            throw new \RuntimeException('Unable to create a temporary backup file.');
+        }
+
+        try {
+            // tempnam() may fall back to the system temporary directory.
+            if (dirname($sTemporary) !== $sDirectory) {
+                throw new \RuntimeException('Unable to stage the backup in its destination folder.');
+            }
+
+            $this->writeDump($sTemporary, $bArchive);
+            if (!@rename($sTemporary, $this->sPath)) {
+                throw new \RuntimeException('Unable to replace the database backup.');
+            }
+        } finally {
+            if (is_file($sTemporary)) {
+                @unlink($sTemporary);
+            }
+        }
+    }
+
+    private function writeDump(string $sTemporary, bool $bArchive): void
+    {
+        $oCompressor = $bArchive ? deflate_init(ZLIB_ENCODING_GZIP) : null;
+        if ($oCompressor === false) {
+            throw new \RuntimeException('Unable to start gzip compression.');
+        }
+
+        $rFile = @fopen($sTemporary, 'wb');
+        if ($rFile === false) {
+            throw new \RuntimeException('Unable to open the backup file.');
+        }
+
+        // Count the actual bytes written, including the gzip footer, without buffering a second dump.
+        $iWritten = 0;
+        $iLength = strlen($this->sSql);
+        try {
+            for ($iOffset = 0; $iOffset < $iLength; $iOffset += self::CHUNK_SIZE) {
+                $sData = substr($this->sSql, $iOffset, self::CHUNK_SIZE);
+                if ($oCompressor !== null) {
+                    $iMode = $iOffset + self::CHUNK_SIZE >= $iLength ? ZLIB_FINISH : ZLIB_NO_FLUSH;
+                    $sData = deflate_add($oCompressor, $sData, $iMode);
+                }
+                if ($sData === false || @fwrite($rFile, $sData) !== strlen($sData)) {
+                    throw new \RuntimeException('Unable to write the database backup.');
+                }
+                $iWritten += strlen($sData);
+            }
+            $bFlushed = @fflush($rFile);
+        } finally {
+            $bClosed = @fclose($rFile);
+        }
+
+        clearstatcache(true, $sTemporary);
+        if (!$bFlushed || !$bClosed || $iWritten === 0 || @filesize($sTemporary) !== $iWritten) {
+            throw new \RuntimeException('Incomplete database backup.');
+        }
     }
 
     private static function buildInsertStatement(string $sTable, array $aRow, callable $cQuote): string

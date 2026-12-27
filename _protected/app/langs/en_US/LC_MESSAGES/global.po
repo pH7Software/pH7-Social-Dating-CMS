@@ -15878,3 +15878,80 @@ msgstr ""
 #: _protected/app/system/modules/admin123/views/base/tpl/main/revenue_readiness.inc.tpl
 msgid "Complete these essentials before promoting paid memberships to members."
 msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Primary buttons:"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Use theme colors"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Use custom colors"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Changes sign-in, signup and other primary buttons without changing the layout. Text and hover colors adjust for readability."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Button background:"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Button text:"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Button background on hover:"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/processing/SettingFormProcess.php
+msgid "Choose all three button colors or use theme colors."
+msgstr ""
+
+msgid "Customisation"
+msgstr ""
+
+msgid "Review the updated contrast in this preview before publishing."
+msgstr ""
+
+msgid "Check highlighted text and controls in this preview."
+msgstr ""
+
+msgid "Lowest measured control edge contrast"
+msgstr ""
+
+msgid "Text backgrounds"
+msgstr ""
+
+msgid "Theme surfaces"
+msgstr ""
+
+msgid "Solid surfaces for readability"
+msgstr ""
+
+msgid "Use my default theme"
+msgstr ""
+
+msgid "Choose a bundled theme"
+msgstr ""
+
+msgid "Default theme: %0%."
+msgstr ""
+
+msgid "Publishing replaces your custom layout with the selected theme. You can still change headings and button colours in General Settings without switching themes."
+msgstr ""
+
+msgid "The welcome layout and cover apply to the splash homepage."
+msgstr ""
+
+msgid "Your desktop homepage uses the classic layout. Preview the mobile homepage to see the welcome layout and cover."
+msgstr ""
+
+msgid "Preview mobile homepage"
+msgstr ""
+
+msgid "Add sections below your existing content."
+msgstr ""

@@ -262,6 +262,36 @@ production-mode checks before launch. A passing report does not prove external
 email delivery, scheduler execution, backups, or payment providers; complete
 the checks below and the [launch checklist](LAUNCH_CHECKLIST.md).
 
+### If admin sign-in keeps looping
+
+Open the admin URL you saved during installation in a private window.
+Allow cookies for your site. Sign in, open **Settings → General** and reload.
+If you can still see your settings, the session carried over to the next page.
+Sign out when you finish.
+
+If you return to the sign-in form, follow the matching step below.
+
+1. **An error on the form.** Check the admin email, username and password
+   you chose during setup. Complete any CAPTCHA or second sign-in step.
+   If the site shows a waiting period, let it expire before trying again.
+2. **A different hostname, protocol or port.** Check the
+   [public site address](#5-configure-the-canonical-host-https-and-web-server)
+   and any redirects. After a move,
+   [check the saved address](#10-move-an-evaluation-installation-to-production).
+   By default, the browser keeps separate cookies for `example.com` and
+   `www.example.com`.
+3. **The same address with no error.** Ask your host this question:
+   “Can the PHP process serving this site save a session and read it on the
+   next request?” For file sessions, have them check `session.save_path`,
+   write permissions and free space. If traffic goes to several servers,
+   check that each one can read the session.
+
+Repeat the settings check after any fix. If you still need help,
+[ask in Discussions](https://github.com/pH7Software/pH7-Social-Dating-CMS/discussions).
+Include the pH7Builder version, PHP version used by the website, hosting type
+and the step that failed. Keep your admin URL, passwords, cookies and raw
+logs private.
+
 ## 7. Configure cron
 
 In Admin → Settings → Automation, replace the default cron secret with a long,
@@ -279,6 +309,14 @@ The URL declares and enforces the minimum interval. Because calendar day
 fields reset each month, an early `*/4` call can receive “already executed”;
 the job will not run twice. Monitor cron output and application logs rather
 than discarding errors.
+
+The Database job runs maintenance by default. To save a local SQL archive
+before maintenance, append `&option=backup` inside the quotes on the existing
+Database line. Both modes share the same 96-hour interval. Check for a new
+`Periodic-database-update.<date>.sql.gz` in Backup Manager and monitor free
+space as dated files accumulate. A failed save returns HTTP 500. Check the
+backup folder permissions and disk space. The 96-hour delay starts when the
+job starts, even on failure. Use Backup Manager for an immediate manual copy.
 
 ## 8. Configure mail delivery
 
@@ -347,6 +385,14 @@ prove inbox delivery.
    headings for the language shown. Clear an optional override to restore the
    translated default. A blank promotional heading restores the localised
    location text. Personal invitations keep their own greeting.
+   In **Customisation**, leave **Primary buttons** on **Use theme colors**
+   to keep the original gradient. Choose **Use custom colors** to set the
+   background, text and hover background for login, signup and other primary
+   buttons. Check the text against both backgrounds before saving. Switch back
+   to **Use theme colors** to restore just the buttons. **Reset Colors** clears
+   the original colour overrides. To try a full palette, open
+   [Smart Design Studio](SMART_DESIGN_STUDIO.md) from Settings. Use the theme
+   layout and leave extra sections unchecked to keep the homepage familiar.
 2. Admin → Settings → Meta Tags/Homepage Texts: replace every placeholder with
    the actual brand and proposition.
 3. Admin → Billing → Memberships List: verify the free and paid groups,
@@ -364,8 +410,9 @@ prove inbox delivery.
    publicly reachable: pH7Builder supplies it as `notify_url`, verifies the IPN
    with PayPal, and fulfills the persisted checkout exactly once. Confirm that
    a duplicate sandbox IPN does not grant or commission the membership twice.
-6. Admin → Tools → Backup Manager: create and restore a test backup; also
-   configure independent off-server backups.
+6. Admin → Tools → Backup Manager: save a backup and test its restore
+   on an isolated installation. Saving the same format twice on the same day
+   replaces that day's manual copy. Keep independent off-server backups.
 
 ## 10. Move an evaluation installation to production
 
