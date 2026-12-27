@@ -23,6 +23,14 @@ and template caches. Test an existing member’s saved data and a new action.
 For example, check that a booked event keeps its attendees and seat limit.
 Rehearse rollback before repeating the procedure in production.
 
+## Moving to a build with Smart Design Studio
+
+On installations upgrading from 20.2.0, keep the existing template selection,
+translated headings and custom assets. The optional Studio settings use the
+existing settings table. Follow the [staging design checks](SMART_DESIGN_STUDIO.md#keeping-a-customised-2020-homepage)
+before publishing a new appearance. Review any theme overrides of the shared
+layout, visitor forms, member profiles, mail, discussion and membership views.
+
 ## 20.2.0 from 20.1.x
 
 The database schema remains `1.6.7`. Back up the application, configuration,

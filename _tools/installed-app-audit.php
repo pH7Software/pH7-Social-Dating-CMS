@@ -314,6 +314,15 @@ function auditAdminJourneys(string $sBaseUrl): void
         $aFields['captcha'] = captchaAnswerFromSession($sAdminCookie);
         request($sAdminUrl, $sAdminCookie, $aFields);
 
+        foreach (['index', 'stat'] as $sAction) {
+            $aReport = request($sBaseUrl . '/admin123/main/' . $sAction, $sAdminCookie);
+            assertJourneyResponse('admin ' . $sAction, $aReport, ['marker' => 'site-statistics-title'], false);
+            $oReport = htmlXPath($aReport['body']);
+            if ($oReport->query('//section[@aria-labelledby="site-statistics-title"]//time')->length !== 7) {
+                fail('The registration report must render all seven calendar days.');
+            }
+        }
+
         $aSettings = request($sBaseUrl . '/admin123/setting/general', $sAdminCookie);
         assertJourneyResponse('general settings', $aSettings, ['marker' => 'form_setting'], false);
         $oSettings = htmlXPath($aSettings['body']);
@@ -337,6 +346,9 @@ function auditAdminJourneys(string $sBaseUrl): void
             }
         }
         fwrite(STDOUT, "PASS: button colors are available in the design settings.\n");
+
+        auditOwnerAppearance($sBaseUrl, $sAdminCookie, $oSettings);
+        auditDesignStudio($sBaseUrl, $sAdminCookie);
 
         $aReadiness = request($sBaseUrl . '/admin123/info/launchreadiness', $sAdminCookie);
         assertJourneyResponse('launch readiness', $aReadiness, ['marker' => 'Public signup link'], false);
@@ -369,6 +381,235 @@ function auditAdminJourneys(string $sBaseUrl): void
     }
 
     fwrite(STDOUT, "PASS: the moderator queue shows the single report and its message.\n");
+}
+
+/**
+ * Submit the original settings form as a browser would on this disposable installation.
+ * General Settings saves the whole page, so keep unrelated inputs at their rendered values.
+ */
+function saveOwnerAppearance(string $sUrl, string $sAdminCookie, DOMXPath $oForm, array $aOverrides): void
+{
+    $aPost = [];
+    $oControls = $oForm->query('//form[@id="form_setting"]//*[self::input or self::textarea or self::select][@name and not(@disabled)]');
+    if ($oControls === false || !$oControls->length) {
+        fail('Missing owner settings form.');
+    }
+    foreach ($oControls as $oControl) {
+        if (!$oControl instanceof DOMElement) {
+            continue;
+        }
+        $sType = $oControl->getAttribute('type');
+        if (in_array($sType, ['file', 'reset', 'button'], true)
+            || (in_array($sType, ['radio', 'checkbox'], true) && !$oControl->hasAttribute('checked'))
+        ) {
+            continue;
+        }
+        $sName = $oControl->getAttribute('name');
+        $sValue = match ($oControl->tagName) {
+            'textarea' => $oControl->textContent,
+            'select' => $oForm->evaluate('string((option[@selected]|option[1][not(../option[@selected])])[1]/@value)', $oControl),
+            default => $oControl->getAttribute('value')
+        };
+        // Native colour inputs default to black for an empty or invalid value.
+        $aPost[$sName] = $sType === 'color' && !preg_match('/^#[0-9a-f]{6}$/iD', $sValue) ? '#000000' : $sValue;
+    }
+    if (array_diff_key($aOverrides, $aPost)) {
+        fail('The appearance controls must submit with General Settings.');
+    }
+    $aReply = request($sUrl, $sAdminCookie, $aOverrides + $aPost);
+    assertJourneyResponse('save appearance', $aReply, ['marker' => 'form_setting'], false);
+}
+
+function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $oSettings): void
+{
+    $sSettings = $sBaseUrl . '/admin123/setting/general';
+    $aRestore = [
+        'button_style' => $oSettings->evaluate('string(//select[@name="button_style"]/option[@selected]/@value)') ?: 'theme'
+    ];
+    foreach (['headline', 'signup_title', 'button_color', 'button_text_color', 'button_hover_color'] as $sField) {
+        $aRestore[$sField] = $oSettings->evaluate(sprintf('string(//input[@name="%s"]/@value)', $sField));
+    }
+    $aChanges = [
+        'headline' => 'Join the neighbourhood photo club',
+        'signup_title' => 'Create your photo club profile',
+        'button_style' => 'custom',
+        'button_color' => '#185049',
+        'button_text_color' => '#ffffff',
+        'button_hover_color' => '#153a48'
+    ];
+    $sGuest = tempnam(sys_get_temp_dir(), 'design-home-');
+    if (!$sGuest) {
+        fail('Could not initialise the appearance test.');
+    }
+    try {
+        $sPalette = 'string(//link[contains(@href,"asset/css/color.css")]/@href)';
+        $aBefore = request($sBaseUrl . '/', $sGuest);
+        $sBefore = htmlXPath($aBefore['body'])->evaluate($sPalette);
+        saveOwnerAppearance($sSettings, $sAdminCookie, $oSettings, $aChanges);
+        $aHome = request($sBaseUrl . '/', $sGuest);
+        assertJourneyResponse('owner homepage', $aHome, ['marker' => $aChanges['headline']], false);
+        $aSignup = request($sBaseUrl . '/signup', $sGuest);
+        assertJourneyResponse('custom signup title', $aSignup, ['marker' => $aChanges['signup_title']], false);
+        $sHref = htmlXPath($aHome['body'])->evaluate($sPalette);
+        if ($sHref === $sBefore || !str_starts_with($sHref, '/asset/css/color.css?v=')) {
+            fail('The custom palette did not refresh the public stylesheet.');
+        }
+        $aCss = request($sBaseUrl . $sHref, $sGuest);
+        assertJourneyResponse('primary button background', $aCss, ['marker' => $aChanges['button_color']], false);
+        if (!str_contains($aCss['body'], $aChanges['button_hover_color'])) {
+            fail('The primary button hover colour was lost.');
+        }
+
+        $aFresh = request($sSettings, $sAdminCookie);
+        saveOwnerAppearance($sSettings, $sAdminCookie, htmlXPath($aFresh['body']), $aRestore);
+        $aAfter = request($sBaseUrl . '/', $sGuest);
+        $aSignup = request($sBaseUrl . '/signup', $sGuest);
+        assertJourneyResponse('restored homepage', $aAfter, ['marker' => $sBefore], false);
+        assertJourneyResponse('restored signup', $aSignup, ['marker' => 'form_join_user'], false);
+        if (str_contains($aAfter['body'], $aChanges['headline'])
+            || str_contains($aSignup['body'], $aChanges['signup_title'])
+        ) {
+            fail('The public headings were not restored.');
+        }
+    } finally {
+        unlink($sGuest);
+    }
+    fwrite(STDOUT, "PASS: visitor headings and primary button colours reach signed-out pages and reset.\n");
+}
+
+function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
+{
+    $sUrl = $sBaseUrl . '/admin123/setting/studio';
+    $aPage = request($sUrl, $sAdminCookie);
+    $sForm = '//form[@id="studio"]';
+    $oPage = htmlXPath($aPage['body']);
+    $sSample = $oPage->evaluate('string(' . $sForm . '/@data-preview)');
+    if (!str_starts_with($sSample, $sBaseUrl . '/')) {
+        fail('Missing local design preview.');
+    }
+    $aDesign = json_decode($oPage->evaluate('string(' . $sForm . '/@data-defaults)'), true, 8, JSON_THROW_ON_ERROR);
+    if ($aDesign['sections'] !== '' || $aDesign['hero'] !== 'classic') {
+        fail('The default design must keep the original homepage.');
+    }
+    $sTheme = $sForm . '//select[@name="design[theme]"]';
+    if (!$oPage->evaluate('count(' . $sTheme . '[@required])')) {
+        fail('Studio must require a theme before publishing.');
+    }
+    if (!$oPage->evaluate('count(' . $sTheme . '/option[@value="current"])')) {
+        if (!$oPage->evaluate('count(' . $sTheme . '/option[@selected and @disabled and @value=""])')) {
+            fail('Studio silently replaced an unsupported theme.');
+        }
+        $aDesign['theme'] = 'base';
+    }
+    unset($aDesign['icon'], $aDesign['cover']);
+    $aDesign['name'] = 'Release gate studio';
+    $aDesign['contrast'] = 'solid';
+    // Site-wide button colours can override the design. The brand always comes from the draft.
+    $aDesign['primary'] = '#123456';
+    $aDesign['label'] = '#ffffff';
+    $aDesign['hover'] = '#001122';
+    $aDesign['mode'] = 'light';
+    $aDesign['sections'] = 'profiles,intro';
+    $aSample = [
+        'preview_token' => $oPage->evaluate('string(' . $sForm . '/@data-preview-token)'),
+        'design' => $aDesign
+    ];
+    $aInvalid = request($sSample, $sAdminCookie, ['screen' => 'home', 'preview_token' => 'missing'] + $aSample);
+    if (str_contains($aInvalid['body'], '--ph7-brand:#123456')) {
+        fail('Design preview accepted a missing preview token.');
+    }
+    $oScreens = $oPage->query('//select[@id="studio-page"]/option');
+    if ($oScreens->length < 5) {
+        fail('Missing core design previews.');
+    }
+    $aExamples = [
+        'signup' => 'aria-valuenow="',
+        'profile' => 'itemprop="description"',
+        'browse' => 'Wellington',
+        'mail' => '<dl>',
+        'payment' => 'USD 12.00',
+        'forum' => '10 am'
+    ];
+    foreach ($oScreens as $oScreen) {
+        $sScreen = $oScreen->getAttribute('value');
+        $aPreview = request($sSample, $sAdminCookie, ['screen' => $sScreen] + $aSample);
+        assertJourneyResponse('design preview ' . $sScreen, $aPreview, ['marker' => '--ph7-brand:#123456'], false);
+        if (!str_contains($aPreview['body'], 'studio-contrast-solid')
+            || !str_contains($aPreview['body'], '</html>')
+            || (isset($aExamples[$sScreen]) && !str_contains($aPreview['body'], $aExamples[$sScreen]))
+        ) {
+            fail('Incomplete design preview for ' . $sScreen);
+        }
+        if (str_contains($aPreview['body'], 'name="submit_join_user"')
+            || str_contains($aPreview['body'], 'name="mail_action"')
+            || str_contains($aPreview['body'], 'name="submit_login_user"')
+            || str_contains($aPreview['body'], '<script')
+            || str_contains($aPreview['body'], 'studio.css?v="')
+            || str_contains($aPreview['body'], '{url_relative}')
+        ) {
+            fail('Preview exposed a submission handler or script.');
+        }
+    }
+
+    foreach (['base', 'cartoon', 'datelove', 'premium', 'zendate'] as $sTheme) {
+        $aSample['design']['theme'] = $sTheme;
+        $aResult = request($sSample, $sAdminCookie, ['screen' => 'home', 'device' => '390'] + $aSample);
+        assertJourneyResponse('mobile theme ' . $sTheme, $aResult, ['marker' => 'themes/' . $sTheme . '/css/'], false);
+        if (!str_contains($aResult['body'], 'sample-login-email')) {
+            fail('The mobile homepage did not show the welcome layout for ' . $sTheme);
+        }
+        $aBrowse = request($sSample, $sAdminCookie, ['screen' => 'browse'] + $aSample);
+        assertJourneyResponse('member search theme ' . $sTheme, $aBrowse, ['marker' => 'Wellington'], false);
+    }
+
+    $sGuest = tempnam(sys_get_temp_dir(), 'studio-visitor-');
+    if (!$sGuest) {
+        fail('Could not create the visitor fixture.');
+    }
+    try {
+        $fnCheckHome = static function (bool $bPublished) use ($sBaseUrl, $sGuest): void {
+            $aHome = request($sBaseUrl . '/', $sGuest);
+            if ($aHome['status'] !== 200 || containsPhpFailure($aHome['body'])
+                || str_contains($aHome['body'], 'css/studio.css') !== $bPublished
+                || str_contains($aHome['body'], 'Release gate studio') !== $bPublished
+            ) {
+                fail('Unexpected design on the public homepage.');
+            }
+        };
+        $fnCheckHome(false);
+        $aHidden = hiddenFormFields($aPage['body'], $sForm);
+        $aPost = ['intent' => 'publish', 'design' => $aDesign] + $aHidden;
+        request($sUrl, $sAdminCookie, ['security_token' => 'missing'] + $aPost);
+        $fnCheckHome(false);
+        $aSteps = [
+            'draft' => false, 'invalid' => false, 'publish' => true, 'reset' => false,
+            'restore' => true, 'original' => false
+        ];
+        foreach ($aSteps as $sStep => $bLive) {
+            $aPage = request($sUrl, $sAdminCookie);
+            $aFields = hiddenFormFields($aPage['body'], $sForm);
+            $aFields['intent'] = ['invalid' => 'publish', 'original' => 'reset'][$sStep] ?? $sStep;
+            $aFields['design'] = $aDesign;
+            if ($sStep === 'invalid') {
+                $aFields['design']['primary'] = 'bad-colour';
+            }
+            request($sUrl, $sAdminCookie, $aFields);
+            $fnCheckHome($bLive);
+            if ($sStep === 'draft') {
+                $aDraft = request($sUrl, $sAdminCookie);
+                // Reuse the current form token with the old revision to simulate an open tab.
+                if (!str_contains($aDraft['body'], 'Release gate studio')) {
+                    fail('Saved draft was lost.');
+                }
+                $aPost['security_token'] = hiddenFormFields($aDraft['body'], $sForm)['security_token'];
+                request($sUrl, $sAdminCookie, $aPost);
+                $fnCheckHome(false);
+            }
+        }
+    } finally {
+        unlink($sGuest);
+    }
+    fwrite(STDOUT, "PASS: studio previews, draft isolation, publication and rollback.\n");
 }
 
 function htmlXPath(string $sHtml): DOMXPath
