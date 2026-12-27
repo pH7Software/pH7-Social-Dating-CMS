@@ -16,20 +16,10 @@ use ReflectionProperty;
 
 final class CronTest extends TestCase
 {
-    public function testFirstRunWritesDelayTimestampAsString(): void
+    public function testCompletionRecordsTheSameStartWithoutChangingTheDelay(): void
     {
-        $sDelayPath = sys_get_temp_dir() . '/ph7-cron-delay-test.txt';
+        $sDelayPath = sys_get_temp_dir() . '/ph7-cron-' . bin2hex(random_bytes(8)) . '.txt';
         $iTimestamp = 1790000000;
-
-        $oFile = $this->createMock(File::class);
-        $oFile->expects($this->once())
-            ->method('existFile')
-            ->with($sDelayPath)
-            ->willReturn(false);
-        $oFile->expects($this->once())
-            ->method('putFile')
-            ->with($sDelayPath, (string)$iTimestamp)
-            ->willReturn(10);
 
         $oCron = new class extends Cron {
             public function __construct()
@@ -42,16 +32,32 @@ final class CronTest extends TestCase
                 $this->file = $oFile;
             }
 
+            public function finish(): void
+            {
+                $this->recordCompletion();
+            }
+
             public function checkDelayForTest(): bool
             {
                 return $this->checkDelay();
             }
         };
 
-        $oCron->useFile($oFile);
+        $oCron->useFile(new File());
         (new ReflectionProperty(Cron::class, 'iTime'))->setValue($oCron, $iTimestamp);
         (new ReflectionProperty(Cron::class, 'sDelayPathFile'))->setValue($oCron, $sDelayPath);
 
-        $this->assertTrue($oCron->checkDelayForTest());
+        try {
+            $this->assertTrue($oCron->checkDelayForTest());
+            $this->assertSame((string)$iTimestamp, file_get_contents($sDelayPath));
+            $this->assertFileDoesNotExist($sDelayPath . '.done');
+
+            $oCron->finish();
+            $this->assertSame((string)$iTimestamp, file_get_contents($sDelayPath . '.done'));
+            $this->assertSame((string)$iTimestamp, file_get_contents($sDelayPath));
+        } finally {
+            @unlink($sDelayPath);
+            @unlink($sDelayPath . '.done');
+        }
     }
 }

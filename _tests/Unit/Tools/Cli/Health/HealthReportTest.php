@@ -250,6 +250,40 @@ final class HealthReportTest extends TestCase
         self::assertFalse(HealthReport::hasFailures($oReport->collect(true)));
     }
 
+    public function testCompletionMustBelongToTheLatestRecentRun(): void
+    {
+        $this->writeConfig('production');
+        $iNow = 1_800_000_000;
+        $sDir = $this->sProjectRoot . '/_protected/app/system/core/assets/cron/_delay/';
+        $oReport = new HealthReport($this->sProjectRoot, static fn (): array => [], 'null://null', $iNow);
+        $sStart = (string)($iNow - 60);
+        foreach (['birthday', 'bannedip', 'database', 'general'] as $sJob) {
+            file_put_contents($sDir . $sJob . '.txt', $sStart);
+            file_put_contents($sDir . $sJob . '.txt.done', $sStart);
+        }
+        $sBirthday = $sDir . 'birthday.txt';
+        $sDone = $sBirthday . '.done';
+        self::assertSame('pass', $this->checkStatus($oReport->collect(bRequireCompletedCron: true), '24h/Birthday'));
+
+        file_put_contents($sBirthday, (string)$iNow);
+        self::assertSame('pass', $this->checkStatus($oReport->collect(true), '24h/Birthday'));
+        self::assertSame([], $oReport->cronStartsToReview());
+        self::assertSame('fail', $this->checkStatus($oReport->collect(bRequireCompletedCron: true), '24h/Birthday'));
+
+        unlink($sDone);
+        self::assertSame('fail', $this->checkStatus($oReport->collect(bRequireCompletedCron: true), '24h/Birthday'));
+        self::assertTrue(symlink($sBirthday, $sDone));
+        self::assertSame('fail', $this->checkStatus($oReport->collect(bRequireCompletedCron: true), '24h/Birthday'));
+        unlink($sDone);
+        file_put_contents($sDone, (string)$iNow);
+        self::assertSame('pass', $this->checkStatus($oReport->collect(bRequireCompletedCron: true), '24h/Birthday'));
+
+        $sOld = (string)($iNow - 50 * 3600);
+        file_put_contents($sBirthday, $sOld);
+        file_put_contents($sDone, $sOld);
+        self::assertSame('fail', $this->checkStatus($oReport->collect(bRequireCompletedCron: true), '24h/Birthday'));
+    }
+
     public function testInvalidMarkerIsNeverPrintedOrTreatedAsActivity(): void
     {
         $this->writeConfig('production');

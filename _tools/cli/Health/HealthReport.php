@@ -106,8 +106,11 @@ final class HealthReport
         return $aChecks;
     }
 
-    public function collect(bool $bRequireRecentCron = false, bool $bRequireScheduledBackup = false): array
-    {
+    public function collect(
+        bool $bRequireRecentCron = false,
+        bool $bRequireScheduledBackup = false,
+        bool $bRequireCompletedCron = false
+    ): array {
         $aChecks = $this->collectQuickChecks();
         $sStartupPath = $this->path('_constants.php');
         $bStartupReadable = is_file($sStartupPath) && is_readable($sStartupPath);
@@ -206,7 +209,7 @@ final class HealthReport
 
         return [
             ...$aChecks,
-            ...$this->collectCronStarts($bRequireRecentCron, $bRequireScheduledBackup),
+            ...$this->collectCronStarts($bRequireRecentCron, $bRequireScheduledBackup, $bRequireCompletedCron),
             $this->checkCacheAge()
         ];
     }
@@ -355,14 +358,20 @@ final class HealthReport
     }
 
     /** @return list<array{name: string, status: string, detail: string}> */
-    private function collectCronStarts(bool $bRequireRecentCron, bool $bRequireScheduledBackup = false): array
-    {
+    private function collectCronStarts(
+        bool $bRequireRecentCron,
+        bool $bRequireScheduledBackup = false,
+        bool $bRequireCompletedCron = false
+    ): array {
         $aChecks = [];
         foreach (self::CRON_INTERVAL_HOURS as $sJob => $iHours) {
             $bCheckArchive = $bRequireScheduledBackup && $sJob === 'Database';
-            $iStartedAt = $this->readCronStart($sJob);
-            $aStart = $this->checkCronStart($sJob, $iHours, $bRequireRecentCron || $bCheckArchive, $iStartedAt);
-            $aChecks[] = $aStart;
+            $iStartedAt = $this->readCronMarker($sJob);
+            $bRequired = $bRequireRecentCron || $bCheckArchive || $bRequireCompletedCron;
+            $aStart = $this->checkCronStart($sJob, $iHours, $bRequired, $iStartedAt);
+            $aChecks[] = $bRequireCompletedCron && $iStartedAt !== null && $aStart['status'] === 'pass'
+                ? $this->checkCronCompletion($sJob, $aStart['name'], $iStartedAt)
+                : $aStart;
             if ($bCheckArchive) {
                 $aChecks[] = $this->checkScheduledBackup($aStart['status'] === 'pass' ? $iStartedAt : null);
             }
@@ -371,12 +380,27 @@ final class HealthReport
         return $aChecks;
     }
 
-    private function readCronStart(string $sJob): ?int
+    private function readCronMarker(string $sJob, string $sSuffix = '.txt'): ?int
     {
-        $sFile = $this->sProtectedRoot . '/app/system/core/assets/cron/_delay/' . strtolower($sJob) . '.txt';
+        $sFile = $this->sProtectedRoot . '/app/system/core/assets/cron/_delay/' . strtolower($sJob) . $sSuffix;
         $sStart = !is_link($sFile) && is_file($sFile) ? @file_get_contents($sFile, false, null, 0, 12) : false;
 
         return $sStart !== false && preg_match('/\A[1-9][0-9]{0,10}\z/', $sStart) ? (int)$sStart : null;
+    }
+
+    /** @return array{name: string, status: string, detail: string} */
+    private function checkCronCompletion(string $sJob, string $sName, int $iStartedAt): array
+    {
+        $bFinished = $this->readCronMarker($sJob, '.txt.done') === $iStartedAt;
+
+        return $this->check(
+            $sName,
+            $bFinished ? 'pass' : 'fail',
+            $bFinished
+                ? 'Last start: %0% UTC. The job reached the end. Verify the result separately.'
+                : 'Last start: %0% UTC. No finish recorded for this run. Check for a running job, errors or missing write permissions.',
+            gmdate('Y-m-d H:i:s', $iStartedAt)
+        );
     }
 
     /** @return array{name: string, status: string, detail: string} */
