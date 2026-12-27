@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a2ea4c8407194925a5a6de3d629b6330",
+    "content-hash": "abdb4dd2e862c8af6ff08e59811d662d",
     "packages": [
         {
             "name": "smarty/smarty",
@@ -80,8 +80,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-20T23:30:20+00:00",
-            "published-time": "2026-12-20T23:32:11+00:00"
+            "time": "2026-12-20T23:30:20+00:00"
         },
         {
             "name": "symfony/polyfill-mbstring",
@@ -166,8 +165,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-05T12:29:41+00:00",
-            "published-time": "2026-12-05T15:40:28+00:00"
+            "time": "2026-12-05T12:29:41+00:00"
         }
     ],
     "packages-dev": [],
@@ -177,11 +175,11 @@
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
-        "php": ">=8.3 <8.6"
+        "php": ">=8.3 <8.7"
     },
     "platform-dev": {},
     "platform-overrides": {
         "php": "8.3.0"
     },
-    "plugin-api-version": "2.11.0"
+    "plugin-api-version": "2.9.0"
 }

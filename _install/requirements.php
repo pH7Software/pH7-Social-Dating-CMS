@@ -26,7 +26,7 @@ define('DIRECTIVE_KEY', 'directive');
 $aErrors = array();
 
 if (does_not_meet_supported_php_version()) {
-    $aErrors[] = 'Your current PHP version is ' . PHP_VERSION . '. pH7Builder requires PHP ' . PH7_REQUIRED_SERVER_VERSION . ' through 8.5.x.<br /> Please ask your Web host to use a supported PHP version below ' . PH7_MAX_SERVER_VERSION . '.';
+    $aErrors[] = 'Your current PHP version is ' . PHP_VERSION . '. pH7Builder requires PHP ' . PH7_REQUIRED_SERVER_VERSION . ' through 8.6.x.<br /> Please ask your Web host to use a supported PHP version below ' . PH7_MAX_SERVER_VERSION . '.';
 }
 
 $aRequirementsNeeded = array(

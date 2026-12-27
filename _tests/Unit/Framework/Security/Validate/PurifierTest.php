@@ -55,6 +55,28 @@ final class PurifierTest extends TestCase
         );
     }
 
+    public function testLongArticleKeepsItsLastParagraphAndInternalLinks(): void
+    {
+        $sHtml = '<p>' . str_repeat('Café ', 5000) . 'end</p><a href="/events">Events</a>';
+
+        self::assertSame($sHtml, $this->oPurifier->xssClean($sHtml));
+    }
+
+    public function testRetainsMemberFormattingWithoutIdsOrEmbeddedFrames(): void
+    {
+        self::assertSame(
+            '<p><strong>Walk</strong></p>',
+            $this->oPurifier->xssClean('<p id="event"><strong>Walk</strong></p><iframe src="/event"></iframe>')
+        );
+    }
+
+    public function testOversizedArticleIsRejectedInsteadOfSavingAPartialEdit(): void
+    {
+        $this->expectException(\LengthException::class);
+
+        $this->oPurifier->xssClean(str_repeat('a', 1_048_576) . 'b');
+    }
+
     public function testCleansNestedArrays(): void
     {
         $this->assertSame(

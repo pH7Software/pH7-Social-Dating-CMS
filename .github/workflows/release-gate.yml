@@ -4,9 +4,11 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - 21.x
       - 20.x
   pull_request:
     branches:
+      - 21.x
       - 20.x
 
 permissions:
@@ -32,6 +34,9 @@ jobs:
             reference: false
           - php: '8.5'
             mysql: '9.7'
+            reference: false
+          - php: '8.6'
+            mysql: '8.4'
             reference: false
     services:
       mysql:

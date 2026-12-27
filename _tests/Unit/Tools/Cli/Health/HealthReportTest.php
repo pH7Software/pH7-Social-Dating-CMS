@@ -281,7 +281,8 @@ final class HealthReportTest extends TestCase
         self::assertTrue(HealthReport::supportsPhp(80300));
         self::assertTrue(HealthReport::supportsPhp(80400));
         self::assertTrue(HealthReport::supportsPhp(80599));
-        self::assertFalse(HealthReport::supportsPhp(80600));
+        self::assertTrue(HealthReport::supportsPhp(80699));
+        self::assertFalse(HealthReport::supportsPhp(80700));
     }
 
     #[DataProvider('databaseVersionProvider')]

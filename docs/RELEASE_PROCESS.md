@@ -21,10 +21,8 @@ The support range in the installer and both production locks remains binding.
 Every job must succeed on the final commit. Never substitute a development
 dependency, a simulated platform or an ignored requirement for that proof.
 
-The current workflow runs the first four environments. Only the PHP 8.3 /
-MySQL 8.4 job uploads candidate artefacts. Before promoting 21.0.0, add the
-PHP 8.6 job after both locks and the runtime checks support it. A successful
-four-job run qualifies this staging branch for review only.
+Only the PHP 8.3 / MySQL 8.4 reference job uploads candidate artefacts.
+All five jobs must pass on the final commit before promotion.
 
 Run the gate from a clean checkout with both the v19.4.0 and v20.2.0 tags available:
 
@@ -65,9 +63,10 @@ successful candidate artefacts for 14 days.
 
 Use the matching maintenance branch, for example `21.x` for 21.0.0.
 Only publish a commit whose latest push run of Validate Release Candidate
-on that branch was successful. A green pull request merge simulation alone
-does not qualify. Open the five matrix results and review the deployment
-checklist before dispatch. Confirm that the release notes and installer
+on that branch was successful. The publication workflow checks the major
+version against the branch and checks the push result for the exact commit.
+A successful pull request run alone does not qualify. Review all five matrix
+results and the deployment checklist before dispatch. Confirm that the release notes and installer
 match the date of actual publication. Mark the release available only then.
 The feed workflow is dispatched from that same branch after publication.
 

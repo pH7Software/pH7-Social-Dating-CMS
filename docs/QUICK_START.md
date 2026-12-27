@@ -20,8 +20,7 @@ before updating an existing installation.
 
 ## 1. Confirm the requirements
 
-- PHP 8.3, 8.4, or 8.5. PHP 8.6 support awaits a compatible HTML Purifier release
-  and verification of the complete application.
+- PHP 8.3, 8.4, or 8.5. PHP 8.6 is undergoing staging checks.
 - MySQL 8.4 LTS is recommended for new installations. The release gate also
   exercises MySQL 9.7 LTS and the final MySQL 8.0.46 release for compatibility.
   [MySQL 8.0 reached end of life in April 2026](https://dev.mysql.com/doc/relnotes/mysql/8.0/en/);

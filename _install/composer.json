@@ -9,7 +9,7 @@
     }
   },
   "require": {
-    "php": ">=8.3 <8.6",
+    "php": ">=8.3 <8.7",
     "smarty/smarty": "^5.9.5"
   },
   "autoload": {

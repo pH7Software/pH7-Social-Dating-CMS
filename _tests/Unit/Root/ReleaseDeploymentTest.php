@@ -72,7 +72,7 @@ final class ReleaseDeploymentTest extends TestCase
         $this->assertSame(Version::KERNEL_BUILD, Kernel::SOFTWARE_BUILD);
     }
 
-    public function testPhp83ThroughPhp85AreSupportedAcrossComposerAndRuntimeChecks(): void
+    public function testPhp83ThroughPhp86AreSupportedAcrossComposerAndRuntimeChecks(): void
     {
         $aComposer = json_decode($this->readFile('composer.json'), true, 512, JSON_THROW_ON_ERROR);
         $aInstallerComposer = json_decode(
@@ -82,15 +82,15 @@ final class ReleaseDeploymentTest extends TestCase
             JSON_THROW_ON_ERROR
         );
 
-        $this->assertSame('>=8.3 <8.6', $aComposer['require']['php']);
+        $this->assertSame('>=8.3 <8.7', $aComposer['require']['php']);
         $this->assertSame('8.3.0', $aComposer['config']['platform']['php']);
-        $this->assertSame('>=8.3 <8.6', $aInstallerComposer['require']['php']);
+        $this->assertSame('>=8.3 <8.7', $aInstallerComposer['require']['php']);
         $this->assertStringContainsString(
             "PH7_REQUIRED_SERVER_VERSION', '8.3.0'",
             $this->readFile('_install/constants.php')
         );
         $this->assertStringContainsString(
-            "PH7_MAX_SERVER_VERSION', '8.6.0'",
+            "PH7_MAX_SERVER_VERSION', '8.7.0'",
             $this->readFile('_install/constants.php')
         );
         $this->assertStringContainsString(
@@ -98,13 +98,19 @@ final class ReleaseDeploymentTest extends TestCase
             $this->readFile('WebsiteChecker.php')
         );
         $this->assertStringContainsString(
-            "MAX_SERVER_VERSION = '8.6.0'",
+            "MAX_SERVER_VERSION = '8.7.0'",
             $this->readFile('WebsiteChecker.php')
         );
 
-        foreach (['composer.yml', 'phpstan.yml', 'test.yml'] as $sWorkflow) {
+        $this->assertStringContainsString(
+            "php-version: '8.3'",
+            $this->readFile('.github/workflows/composer.yml')
+        );
+
+        foreach (['phpstan.yml', 'test.yml'] as $sWorkflow) {
             $sWorkflowContents = $this->readFile('.github/workflows/' . $sWorkflow);
             $this->assertStringContainsString("'8.3'", $sWorkflowContents, $sWorkflow);
+            $this->assertStringContainsString("'8.6'", $sWorkflowContents, $sWorkflow);
             $this->assertStringNotContainsString("'8.2'", $sWorkflowContents, $sWorkflow);
         }
 

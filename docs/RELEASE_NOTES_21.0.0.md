@@ -41,9 +41,12 @@ until this release is published.
 
 ## Compatibility and upgrade
 
-The supported runtime on this staging branch is PHP 8.3–8.5. PHP 8.6 is a
-mandatory release check. The current stable HTML Purifier lock excludes it.
-Never force a platform check or remove the sanitiser. The release is on hold.
+This trial replaces HTML Purifier with Symfony HTML Sanitizer 7.4. Test stored
+articles, formatting, relative links and media on a private copy. Check the
+output before saving. Custom modules calling HTML Purifier directly need review.
+Rich text over 1 MiB raises a length exception before saving. Check large posts.
+PHP 8.6 remains a candidate pending the full application and installer matrix.
+Keep production on the supported PHP 8.3–8.5 range during evaluation.
 Bootstrap 3.4.1 also needs a maintained replacement or supported fixes for
 its [published advisories](https://github.com/advisories/GHSA-q58r-hwc8-rm9j).
 Retest the installer and custom themes before approving any migration.

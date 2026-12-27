@@ -47,7 +47,7 @@
     }
   },
   "require": {
-    "php": ">=8.3 <8.6",
+    "php": ">=8.3 <8.7",
     "ext-curl": "*",
     "ext-dom": "*",
     "ext-exif": "*",
@@ -66,7 +66,7 @@
     "ext-zlib": "*",
     "aws/aws-sdk-php": "^3.200",
     "bacon/bacon-qr-code": "^3.0",
-    "ezyang/htmlpurifier": "^4.19",
+    "symfony/html-sanitizer": "^7.4",
     "geoip2/geoip2": "^3.3",
     "guzzlehttp/guzzle": "^8",
     "ph-7/cute-link-names": "^2.0",

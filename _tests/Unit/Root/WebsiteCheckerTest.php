@@ -101,8 +101,8 @@ final class WebsiteCheckerTest extends TestCase
         return [
             'below minimum' => ['8.2.99', true],
             'minimum' => ['8.3.0', false],
-            'latest supported branch' => ['8.5.99', false],
-            'first unsupported branch' => ['8.6.0', true]
+            'latest supported branch' => ['8.6.99', false],
+            'first unsupported branch' => ['8.7.0', true]
         ];
     }
 

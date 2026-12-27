@@ -114,7 +114,7 @@ class DesignTest extends TestCase
 
         $this->assertIsString($sOutput);
         $this->assertStringContainsString('Apprise("', $sOutput);
-        $this->assertStringContainsString('\\u0022);alert', $sOutput);
+        $this->assertStringContainsString('\\u0026#34;);alert', $sOutput);
         $this->assertStringNotContainsString('onerror', $sOutput);
         $this->assertStringNotContainsString('</script><img', $sOutput);
         $this->assertStringNotContainsString($sPayload, $sOutput);
@@ -135,7 +135,7 @@ class DesignTest extends TestCase
 
         $this->assertIsString($sOutput);
         $this->assertStringContainsString('Apprise("', $sOutput);
-        $this->assertStringContainsString('\\u0022);alert', $sOutput);
+        $this->assertStringContainsString('\\u0026#34;);alert', $sOutput);
         $this->assertStringNotContainsString('onerror', $sOutput);
         $this->assertStringNotContainsString('</script><img', $sOutput);
         $this->assertStringNotContainsString($sPayload, $sOutput);
