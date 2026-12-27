@@ -37,6 +37,7 @@ if (!is_string($sOriginalConfig) || !is_string($sCookiePath)) {
 $aJourneys = [
     'homepage' => ['path' => '/', 'max_queries' => null, 'marker' => null],
     'member login' => ['path' => '/login', 'max_queries' => null, 'marker' => null],
+    'affiliate login' => ['path' => '/affiliate/home/login', 'max_queries' => null, 'marker' => null],
     'public signup' => ['path' => '/signup', 'max_queries' => null, 'marker' => 'form_join_user']
 ];
 $aAuthenticatedJourneys = [
@@ -125,6 +126,15 @@ function auditPage(
             if ($oHome->query($sForm)->length !== 1 || $oHome->query($sForm . $sAnimated)->length > 0) {
                 fail('The homepage must show ' . $sFormId . ' without waiting for an entrance animation.');
             }
+        }
+    }
+
+    if (in_array($sName, ['member login', 'affiliate login'], true)) {
+        $oLogin = htmlXPath($aResponse['body']);
+        $sEmail = '//input[@name="mail" and @type="email" and @required and @autocomplete="username"]';
+        $sPassword = '//input[@name="password" and @type="password" and @required and @autocomplete="current-password"]';
+        if ($oLogin->query($sEmail . '[not(@onblur)]')->length !== 1 || $oLogin->query($sPassword)->length !== 1) {
+            fail(ucfirst($sName) . ' must allow password managers to fill both fields without checking an account on blur.');
         }
     }
 
