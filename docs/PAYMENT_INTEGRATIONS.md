@@ -34,6 +34,12 @@ has had a full week. Use the two signup totals and the two payer counts to
 compare the same step on both weeks. A missing week means there is no rate to
 compare. A week with signups and zero qualifying payments has a rate of zero.
 
+For example, 30 of 50 paid one week and 35 of 70 the next. Five more members
+paid, yet the rate fell from 60% to 50%. The later group needed 42 payers
+to reach 60%. The report uses the original counts and rounds the required
+number up. This comparison cannot tell you why the rate changed or how much
+revenue you could recover. Small groups can swing with a single purchase.
+
 Only live PayPal membership checkouts started after joining and confirmed
 before the member’s seven-day anniversary qualify. The report reads local
 records. Deleted profiles, imports, test profiles and gaps in payment history
