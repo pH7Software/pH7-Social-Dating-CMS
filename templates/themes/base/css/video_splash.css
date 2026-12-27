@@ -62,14 +62,6 @@ footer {
     border: 0;
 }
 
-footer [role="contentinfo"] {
-    color: #fff;
-    background: rgba(24, 21, 34, .91);
-    border-top: 1px solid rgba(255, 255, 255, .18);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-}
-
 /* The project credit can be switched off independently of social links. */
 footer .ft_copy:not(:has(a)) {
     display: none;
@@ -109,36 +101,6 @@ footer .ft_copy p a:focus-visible {
 footer a:focus-visible {
     outline: 2px solid #fff;
     outline-offset: 3px;
-}
-
-footer .bottom_nav {
-    color: rgba(255, 255, 255, .4);
-}
-
-footer .bottom_nav > a,
-footer .ft_dm > .dropdown_item_css > a.dropdown_item {
-    display: inline-block;
-    padding: 8px 5px;
-    color: #fff !important; /* The base dropdown sets its own important link colour. */
-    text-decoration: none;
-}
-
-footer .bottom_nav > a:hover,
-footer .ft_dm > .dropdown_item_css > a.dropdown_item:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-}
-
-@media (max-width: 767.98px) {
-    footer [role="contentinfo"] {
-        gap: 4px 8px;
-        padding: 12px;
-    }
-
-    footer .bottom_nav {
-        flex-basis: 100%;
-        overflow-wrap: anywhere;
-    }
 }
 
 .show_dropdown li a {

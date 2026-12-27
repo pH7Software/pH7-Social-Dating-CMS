@@ -102,6 +102,7 @@ audit_page '_tools/theme-preview.html?theme=base&audit=1' '390,844' 'base theme 
 audit_page '_tools/splash-preview.html?audit=1' '1280,900' 'base splash desktop'
 audit_page '_tools/splash-preview.html?audit=1' '992,900' 'base splash desktop breakpoint'
 audit_page '_tools/splash-preview.html?audit=1' '1024,768' 'base splash small desktop'
+audit_page '_tools/splash-preview.html?audit=1' '1024,624' 'short splash with scrolling form'
 audit_page '_tools/splash-preview.html?audit=1' '1920,1080' 'base splash wide desktop'
 audit_page '_tools/splash-preview.html?audit=1' '390,844' 'base splash mobile'
 audit_page '_tools/splash-preview.html?audit=1' '320,740' 'base splash narrow mobile'
