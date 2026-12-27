@@ -66,6 +66,24 @@ that holds the scheduler's delay files. After a restore, check the first new
 run. If a time is stale, inspect the scheduler, the HTTP response and write
 permissions before running the job again. Keep the secret out of shared logs.
 
+### Check that jobs reached the end
+
+After all four jobs have run once on the updated code, schedule this check
+outside their usual run times. It includes the same start-time limits.
+
+```console
+php _tools/cli/ph7cms health:report --require-completed-cron --json
+```
+
+Each standard job records its start time again in a local `.txt.done` file
+when it reaches the end. A missing or mismatched record returns a non-zero
+exit code. Check whether the job is still running before investigating logs
+and write permissions. An interrupted run keeps its normal delay. Avoid
+retrying a job until you know which steps already ran.
+
+A job can finish after logging individual errors. Verify delivery separately
+and add `--require-scheduled-backup` to check the database archive.
+
 ### Verify the scheduled database archive
 
 If you use `option=backup` on the 96-hour Database job, run this on the
