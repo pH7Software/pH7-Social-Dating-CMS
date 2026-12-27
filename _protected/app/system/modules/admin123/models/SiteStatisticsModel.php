@@ -1,0 +1,145 @@
+<?php
+
+/**
+ * @author         Pierre-Henry Soria <hello@ph7builder.com>
+ * @copyright      (c) 2026, Pierre-Henry Soria and pH7Builder contributors.
+ * @license        MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
+ */
+
+declare(strict_types=1);
+
+namespace PH7;
+
+use PH7\Framework\Mvc\Model\Engine\Db;
+
+/** Calendar periods share the local clock used to write joinDate and lastActivity. */
+final class SiteStatisticsModel
+{
+    private const DATE_FORMAT = 'Y-m-d H:i:s';
+
+    /** @var array<string,string> */
+    private readonly array $aStarts;
+    private readonly string $sNow;
+
+    public function __construct(private readonly \DateTimeImmutable $oNow)
+    {
+        $oToday = $oNow->setTime(0, 0);
+        $this->sNow = $oNow->format(self::DATE_FORMAT);
+        $this->aStarts = [
+            'today' => $oToday->format(self::DATE_FORMAT),
+            'week' => $oToday->modify('monday this week')->format(self::DATE_FORMAT),
+            'month' => $oToday->modify('first day of this month')->format(self::DATE_FORMAT),
+            'year' => $oToday->setDate((int)$oToday->format('Y'), 1, 1)->format(self::DATE_FORMAT),
+        ];
+    }
+
+    /** @return array<string,array<string,array<string,int>>> */
+    public function accounts(): array
+    {
+        $aGroups = [
+            DbTableName::MEMBER => GenderTypeUserCore::GENDERS,
+            DbTableName::AFFILIATE => [GenderTypeUserCore::MALE, GenderTypeUserCore::FEMALE],
+            DbTableName::ADMIN => [GenderTypeUserCore::MALE, GenderTypeUserCore::FEMALE],
+        ];
+        $aReport = [];
+        foreach ($aGroups as $sTable => $aGenders) {
+            $aRows = $this->counts($sTable, ['joined' => 'joinDate', 'active' => 'lastActivity'], true);
+            foreach (['joined', 'active'] as $sMetric) {
+                $aTotals = array_fill_keys([...array_keys($this->aStarts), 'all'], 0);
+                $aValues = array_fill_keys($aGenders, $aTotals);
+                foreach ($aRows as $aRow) {
+                    foreach ($aTotals as $sPeriod => $iCount) {
+                        $iValue = (int)$aRow[$sMetric . '_' . $sPeriod];
+                        $aTotals[$sPeriod] += $iValue;
+                        if (isset($aValues[$aRow['sex']])) {
+                            $aValues[$aRow['sex']][$sPeriod] = $iValue;
+                        }
+                    }
+                }
+                $aReport[$sMetric][$sTable] = ['all' => $aTotals] + $aValues;
+            }
+        }
+
+        return $aReport;
+    }
+
+    /** @return array<string,array<string,int>> */
+    public function content(): array
+    {
+        $aData = [];
+        foreach ([
+            DbTableName::BLOG, DbTableName::NOTE, DbTableName::MESSAGE, DbTableName::COMMENT_PROFILE,
+            DbTableName::COMMENT_PICTURE, DbTableName::COMMENT_VIDEO, DbTableName::COMMENT_BLOG, DbTableName::COMMENT_NOTE
+        ] as $sTable) {
+            $sDate = $sTable === DbTableName::MESSAGE ? 'sendDate' : 'createdDate';
+            $aRow = $this->counts($sTable, ['items' => $sDate], false)[0];
+            foreach ([...array_keys($this->aStarts), 'all'] as $sPeriod) {
+                $aData[$sTable][$sPeriod] = (int)$aRow['items_' . $sPeriod];
+            }
+        }
+
+        return $aData;
+    }
+
+    /** @return array<string,array<string,int>> */
+    public function dailyRegistrations(): array
+    {
+        $aDays = [];
+        for ($iDays = 6; $iDays >= 0; --$iDays) {
+            $sDate = $this->oNow->modify("-$iDays days")->format('Y-m-d');
+            $aDays[$sDate] = array_fill_keys(['all', ...GenderTypeUserCore::GENDERS], 0);
+        }
+
+        $oQuery = Db::getInstance()->prepare(
+            'SELECT DATE(joinDate) AS joined, sex, COUNT(*) AS registrations FROM' . Db::prefix(DbTableName::MEMBER) .
+            'WHERE joinDate BETWEEN ? AND ? AND username <> ? GROUP BY DATE(joinDate), sex'
+        );
+        $oQuery->execute([array_key_first($aDays) . ' 00:00:00', $this->sNow, PH7_GHOST_USERNAME]);
+        while ($aRow = $oQuery->fetch(\PDO::FETCH_ASSOC)) {
+            $sDate = $aRow['joined'];
+            $iCount = (int)$aRow['registrations'];
+            $aDays[$sDate]['all'] += $iCount;
+            if (isset(GenderTypeUserCore::GENDERS[$aRow['sex']])) {
+                $aDays[$sDate][$aRow['sex']] = $iCount;
+            }
+        }
+
+        return $aDays;
+    }
+
+    /**
+     * One pass per table. Identifiers come only from the fixed mappings above.
+     * Imported rows without dates count towards inventory, never towards activity or a calendar period.
+     *
+     * @param array<string,string> $aColumns
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function counts(string $sTable, array $aColumns, bool $bAccounts): array
+    {
+        $aSelect = $bAccounts ? ['sex'] : [];
+        $aParams = [];
+        foreach ($aColumns as $sKey => $sDate) {
+            foreach ($this->aStarts as $sPeriod => $sStart) {
+                $aSelect[] = "COUNT(CASE WHEN $sDate BETWEEN ? AND ? THEN 1 END) AS {$sKey}_$sPeriod";
+                $aParams[] = $sStart;
+                $aParams[] = $this->sNow;
+            }
+            $sUnknown = $sKey === 'active' ? '' : " OR $sDate IS NULL";
+            $aSelect[] = "COUNT(CASE WHEN $sDate <= ?$sUnknown THEN 1 END) AS {$sKey}_all";
+            $aParams[] = $this->sNow;
+        }
+
+        $sSql = 'SELECT ' . implode(', ', $aSelect) . ' FROM' . Db::prefix($sTable);
+        if ($bAccounts) {
+            $sSql .= 'WHERE username <> ? GROUP BY sex';
+            $aParams[] = PH7_GHOST_USERNAME;
+        } elseif ($sTable === DbTableName::NOTE) {
+            $sSql .= 'WHERE approved = 1';
+        }
+        $oQuery = Db::getInstance()->prepare($sSql);
+        $oQuery->execute($aParams);
+
+        return $oQuery->fetchAll(\PDO::FETCH_ASSOC);
+    }
+}

@@ -314,6 +314,15 @@ function auditAdminJourneys(string $sBaseUrl): void
         $aFields['captcha'] = captchaAnswerFromSession($sAdminCookie);
         request($sAdminUrl, $sAdminCookie, $aFields);
 
+        foreach (['index', 'stat'] as $sAction) {
+            $aReport = request($sBaseUrl . '/admin123/main/' . $sAction, $sAdminCookie);
+            assertJourneyResponse('admin ' . $sAction, $aReport, ['marker' => 'site-statistics-title'], false);
+            $oReport = htmlXPath($aReport['body']);
+            if ($oReport->query('//section[@aria-labelledby="site-statistics-title"]//time')->length !== 7) {
+                fail('The registration report must render all seven calendar days.');
+            }
+        }
+
         $aSettings = request($sBaseUrl . '/admin123/setting/general', $sAdminCookie);
         assertJourneyResponse('general settings', $aSettings, ['marker' => 'form_setting'], false);
         $oSettings = htmlXPath($aSettings['body']);
