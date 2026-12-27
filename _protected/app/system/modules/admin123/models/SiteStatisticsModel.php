@@ -84,11 +84,13 @@ final class SiteStatisticsModel
     /**
      * Keep today in the live chart, but compare only complete days in site time.
      *
-     * @return array{days: array<string,array<string,int>>, weeks: list<array<string,int|string>>}
+     * Pending counts reflect current account status. The activation date is unknown.
+     *
+     * @return array{days: array<string,array<string,int>>, weeks: list<array<string,int|string>>, pending: array<string,int>}
      */
     public function registrationReport(): array
     {
-        $aDays = $this->registrationHistory();
+        ['days' => $aDays, 'pending' => $aPending] = $this->registrationHistory();
         $aWeeks = [];
         $aCompleteDays = array_slice($aDays, 0, -1, true);
         foreach (array_chunk($aCompleteDays, 7, true) as $aWeek) {
@@ -99,10 +101,14 @@ final class SiteStatisticsModel
             $aWeeks[] = $aTotals;
         }
 
-        return ['days' => array_slice($aDays, -7, null, true), 'weeks' => array_reverse($aWeeks)];
+        return [
+            'days' => array_slice($aDays, -7, null, true),
+            'weeks' => array_reverse($aWeeks),
+            'pending' => $aPending
+        ];
     }
 
-    /** @return array<string,array<string,int>> */
+    /** @return array{days: array<string,array<string,int>>, pending: array<string,int>} */
     private function registrationHistory(): array
     {
         $aDays = [];
@@ -111,9 +117,18 @@ final class SiteStatisticsModel
             $aDays[$sDate] = array_fill_keys(['all', ...GenderTypeUserCore::GENDERS], 0);
         }
 
+        $aSteps = [
+            RegistrationCore::EMAIL_ACTIVATION => 'email',
+            RegistrationCore::MANUAL_ACTIVATION => 'manual',
+            RegistrationCore::SMS_ACTIVATION => 'sms'
+        ];
+        $aPending = array_fill_keys($aSteps, 0);
+        // Match the newest complete week in the table, skipping today.
+        $aLatestWeek = array_slice($aDays, -8, 7, true);
+
         $oQuery = Db::getInstance()->prepare(
-            'SELECT DATE(joinDate) AS joined, sex, COUNT(*) AS registrations FROM' . Db::prefix(DbTableName::MEMBER) .
-            'WHERE joinDate BETWEEN ? AND ? AND username <> ? GROUP BY DATE(joinDate), sex'
+            'SELECT DATE(joinDate) AS joined, sex, active, ban, COUNT(*) AS registrations FROM' . Db::prefix(DbTableName::MEMBER) .
+            'WHERE joinDate BETWEEN ? AND ? AND username <> ? GROUP BY DATE(joinDate), sex, active, ban'
         );
         $oQuery->execute([array_key_first($aDays) . ' 00:00:00', $this->sNow, PH7_GHOST_USERNAME]);
         while ($aRow = $oQuery->fetch(\PDO::FETCH_ASSOC)) {
@@ -121,11 +136,16 @@ final class SiteStatisticsModel
             $iCount = (int)$aRow['registrations'];
             $aDays[$sDate]['all'] += $iCount;
             if (isset(GenderTypeUserCore::GENDERS[$aRow['sex']])) {
-                $aDays[$sDate][$aRow['sex']] = $iCount;
+                $aDays[$sDate][$aRow['sex']] += $iCount;
+            }
+
+            $sStep = $aSteps[$aRow['active']] ?? null;
+            if ($sStep !== null && (int)$aRow['ban'] === 0 && isset($aLatestWeek[$sDate])) {
+                $aPending[$sStep] += $iCount;
             }
         }
 
-        return $aDays;
+        return ['days' => $aDays, 'pending' => $aPending];
     }
 
     /**

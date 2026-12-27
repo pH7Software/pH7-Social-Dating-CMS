@@ -569,6 +569,16 @@ function assertRegistrationCounts(DOMXPath $oReport, string $sAction): void
     assertReportCells($oReport, $aWeeks->item(0), [9, 1, 5, 3], "$sAction last seven full days");
     assertReportCells($oReport, $aWeeks->item(1), [2, 0, 0, 2], "$sAction preceding seven days");
 
+    $sPending = $sSection . '//div[@id="pending-activations"]';
+    $sRange = $oToday->modify('-7 days')->format('Y-m-d') . ' to ' . $oToday->modify('-1 day')->format('Y-m-d');
+    if (!str_contains($oReport->evaluate("normalize-space($sPending/p[1])"), $sRange)
+        || $oReport->evaluate("normalize-space(($sPending//strong)[1])") !== 'Awaiting email confirmation: 2'
+        || $oReport->evaluate("normalize-space(($sPending//strong)[2])") !== 'Awaiting admin approval: 1'
+        || $oReport->evaluate("normalize-space(($sPending//strong)[3])") !== 'Awaiting SMS verification: 1'
+    ) {
+        fail("Unexpected pending activation counts or signup period on admin $sAction.");
+    }
+
     // Calendar cutoffs as days ago, including day zero. The seven membership
     // fixtures have no signup date and default to female, so count only for all time.
     $aCutoffs = [0, (int)$oToday->format('N') - 1, (int)$oToday->format('j') - 1, (int)$oToday->format('z')];
