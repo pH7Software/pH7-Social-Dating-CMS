@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 const MAX_ROUND_TRIP_SECONDS = 4.0;
 const MEMBER_EMAIL = 'release-member@ph7builder.test';
+const COMPOSE_FORM = '//form[@id="form_compose_mail"]';
+const TEST_SUBJECT = 'saturday walking group at noon';
+const TEST_MESSAGE = 'A private test message.';
 
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -41,10 +44,11 @@ $aAuthenticatedJourneys = [
     'member rating' => ['path' => '/hot-or-not', 'max_queries' => 100, 'marker' => 'HotOrNot Party'],
     'member profile' => ['path' => '/@release-profile', 'max_queries' => 120, 'marker' => 'release-profile'],
     'member dashboard' => ['path' => '/user/account/index', 'max_queries' => 120, 'marker' => 'release-member'],
-    'member inbox' => ['path' => '/mail', 'max_queries' => 100, 'marker' => null]
+    'member inbox' => ['path' => '/mail', 'max_queries' => 100, 'marker' => TEST_MESSAGE]
 ];
 
 $iExitCode = 0;
+$sSenderCookie = null;
 try {
     enableDevelopmentMode($sConfigPath, $sOriginalConfig);
 
@@ -56,6 +60,12 @@ try {
     auditEmptyMemberSearch($sBaseUrl, $sCookiePath);
     signIn($sBaseUrl, $sCookiePath, $sMemberPassword);
 
+    $sSenderCookie = tempnam(sys_get_temp_dir(), 'ph7-report-sender-');
+    if (!is_string($sSenderCookie)) {
+        fail('Could not initialise the test sender session.');
+    }
+    sendFirstMessage($sBaseUrl, $sSenderCookie, $sMemberPassword);
+
     foreach ($aAuthenticatedJourneys as $sName => $aJourney) {
         warmPage($sName, $sBaseUrl, $sCookiePath, $aJourney);
     }
@@ -65,7 +75,14 @@ try {
     }
 
     assertCheckoutReportHidden($sBaseUrl, $sCookiePath);
-    auditMessageReport($sBaseUrl, $sCookiePath, $sMemberPassword);
+
+    [$sInboxUrl, $sReceived] = openTestMessage($sBaseUrl, $sCookiePath, '/mail', TEST_MESSAGE);
+    [$sOutboxUrl] = openTestMessage($sBaseUrl, $sSenderCookie, '/mail/main/outbox', TEST_MESSAGE);
+    auditMemberReply($sBaseUrl, $sCookiePath, $sSenderCookie, $sReceived);
+    auditMessagePrivacy($sBaseUrl, $sInboxUrl, $sOutboxUrl, $sMemberPassword);
+    auditMessageReport($sBaseUrl, $sCookiePath, $sSenderCookie, $sReceived);
+    fwrite(STDOUT, "PASS: members exchanged messages and only the recipient could report the original once.\n");
+
     auditAdminJourneys($sBaseUrl);
 
     fwrite(STDOUT, "Installed application performance audit passed.\n");
@@ -76,6 +93,9 @@ try {
     if (file_put_contents($sConfigPath, $sOriginalConfig) === false) {
         fwrite(STDERR, "The installed application audit could not restore production mode.\n");
         $iExitCode = 1;
+    }
+    if (is_string($sSenderCookie)) {
+        @unlink($sSenderCookie);
     }
     @unlink($sCookiePath);
 }
@@ -179,19 +199,77 @@ function signIn(
     }
 }
 
-function auditMessageReport(string $sBaseUrl, string $sCookiePath, string $sMemberPassword): void
+function sendFirstMessage(string $sBaseUrl, string $sSenderCookie, string $sMemberPassword): void
 {
-    $aInbox = request($sBaseUrl . '/mail', $sCookiePath);
-    $sMessageUrl = htmlXPath($aInbox['body'])->evaluate(
-        'string(//a[div[@class="subject" and normalize-space()="Report fixture"]]/@href)'
+    signIn($sBaseUrl, $sSenderCookie, $sMemberPassword, 'release-profile@ph7builder.test');
+    $aPage = request($sBaseUrl . '/user/account/index', $sSenderCookie);
+    assertJourneyResponse('first message sender', $aPage, ['marker' => 'release-profile'], true);
+
+    $sComposeUrl = $sBaseUrl . '/mail/compose';
+    $aCompose = request($sComposeUrl, $sSenderCookie);
+    $sMaxLength = htmlXPath($aCompose['body'])->evaluate(
+        'string(' . COMPOSE_FORM . '//input[@name="title"]/@maxlength)'
     );
-    if (!is_string($sMessageUrl) || !str_starts_with($sMessageUrl, $sBaseUrl . '/')) {
-        fail('The installed inbox did not show the report fixture.');
+    if ($sMaxLength !== '30') {
+        fail('Compose must limit the subject to the 30 characters the mailbox can store.');
     }
 
-    $aMessage = request($sMessageUrl, $sCookiePath);
-    assertJourneyResponse('recipient private message', $aMessage, ['marker' => 'A private test message.'], true);
-    $sReportUrl = htmlXPath($aMessage['body'])->evaluate('string(//a[normalize-space()="Report message"]/@href)');
+    $aFields = hiddenFormFields($aCompose['body'], COMPOSE_FORM);
+    $aFields['recipient'] = 'release-member';
+    $aFields['title'] = TEST_SUBJECT;
+    $aFields['message'] = TEST_MESSAGE;
+    $aSent = request($sComposeUrl, $sSenderCookie, $aFields);
+    assertJourneyResponse('send message', $aSent, ['marker' => null], true);
+}
+
+function openTestMessage(
+    string $sBaseUrl,
+    string $sCookiePath,
+    string $sFolder,
+    string $sBody
+): array {
+    $aList = request($sBaseUrl . $sFolder, $sCookiePath);
+    $sLink = htmlXPath($aList['body'])->evaluate(
+        sprintf('string(//a[div[@class="subject" and normalize-space()="%s"]]/@href)', TEST_SUBJECT)
+    );
+    if (!is_string($sLink) || !str_starts_with($sLink, $sBaseUrl . '/')) {
+        fail(sprintf('Could not find the test message in %s.', $sFolder));
+    }
+
+    $aMessage = request($sLink, $sCookiePath);
+    assertJourneyResponse('private message in ' . $sFolder, $aMessage, ['marker' => $sBody], true);
+    if (!str_contains($aMessage['body'], TEST_SUBJECT)) {
+        fail('The open message did not show the full subject.');
+    }
+
+    return [$sLink, $aMessage['body']];
+}
+
+function auditMemberReply(string $sBaseUrl, string $sCookiePath, string $sSenderCookie, string $sReceived): void
+{
+    $sReplyUrl = htmlXPath($sReceived)->evaluate('string(//a[normalize-space()="Reply"]/@href)');
+    if (!is_string($sReplyUrl) || !str_starts_with($sReplyUrl, $sBaseUrl . '/')) {
+        fail('The recipient could not open a reply from the received message.');
+    }
+
+    $aForm = request($sReplyUrl, $sCookiePath);
+    $aFields = hiddenFormFields($aForm['body'], COMPOSE_FORM);
+    $oForm = htmlXPath($aForm['body']);
+    $aFields['recipient'] = $oForm->evaluate('string(' . COMPOSE_FORM . '//input[@name="recipient"]/@value)');
+    $aFields['title'] = $oForm->evaluate('string(' . COMPOSE_FORM . '//input[@name="title"]/@value)');
+    if ($aFields['recipient'] !== 'release-profile' || $aFields['title'] !== TEST_SUBJECT) {
+        fail('Reply did not fill in the original sender and subject.');
+    }
+
+    $aFields['message'] = 'Thanks for your invitation.';
+    $aReply = request($sReplyUrl, $sCookiePath, $aFields);
+    assertJourneyResponse('reply to a message', $aReply, ['marker' => null], true);
+    openTestMessage($sBaseUrl, $sSenderCookie, '/mail', $aFields['message']);
+}
+
+function auditMessageReport(string $sBaseUrl, string $sCookiePath, string $sSenderCookie, string $sReceived): void
+{
+    $sReportUrl = htmlXPath($sReceived)->evaluate('string(//a[normalize-space()="Report message"]/@href)');
     if (!is_string($sReportUrl) || !str_starts_with($sReportUrl, $sBaseUrl . '/')) {
         fail('The received message did not link to its report form.');
     }
@@ -212,46 +290,18 @@ function auditMessageReport(string $sBaseUrl, string $sCookiePath, string $sMemb
         $aPage = request($sReportUrl, $sCookiePath);
     }
 
-    $sSenderCookie = tempnam(sys_get_temp_dir(), 'ph7-report-sender-');
-    if (!is_string($sSenderCookie)) {
-        fail('Could not initialise the test sender session.');
+    $aDenied = request($sReportUrl, $sSenderCookie);
+    if ($aDenied['status'] !== 404 || str_contains($aDenied['body'], 'id="report-message-form"')) {
+        fail('A sender could open the recipient’s message report form.');
     }
-
-    try {
-        signIn($sBaseUrl, $sSenderCookie, $sMemberPassword, 'release-profile@ph7builder.test');
-        // Confirm this is the authenticated sender, rather than a guest rejected by the login gate.
-        $aPage = request($sBaseUrl . '/user/account/index', $sSenderCookie);
-        assertJourneyResponse('report fixture sender', $aPage, ['marker' => 'release-profile'], true);
-        auditMessagePrivacy($sBaseUrl, $sMessageUrl, $sSenderCookie, $sMemberPassword);
-        $aDenied = request($sReportUrl, $sSenderCookie);
-        if ($aDenied['status'] !== 404 || str_contains($aDenied['body'], 'id="report-message-form"')) {
-            fail('A sender could open the recipient’s message report form.');
-        }
-    } finally {
-        @unlink($sSenderCookie);
-    }
-
-    fwrite(STDOUT, "PASS: received message report, CSRF, repeat submission, and recipient access.\n");
 }
 
 function auditMessagePrivacy(
     string $sBaseUrl,
     string $sInboxMessageUrl,
-    string $sSenderCookie,
+    string $sOutboxMessageUrl,
     string $sMemberPassword
 ): void {
-    $sPrivateSubject = 'Report fixture';
-    $sPrivateMessage = 'A private test message.';
-    $aOutbox = request($sBaseUrl . '/mail/main/outbox', $sSenderCookie);
-    $sOutboxMessageUrl = htmlXPath($aOutbox['body'])->evaluate(
-        'string(//a[div[@class="subject" and normalize-space()="Report fixture"]]/@href)'
-    );
-    if (!is_string($sOutboxMessageUrl) || !str_starts_with($sOutboxMessageUrl, $sBaseUrl . '/')) {
-        fail('The sender could not find the private message in the outbox.');
-    }
-    $aSentMessage = request($sOutboxMessageUrl, $sSenderCookie);
-    assertJourneyResponse('sender private message', $aSentMessage, ['marker' => $sPrivateMessage], true);
-
     $sOutsiderCookie = tempnam(sys_get_temp_dir(), 'ph7-mail-outsider-');
     $sGuestCookie = tempnam(sys_get_temp_dir(), 'ph7-mail-guest-');
     if (!is_string($sOutsiderCookie) || !is_string($sGuestCookie)) {
@@ -270,13 +320,13 @@ function auditMessagePrivacy(
 
         foreach ([$sInboxMessageUrl, $sOutboxMessageUrl] as $sUrl) {
             $aDenied = request($sUrl, $sOutsiderCookie);
-            if (str_contains($aDenied['body'], $sPrivateSubject) || str_contains($aDenied['body'], $sPrivateMessage)) {
+            if (str_contains($aDenied['body'], TEST_SUBJECT) || str_contains($aDenied['body'], TEST_MESSAGE)) {
                 fail('An unrelated member could read a private message.');
             }
             assertJourneyResponse('unrelated member message denial', $aDenied, ['marker' => 'That message was not found.'], true);
 
             $aGuest = request($sUrl, $sGuestCookie);
-            if (str_contains($aGuest['body'], $sPrivateSubject) || str_contains($aGuest['body'], $sPrivateMessage)) {
+            if (str_contains($aGuest['body'], TEST_SUBJECT) || str_contains($aGuest['body'], TEST_MESSAGE)) {
                 fail('An unauthenticated visitor could read a private message.');
             }
             assertJourneyResponse('anonymous message denial', $aGuest, ['marker' => 'form_login_user'], false);
@@ -439,7 +489,7 @@ function auditAdminJourneys(string $sBaseUrl): void
         $aReport = request($sReportUrl, $sAdminCookie);
         assertJourneyResponse('moderator message report', $aReport, ['marker' => 'Reported message'], false);
         if (!str_contains($aReport['body'], 'Please review this test message.')
-            || !str_contains($aReport['body'], 'A private test message.')
+            || !str_contains($aReport['body'], TEST_MESSAGE)
         ) {
             fail('The moderator report did not show the reason and the selected message.');
         }
