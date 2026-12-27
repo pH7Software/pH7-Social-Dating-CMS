@@ -44,9 +44,9 @@
     border-radius: 0;
 }
 
-.msg_content .label {
-    display: inline-block;
+.msg_content .correspondent {
     margin-bottom: 4px;
+    color: var(--ph7-text-muted, #666);
 }
 
 .msg_content .subject {

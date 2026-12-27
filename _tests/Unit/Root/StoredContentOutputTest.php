@@ -169,6 +169,7 @@ final class StoredContentOutputTest extends TestCase
         $bCanReply = $iCorrespondent > 1 && $iSender !== 2 && $sUsername !== null && $sUsername !== 'admin';
         $this->assertSame($bCanReply ? 1 : 0, $oXPath->query('//div[@class="action"]/a[normalize-space()="Reply"]')->length);
         $sAvatarUsername = $iCorrespondent === 0 ? 'admin' : ($sUsername ?? '');
+        $this->assertSame($sAvatarUsername, $oXPath->evaluate('normalize-space(//div[@class="correspondent"]/text()[1])'));
         $this->assertSame($sAvatarUsername, $oXPath->query('//*[@data-avatar-username]')->item(0)->getAttribute('data-avatar-username'));
 
         $sAction = $bAdmin || $sFolder !== 'inbox' ? 'setdelete' : 'settrash';

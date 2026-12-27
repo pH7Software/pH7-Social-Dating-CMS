@@ -39,9 +39,12 @@
                         <a class="content" title="{lang 'See more'}" href="{{ $design->url('mail','main',$slug_url,$msg->messageId) }}">
                     {/if}
 
-                    {if $msg->status == MailModel::UNREAD_STATUS}
-                        <span class="label label-primary">{lang 'New'}</span>
-                    {/if}
+                    <div class="correspondent">
+                        {% escape($username_sender) %}
+                        {if $msg->status == MailModel::UNREAD_STATUS}
+                            <span class="label label-primary">{lang 'New'}</span>
+                        {/if}
+                    </div>
                     <div class="subject">{subject_html}</div>
                     <div class="message">{message_preview}</div>
 
