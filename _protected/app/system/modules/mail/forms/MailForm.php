@@ -1,9 +1,9 @@
 <?php
+
 /**
  * @author         Pierre-Henry Soria <hello@ph7builder.com>
  * @copyright      (c) 2012-2020, Pierre-Henry Soria. All Rights Reserved.
  * @license        MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
- * @package        PH7 / App / System / Module / Mail / Form
  */
 
 namespace PH7;
@@ -22,17 +22,19 @@ use PH7\Framework\Url\Header;
 
 class MailForm
 {
+    private const SUBJECT_MAX_LENGTH = 30;
+
     public static function display()
     {
         if (isset($_POST['submit_compose_mail'])) {
             if (\PFBC\Form::isValid('form_compose_mail')) {
-                new MailFormProcess;
+                new MailFormProcess();
             }
 
             Header::redirect();
         }
 
-        $oHttpRequest = new HttpRequest;
+        $oHttpRequest = new HttpRequest();
         $sRecipient = $oHttpRequest->get('recipient');
 
         $oForm = new \PFBC\Form('form_compose_mail');
@@ -56,9 +58,9 @@ class MailForm
                 'title',
                 [
                     'id' => 'str_title',
-                    'onblur' => 'CValid(this.value,this.id,2,60)',
+                    'onblur' => 'CValid(this.value,this.id,2,' . self::SUBJECT_MAX_LENGTH . ')',
                     'value' => self::getSubjectValue($oHttpRequest),
-                    'validation' => new Str(2, 60),
+                    'validation' => new Str(2, self::SUBJECT_MAX_LENGTH),
                     'required' => 1
                 ]
             )
@@ -106,13 +108,15 @@ class MailForm
         $oForm->render();
     }
 
-    private static function getSubjectValue(HttpRequest $oHttpRequest)
+    private static function getSubjectValue(HttpRequest $oHttpRequest): string
     {
-        $sSubjectValue = '';
-        if ($oHttpRequest->getExists('title')) {
-            $sSubjectValue = t('RE: ') . str_replace('-', ' ', $oHttpRequest->get('title'));
+        if (!$oHttpRequest->getExists('title')) {
+            return '';
         }
 
-        return $sSubjectValue;
+        $sSubject = str_replace('-', ' ', $oHttpRequest->get('title'));
+        $sReply = t('RE: ') . $sSubject;
+
+        return mb_strlen($sReply, PH7_ENCODING) <= self::SUBJECT_MAX_LENGTH ? $sReply : $sSubject;
     }
 }

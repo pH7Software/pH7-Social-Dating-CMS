@@ -169,6 +169,7 @@ final class StoredContentOutputTest extends TestCase
         $bCanReply = $iCorrespondent > 1 && $iSender !== 2 && $sUsername !== null && $sUsername !== 'admin';
         $this->assertSame($bCanReply ? 1 : 0, $oXPath->query('//div[@class="action"]/a[normalize-space()="Reply"]')->length);
         $sAvatarUsername = $iCorrespondent === 0 ? 'admin' : ($sUsername ?? '');
+        $this->assertSame($sAvatarUsername, $oXPath->evaluate('normalize-space(//div[@class="correspondent"]/text()[1])'));
         $this->assertSame($sAvatarUsername, $oXPath->query('//*[@data-avatar-username]')->item(0)->getAttribute('data-avatar-username'));
 
         $sAction = $bAdmin || $sFolder !== 'inbox' ? 'setdelete' : 'settrash';
@@ -221,11 +222,11 @@ final class StoredContentOutputTest extends TestCase
         }
 
         $sPrefix = str_repeat('你', 49);
-        $sTitle = str_repeat('é', 19) . '界末';
+        $sTitle = str_repeat('é', 29) . '界末';
         foreach ([false, true] as $bAdmin) {
             $aCases[($bAdmin ? 'admin: ' : 'member: ') . 'Unicode preview'] = [
                 $bAdmin, $sPrefix . '&amp;後', $sPrefix . '&後',
-                $sTitle, str_repeat('é', 19) . '界', $sPrefix . '&'
+                $sTitle, str_repeat('é', 29) . '界', $sPrefix . '&'
             ];
             $aCases[($bAdmin ? 'admin: ' : 'member: ') . 'encoded subject'] = [
                 $bAdmin, 'Message', 'Message',

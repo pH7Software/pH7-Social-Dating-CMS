@@ -42,8 +42,11 @@ The command performs the following checks against one commit:
 10. Signs in through the packaged member form and enforces query-count and
     warm-cache round-trip budgets on discovery, profile, dashboard, and inbox
     pages. The first request also verifies each journey while compiling caches.
-    Verifies private-message access using independent sessions for the sender,
-    recipient, unrelated member and an anonymous visitor.
+    A sender composes a message with a 30-character subject before the inbox
+    check. The recipient opens it and replies using the prefilled recipient
+    and full subject. The sender opens the reply. Separate sessions check access
+    for both participants, an unrelated member and a guest. The gate also
+    checks that the recipient can report it once and a moderator can review it.
 
 The gate uses isolated temporary databases and removes them on exit. Set
 `PH7_RELEASE_OUTPUT_DIRECTORY` to retain artefacts at a specific location. The
