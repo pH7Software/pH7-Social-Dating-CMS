@@ -1,37 +1,39 @@
-<table class="center">
-    <tr>
-        <th>{lang 'Group ID#'}</th>
-        <th>{lang 'Name'}</th>
-        <th>{lang 'Price (%0%)', $config->values['module.setting']['currency_code']}</th>
-        <th>{lang 'Expiration'}</th>
-        <th>{lang 'Active'}</th>
-        <th>{lang 'Action'}</th>
-    </tr>
-
-    {each $membership in $memberships}
+<div id="membership-plans" class="table-responsive" role="region" aria-label="{lang 'Memberships List'}" tabindex="0">
+    <table class="table table-striped">
         <tr>
-            <td>{% $membership->groupId %}</td>
-            <td>{% escape($membership->name) %}</td>
-            <td>{% $membership->price %}</td>
-            <td>
-                {if $membership->expirationDays == 0}
-                    {lang 'Never'}
-                {else}
-                    {% $membership->expirationDays %}
-                {/if}
-            </td>
-            <td>{if $membership->enable == 1} <span class="green1">{lang 'Enable'}</span> {else} <span class="red">{lang 'Disable'}</span> {/if}</td>
-            <td>
-                <a href="{{ $design->url('payment', 'admin', 'editmembership', $membership->groupId) }}">{lang 'Edit'}</a> |
-                {if !GroupId::undeletable($membership->groupId)}
-                    {{ $design->popupLinkConfirm(t('Delete (Irreversible!)'), 'payment', 'admin', 'deletemembership', $membership->groupId) }}
-                {else}
-                    <span class="gray">{lang 'Not deletable'}</span>
-                {/if}
-            </td>
+            <th>{lang 'Group ID#'}</th>
+            <th>{lang 'Name'}</th>
+            <th>{lang 'Price (%0%)', $config->values['module.setting']['currency_code']}</th>
+            <th>{lang 'Expiration'}</th>
+            <th>{lang 'Active'}</th>
+            <th>{lang 'Action'}</th>
         </tr>
-    {/each}
-</table>
+
+        {each $membership in $memberships}
+            <tr>
+                <td>{% $membership->groupId %}</td>
+                <td>{% escape($membership->name) %}</td>
+                <td>{% $membership->price %}</td>
+                <td>
+                    {if $membership->expirationDays == 0}
+                        {lang 'Never'}
+                    {else}
+                        {% $membership->expirationDays %}
+                    {/if}
+                </td>
+                <td>{if $membership->enable == 1} <span class="green1">{lang 'Enable'}</span> {else} <span class="red">{lang 'Disable'}</span> {/if}</td>
+                <td>
+                    <a href="{{ $design->url('payment', 'admin', 'editmembership', $membership->groupId) }}">{lang 'Edit'}</a> |
+                    {if !GroupId::undeletable($membership->groupId)}
+                        {{ $design->popupLinkConfirm(t('Delete (Irreversible!)'), 'payment', 'admin', 'deletemembership', $membership->groupId) }}
+                    {else}
+                        <span class="gray">{lang 'Not deletable'}</span>
+                    {/if}
+                </td>
+            </tr>
+        {/each}
+    </table>
+</div>
 
 <div class="s_tMarg center">
     <hr />
@@ -41,3 +43,127 @@
         </a>
     </p>
 </div>
+
+<section id="checkout-activity" class="panel panel-default">
+    <div class="panel-heading">
+        <h3 class="panel-title">
+            {if $checkout_days}
+                {lang 'Live PayPal checkouts started in the last %0% days', $checkout_days}
+            {else}
+                {lang 'Live PayPal payments in the last two full months'}
+            {/if}
+        </h3>
+    </div>
+    <div class="panel-body">
+        <div class="list-group">
+            <a class="list-group-item{if $checkout_days == 7} active{/if}"
+               href="{{ $design->url('payment', 'admin', 'membershiplist') }}#checkout-activity"
+               {if $checkout_days == 7}aria-current="page"{/if}>
+                {lang 'Last 7 days'}
+            </a>
+            <a class="list-group-item{if $checkout_days == 30} active{/if}"
+               href="{{ $design->url('payment', 'admin', 'membershiplist') }}?days=30#checkout-activity"
+               {if $checkout_days == 30}aria-current="page"{/if}>
+                {lang 'Last 30 days and first-week payments'}
+            </a>
+            <a class="list-group-item{if !$checkout_days} active{/if}"
+               href="{{ $design->url('payment', 'admin', 'membershiplist') }}?period=months#checkout-activity"
+               {if !$checkout_days}aria-current="page"{/if}>
+                {lang 'Compare two full months'}
+            </a>
+        </div>
+        {if !$checkout_available}
+            <p>{lang 'Checkout history is unavailable. Check the database upgrade status.'}</p>
+        {elseif !$checkout_days}
+            <p>{lang 'Live PayPal payments confirmed in %0% and %1%, before refunds and fees.', escape($checkout_months['earlier']), escape($checkout_months['later'])}</p>
+            {if empty($checkout_months['rows'])}
+                <p>{lang 'No confirmed payments on file for either month.'}</p>
+            {else}
+                {each $row in $checkout_months['rows']}
+                    <h4>{% escape($row->currency) %}</h4>
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <strong>{% escape($checkout_months['earlier']) %}</strong>
+                            <p>{lang 'Gross: %0%', escape((string)$row->earlier_gross)}<br />
+                                {lang 'Paying members: %0%', (int)$row->earlier_payers}</p>
+                        </div>
+                        <div class="col-sm-6">
+                            <strong>{% escape($checkout_months['later']) %}</strong>
+                            <p>{lang 'Gross: %0%', escape((string)$row->later_gross)}<br />
+                                {lang 'Paying members: %0%', (int)$row->later_payers}</p>
+                        </div>
+                    </div>
+                    {if $row->earlier_payers > 0}
+                        <p><strong>{lang '%0% of %1% members who paid in %2% paid again in %3%.', (int)$row->both_payers, (int)$row->earlier_payers, escape($checkout_months['earlier']), escape($checkout_months['later'])}</strong>
+                            {lang 'They paid %0% of the second month’s %1% total.', escape((string)$row->repeat_gross), escape((string)$row->later_gross)}
+                        </p>
+                    {else}
+                        <p>{lang 'Nobody paid in this currency in the earlier month. There is no group to compare.'}</p>
+                    {/if}
+                {/each}
+                <p>{lang 'A member can pay twice for a plan change or skip a month on a longer plan. Compare plan lengths before following up.'}</p>
+                <a href="#membership-plans">{lang 'Review plan lengths'}</a>
+            {/if}
+        {elseif empty($checkout_activity)}
+            <p>{lang 'No live PayPal checkouts recorded for this period.'}</p>
+        {else}
+            {each $row in $checkout_activity}
+                <h4>
+                    {% escape($row->currency) %} {% escape((string)$row->gross) %}
+                    <small>{lang 'Gross before refunds and fees'}</small>
+                </h4>
+                <dl class="row">
+                    <div class="col-xs-6 col-sm-3">
+                        <dt>{lang 'Checkouts started'}</dt>
+                        <dd>{% (int)$row->attempts %} <small>({lang 'pending: %0%', (int)$row->pending})</small></dd>
+                    </div>
+                    <div class="col-xs-6 col-sm-3">
+                        <dt>{lang 'Confirmed'}</dt>
+                        <dd>{% (int)$row->confirmed %}</dd>
+                    </div>
+                    <div class="col-xs-6 col-sm-3">
+                        <dt>{lang 'Paying members'}</dt>
+                        <dd>{% (int)$row->payers %}</dd>
+                    </div>
+                    <div class="col-xs-6 col-sm-3">
+                        <dt>{lang 'Returning members'}</dt>
+                        <dd>{% (int)$row->returning_payers %}</dd>
+                    </div>
+                </dl>
+            {/each}
+            <p>{lang 'Paying members count once per currency. Returning members also paid through PayPal before this period, in any currency. A repeat payment may be a plan change.'}</p>
+            <p>{lang 'Pending includes visits that never reached PayPal.'}</p>
+            <p>{lang 'If a payment appears in PayPal but access is missing, compare the transaction with your records and check notification delivery before asking anyone to pay again.'}</p>
+        {/if}
+    </div>
+</section>
+
+{if $checkout_available && $checkout_days == 30}
+    <section id="first-week-payments" class="panel panel-default">
+        <div class="panel-heading">
+            <h3 class="panel-title">{lang 'How many new members paid in their first week?'}</h3>
+        </div>
+        <div class="panel-body">
+            {if empty($signup_weeks)}
+                <p>{lang 'Neither week has any signups to compare.'}</p>
+            {else}
+                <p>{lang 'Compare two weeks of signups. We leave out the most recent week to give everyone seven days to pay.'}</p>
+                <div class="row">
+                    {each $week in $signup_weeks}
+                        <div class="col-sm-6">
+                            <h4>{lang 'Week starting %0%', escape($week->week_start)}</h4>
+                            <p><strong>{% number_format(100 * $week->payers / $week->signups, 1) %}%</strong>
+                                {lang '%0% of %1% new accounts paid through PayPal', (int)$week->payers, (int)$week->signups}
+                            </p>
+                        </div>
+                    {/each}
+                </div>
+                {if count($signup_weeks) == 1}
+                    <p>{lang 'Only one week had signups. There is no second rate to compare.'}</p>
+                {/if}
+                <p>{lang 'We count each account still on file once. Only live PayPal payments confirmed in the first week qualify.'}</p>
+                <p>{lang 'If the rate drops, check which plans new members can buy. Test the checkout in sandbox mode on a staging site.'}</p>
+            {/if}
+        </div>
+    </section>
+{/if}

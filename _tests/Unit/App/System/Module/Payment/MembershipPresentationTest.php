@@ -168,6 +168,85 @@ final class MembershipPresentationTest extends TestCase
         self::assertStringNotContainsString('id="launch-signup-url"', $sHtml);
     }
 
+    public function testFirstWeekReportDistinguishesMissingSignupsFromNoPayments(): void
+    {
+        $sTemplate = 'payment/views/base/tpl/admin/membershiplist.tpl';
+        $aView = [
+            'memberships' => [],
+            'config' => (object)['values' => ['module.setting' => ['currency_code' => 'USD']]],
+            'checkout_days' => 30,
+            'checkout_available' => true,
+            'checkout_activity' => [],
+            'signup_weeks' => []
+        ];
+
+        $sEmpty = $this->renderTemplate($sTemplate, $aView);
+        self::assertStringContainsString('?days=30#checkout-activity', $sEmpty);
+        self::assertSame(1, substr_count($sEmpty, 'aria-current="page"'));
+        self::assertStringContainsString('Neither week has any signups to compare.', $sEmpty);
+        self::assertStringNotContainsString('0.0%', $sEmpty);
+
+        $aView['signup_weeks'] = [(object)['week_start' => '2026-01-08', 'payers' => 0, 'signups' => 5]];
+        $sSingle = $this->renderTemplate($sTemplate, $aView);
+        self::assertStringContainsString('Week starting 2026-01-08', $sSingle);
+        self::assertStringContainsString('0 of 5 new accounts paid through PayPal', $sSingle);
+        self::assertStringContainsString('0.0%', $sSingle);
+        self::assertStringContainsString('Only one week had signups.', $sSingle);
+
+        $aView['checkout_available'] = false;
+        self::assertStringNotContainsString('first-week-payments', $this->renderTemplate($sTemplate, $aView));
+    }
+
+    public function testMonthlyComparisonShowsThePaymentSubsetWithoutClaimingARenewal(): void
+    {
+        $sTemplate = 'payment/views/base/tpl/admin/membershiplist.tpl';
+        $aView = [
+            'memberships' => [],
+            'config' => (object)['values' => ['module.setting' => ['currency_code' => 'USD']]],
+            'checkout_days' => null,
+            'checkout_available' => true,
+            'checkout_months' => ['earlier' => '2025-12', 'later' => '2026-01', 'rows' => []]
+        ];
+
+        $sEmpty = $this->renderTemplate($sTemplate, $aView);
+        self::assertStringContainsString('?period=months#checkout-activity', $sEmpty);
+        self::assertSame(1, substr_count($sEmpty, 'aria-current="page"'));
+        self::assertStringContainsString('No confirmed payments on file for either month.', $sEmpty);
+        self::assertStringNotContainsString('first-week-payments', $sEmpty);
+        self::assertStringNotContainsString('started in the last', $sEmpty);
+
+        $aView['checkout_months']['rows'] = [(object)[
+            'currency' => 'A&B',
+            'earlier_gross' => '41.05',
+            'later_gross' => '75.00',
+            'earlier_payers' => 2,
+            'later_payers' => 3,
+            'both_payers' => 1,
+            'repeat_gross' => '19.90'
+        ]];
+        $sMonth = $this->renderTemplate($sTemplate, $aView);
+        self::assertStringContainsString('A&amp;B', $sMonth);
+        self::assertStringContainsString('2025-12 and 2026-01', $sMonth);
+        self::assertStringContainsString('Gross: 41.05', $sMonth);
+        self::assertStringContainsString('Gross: 75.00', $sMonth);
+        self::assertStringContainsString('1 of 2 members who paid in 2025-12 paid again in 2026-01.', $sMonth);
+        self::assertStringContainsString('They paid 19.90 of the second month’s 75.00 total.', $sMonth);
+        self::assertStringContainsString('href="#membership-plans"', $sMonth);
+
+        $aView['checkout_months']['rows'][0]->earlier_payers = 0;
+        $aView['checkout_months']['rows'][0]->earlier_gross = 0;
+        $aView['checkout_months']['rows'][0]->both_payers = 0;
+        $aView['checkout_months']['rows'][0]->repeat_gross = 0;
+        $sLaterOnly = $this->renderTemplate($sTemplate, $aView);
+        self::assertStringContainsString('Nobody paid in this currency in the earlier month.', $sLaterOnly);
+        self::assertStringNotContainsString('0 of 0', $sLaterOnly);
+
+        $aView['checkout_available'] = false;
+        $sMissing = $this->renderTemplate($sTemplate, $aView);
+        self::assertStringContainsString('Checkout history is unavailable', $sMissing);
+        self::assertStringNotContainsString('Gross: 75.00', $sMissing);
+    }
+
     private function render(string $sView, array $aVariables): string
     {
         return $this->renderTemplate('payment/views/base/tpl/main/' . $sView . '.tpl', $aVariables);
