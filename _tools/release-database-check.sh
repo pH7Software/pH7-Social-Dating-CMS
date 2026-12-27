@@ -64,6 +64,8 @@ dump_database() {
     local sDestination="$2"
     mysqldump \
         --defaults-extra-file="$MYSQL_CONFIG" \
+        --skip-comments \
+        --order-by-primary \
         --single-transaction \
         --skip-lock-tables \
         --no-tablespaces \
@@ -132,17 +134,45 @@ assert_query "$RESTORE_DATABASE" "SELECT enabled FROM ph7_sys_mods_enabled WHERE
 assert_query "$RESTORE_DATABASE" "SELECT COUNT(*) FROM ph7_sys_mods_enabled WHERE folderName IN ('milestone-celebration', 'profile-faker');" "0"
 
 # Restore a 20.2.0 site before exercising the file-only upgrade.
-mysql_command "$FRESH_DATABASE" --execute="
-    UPDATE ph7_settings SET settingValue = 'custom-theme' WHERE settingName = 'defaultTemplate';
-    UPDATE ph7_sys_mods_enabled SET enabled = '0' WHERE folderName = 'blog';
-    UPDATE ph7_members SET firstName = 'Upgrade fixture' WHERE profileId = 1;"
+mysql_command "$FRESH_DATABASE" <<'SQL'
+UPDATE ph7_settings SET settingValue = 'custom-theme' WHERE settingName = 'defaultTemplate';
+UPDATE ph7_sys_mods_enabled SET enabled = '0' WHERE folderName = 'blog';
+UPDATE ph7_members SET firstName = 'Upgrade fixture' WHERE profileId = 1;
+
+INSERT INTO ph7_members (
+    profileId, email, username, password, firstName, lastName, birthDate, groupId, membershipDate
+) VALUES
+    (2, 'fixture-a@example.test', 'fixturea', 'dummy-a', 'Test', 'Member', '1991-01-01', 4, NOW()),
+    (3, 'fixture-b@example.test', 'fixtureb', 'dummy-b', 'Test', 'Sender', '1992-02-05', 2, NULL);
+
+INSERT INTO ph7_payment_transactions (
+    checkout_reference_hash, provider, provider_transaction_id, profile_id, membership_id,
+    membership_amount, expected_amount, expected_currency, merchant_account,
+    sandbox, status, created_at, completed_at
+) VALUES
+    (REPEAT('a', 64), 'paypal', 'sandbox-history', 2, 4, 19.99, 19.99, 'USD', 'example@example.test', 1, 'completed', NOW(), NOW()),
+    (REPEAT('b', 64), 'paypal', NULL, 3, 4, 19.99, 19.99, 'USD', 'example@example.test', 1, 'pending', NOW(), NULL);
+
+INSERT INTO ph7_messages (sender, recipient, title, message, sendDate)
+VALUES (3, 2, 'Archive check', 'Test message retained', NOW());
+
+INSERT INTO ph7_albums_pictures (albumId, profileId, name, thumb)
+VALUES (1, 2, 'Example', '1-thumb.jpg');
+
+INSERT INTO ph7_pictures (profileId, albumId, title, file, file_cdn_url)
+VALUES (2, 1, 'Example', 'fixture.jpg', '');
+SQL
 dump_database "$FRESH_DATABASE" "$TEMP_DIRECTORY/20.2.0.sql"
 mysql_command --execute="DROP DATABASE \`$RESTORE_DATABASE\`;"
 mysql_command --execute="CREATE DATABASE \`$RESTORE_DATABASE\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 mysql_command "$RESTORE_DATABASE" < "$TEMP_DIRECTORY/20.2.0.sql"
 assert_query "$RESTORE_DATABASE" "$SCHEMA_VERSION_QUERY" "1.6.7"
-assert_query "$RESTORE_DATABASE" "SELECT settingValue FROM ph7_settings WHERE settingName = 'defaultTemplate';" "custom-theme"
-assert_query "$RESTORE_DATABASE" "SELECT enabled FROM ph7_sys_mods_enabled WHERE folderName = 'blog';" "0"
-assert_query "$RESTORE_DATABASE" "SELECT firstName FROM ph7_members WHERE profileId = 1;" "Upgrade fixture"
+# Stable row order and no dump timestamps allow a full comparison, including
+# membership, sandbox checkout state, private messages and photo references.
+dump_database "$RESTORE_DATABASE" "$TEMP_DIRECTORY/restored.sql"
+if ! cmp -s "$TEMP_DIRECTORY/20.2.0.sql" "$TEMP_DIRECTORY/restored.sql"; then
+    echo 'Restoring the 20.2.0 fixture changed its schema or data.' >&2
+    exit 1
+fi
 
 echo "Fresh schema, 19.4 migration, 20.2 upgrade rehearsal and backup restoration passed."

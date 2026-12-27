@@ -117,11 +117,11 @@ released installations do not need a compatibility redirect.
 ## Restore rehearsal
 
 For 21.0.0, fetch the v20.2.0 and v19.4.0 tags. The gate compares the
-20.2.0 SQL fixture with the current schema, rehearses a dump into a separate
-database and checks a custom theme, member data and a disabled module after
-restoration. This file-only upgrade also needs a rehearsal using the operator’s
-own paired backups, including uploads and custom code. See [Upgrading](UPGRADING.md).
-
+20.2.0 schema with the current installer. It restores a separate database with
+a custom theme, a disabled module, member profiles, a private message, a photo
+record and completed and pending sandbox payments. The restored dump must match
+the original with rows ordered by primary key and timestamps in dump headers
+excluded. The rehearsal uses synthetic data and does not contact a provider.
 
 The automated gate proves that the stock 19.4.0 database dump can be restored.
 Every real upgrade must also rehearse the operator's complete backup because
