@@ -23,6 +23,18 @@ and template caches. Test an existing member’s saved data and a new action.
 For example, check that a booked event keeps its attendees and seat limit.
 Rehearse rollback before repeating the procedure in production.
 
+## Check PHP before changing hosts
+
+Choose PHP 8.3, 8.4 or 8.5 for both the site and scheduled tasks. If your host
+defaults to PHP 8.6, select 8.5 before running the installer or upgrading.
+[HTML Purifier 4.19.1](https://packagist.org/packages/ezyang/htmlpurifier#v4.19.1)
+still limits support to PHP 8.5. Keep the platform checks enabled.
+
+For a source installation, run `composer check-platform-reqs --lock --no-dev`
+from the project root using the same PHP version as your web server. Check the
+installer separately with `composer --working-dir=_install check-platform-reqs --lock --no-dev`
+when preparing a fresh installation.
+
 ## Moving to a build with Smart Design Studio
 
 On installations upgrading from 20.2.0, keep the existing template selection,
