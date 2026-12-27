@@ -35,6 +35,23 @@ class DesignTest extends TestCase
         $this->oDesign = new Design;
     }
 
+    public function testAvatarLookupsShareOnePageBudget(): void
+    {
+        $oElapsed = new \ReflectionProperty(Design::class, 'iGravatarTimeNs');
+        $oRemaining = new \ReflectionMethod(Design::class, 'remainingGravatarMs');
+        $iPrevious = $oElapsed->getValue();
+        try {
+            $oElapsed->setValue(null, 240_000_000);
+            self::assertSame(10, $oRemaining->invoke(null));
+            $oElapsed->setValue(null, 249_500_000);
+            self::assertSame(0, $oRemaining->invoke(null));
+            $oElapsed->setValue(null, 251_000_000);
+            self::assertSame(0, $oRemaining->invoke(null));
+        } finally {
+            $oElapsed->setValue(null, $iPrevious);
+        }
+    }
+
     public function testSetFlashMsgWithDefaultType(): void
     {
         $this->oDesign->setFlashMsg('Hey You!');
@@ -153,11 +170,12 @@ class DesignTest extends TestCase
         $this->oDesign->htmlTag('a', ['title' => 'A "quoted" title'], true, '<b>Name</b>');
     }
 
-    public function testUrlTagRendersInvalidLinksAsText(): void
+    public function testInvalidProfileLinksRenderAsTextWithoutIcons(): void
     {
         foreach (['ftp://example.com', 'https://example.com/?x=" extra="value', 'Main Street http'] as $sLink) {
             ob_start();
             try {
+                $this->oDesign->favicon($sLink);
                 $this->oDesign->urlTag($sLink);
                 $sOutput = ob_get_contents();
             } finally {
@@ -166,6 +184,13 @@ class DesignTest extends TestCase
 
             $this->assertSame(htmlspecialchars($sLink, ENT_QUOTES, 'utf-8'), $sOutput);
         }
+    }
+
+    public function testFaviconShowsTheHostOfAValidWebLink(): void
+    {
+        $this->expectOutputRegex('~<img [^>]*alt="example.com"[^>]*>~');
+
+        $this->oDesign->favicon('https://example.com/about');
     }
 
     public function testUrlTagPreservesQueryParametersAndLinkProtection(): void

@@ -19,6 +19,9 @@ if ($sRequestPath !== '/' && (is_file($sRequestedFile) || is_dir($sRequestedFile
     return false;
 }
 
+// PHP 8.3 can report a virtual asset such as /asset/css/color.css as the script.
+// The application derives its installation directory from the real front controller.
+$_SERVER['SCRIPT_NAME'] = '/index.php';
 $_SERVER['HTTP_MOD_REWRITE'] = 'on';
 
 require $sPublicPath . '/index.php';

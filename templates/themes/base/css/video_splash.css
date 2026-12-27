@@ -9,8 +9,29 @@ html, body {
     background: transparent;
 }
 
+html {
+    background-color: #262432;
+}
+
+/* Keep the copy readable over light frames as well as the video poster. */
+body:not(.ph7-studio):has(.splash_signup_block)::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(105deg, rgba(15, 12, 26, .78) 12%, rgba(15, 12, 26, .52) 66%, rgba(15, 12, 26, .3));
+}
+
+body:not(.ph7-studio) #content:has(> .splash_signup_block) h1.red3 {
+    color: #fff;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+}
+
 /** Change the color text to a more visible one (darker/whiter) when the background video on the splash homepage is enabled. **/
 body {
+    isolation: isolate;
     color: #333 !important;
 }
 
@@ -27,35 +48,59 @@ body {
 }
 
 #promo_text h2, #promo_text h2 a {
-    color: #F55959 !important;
+    color: inherit !important;
 }
 
 #promo_text {
     max-width: 500px;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, .8);
-}
-
-footer a, footer p {
-    color: #EEE;
 }
 
 footer {
-    display: flow-root;
-    background-color: rgba(21, 21, 28, .78);
-    border-color: rgba(255, 255, 255, .18);
-    border-radius: var(--ph7-radius, 12px);
-    box-shadow: var(--ph7-shadow-sm, 0 1px 3px rgba(20, 20, 40, .08));
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    clear: both;
+    margin: 0;
+    padding: 0;
+    border: 0;
 }
 
-/* Not "!important" for this one, otherwise all footer paragraph/link colors will be overwritten as well */
-.ft_dm a.dropdown_item {
-    color: #EEE !important;
+/* The project credit can be switched off independently of social links. */
+footer .ft_copy:not(:has(a)) {
+    display: none;
 }
 
-nav.bottom_nav {
-    color: #EEE !important;
+footer .ft_copy p {
+    color: #dedbe6;
+}
+
+footer .ft_copy p a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    margin-inline-start: 4px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .1);
+    border: 1px solid rgba(255, 255, 255, .32);
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+footer .ft_copy p a::after {
+    content: "↗" / "";
+    font-size: 1.1em;
+    line-height: 1;
+}
+
+footer .ft_copy p a:hover,
+footer .ft_copy p a:focus-visible {
+    background: rgba(255, 255, 255, .2);
+    border-color: currentColor;
+}
+
+footer a:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
 }
 
 .show_dropdown li a {

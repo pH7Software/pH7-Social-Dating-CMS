@@ -367,7 +367,7 @@ final class FrontController
     private function initializeTemplate()
     {
         /***** Start Loading Views and Templates *****/
-        $oLoadTpl = (new LoadTemplate)->setDefaultTpl(DbConfig::getSetting('defaultTemplate'));
+        $oLoadTpl = (new LoadTemplate)->setDefaultTpl(\PH7\DesignStudioCore::theme(DbConfig::getSetting('defaultTemplate')));
         $oLoadTpl->tpl();
         $oLoadTpl->modTpl();
         $oLoadTpl->mailTpl();

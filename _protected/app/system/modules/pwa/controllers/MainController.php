@@ -9,6 +9,7 @@
 namespace PH7;
 
 use PH7\Framework\Http\Http;
+use PH7\Framework\Mvc\Model\DbConfig;
 use PH7\Framework\Mvc\Router\Uri;
 
 class MainController extends Controller
@@ -22,7 +23,20 @@ class MainController extends Controller
 
     public function manifest()
     {
-        $this->enableStaticTplCache();
+        $aDesign = DesignStudioCore::live();
+        if (!$aDesign) {
+            $this->enableStaticTplCache();
+        }
+        $this->view->app_short = $aDesign['short'] ?? '';
+        $this->view->app_chrome = '';
+        $this->view->app_launch = '';
+        $this->view->app_icon = DesignStudioCore::icon();
+        $this->view->app_icon_small = DesignStudioCore::icon(192);
+        if ($aDesign) {
+            $this->view->site_name = $aDesign['name'] ?: DbConfig::getSetting('siteName');
+            $this->view->app_chrome = $aDesign['chrome'] ?: $aDesign['primary'];
+            $this->view->app_launch = $aDesign['launch'] ?: DesignPaletteCore::tokens($aDesign, $aDesign['mode'] === 'dark')['bg'];
+        }
 
         $this->view->hex_bg_color = $this->config->values['module.setting']['hex.background_color'];
         $this->view->orientation = $this->config->values['module.setting']['orientation_mode'];

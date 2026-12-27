@@ -84,6 +84,11 @@ class Module
 
         $sValue = $this->checkParam($sSwitch);
 
+        // An uninstall executes SQL before moving the module back into the repository.
+        if ($this->isDestinationOccupied($sValue, $this->sModsDirModFolder)) {
+            return false;
+        }
+
         if ($sValue === static::INSTALL) {
             $this->file($sValue);
             $this->route($sValue);
@@ -129,10 +134,22 @@ class Module
         }
 
         $sValue = $this->checkParam($sSwitch);
-        $sFullPath = ($sValue === static::INSTALL) ? PH7_PATH_REPOSITORY . static::DIR . PH7_DS . $sFolder : PH7_PATH_MOD . $sFolder;
+        $sFullPath = $this->getModuleDirectory($sValue) . $sFolder;
 
         return is_file($sFullPath . PH7_DS . PH7_CONFIG . PH7_CONFIG_FILE)
-            && PH7_PATH_REPOSITORY . static::DIR . PH7_DS . $sFolder !== PH7_PATH_MOD . $sFolder;
+            && $this->getModuleDirectory(static::INSTALL) !== PH7_PATH_MOD;
+    }
+
+    public function isDestinationOccupied(int $iAction, string $sFolder): bool
+    {
+        if (!self::isValidModuleFolder($sFolder)) {
+            return true;
+        }
+
+        $iDestination = $iAction === static::INSTALL ? static::UNINSTALL : static::INSTALL;
+        $sPath = $this->getModuleDirectory($iDestination) . $sFolder;
+
+        return file_exists($sPath) || is_link($sPath);
     }
 
     public static function isValidModuleFolder(mixed $mFolder): bool
@@ -155,7 +172,7 @@ class Module
         }
 
         $sValue = $this->checkParam($sSwitch);
-        $sPath = ($sValue === static::INSTALL) ? PH7_PATH_REPOSITORY . static::DIR . PH7_DS . $sFolder : PH7_PATH_MOD . $sFolder;
+        $sPath = $this->getModuleDirectory($sValue) . $sFolder;
 
         return Config::getInstance()->load($sPath . PH7_DS . PH7_CONFIG . PH7_CONFIG_FILE);
     }
@@ -189,6 +206,11 @@ class Module
         return in_array($sContent, ['0', '1'], true) ? '' : $sContent;
     }
 
+    private function getModuleDirectory(int $iAction): string
+    {
+        return $iAction === static::INSTALL ? PH7_PATH_REPOSITORY . static::DIR . PH7_DS : PH7_PATH_MOD;
+    }
+
     /**
      * Read the modules folders.
      *
@@ -198,9 +220,7 @@ class Module
      */
     private function readMods($sSwitch)
     {
-        $sPath = ($sSwitch === static::INSTALL) ? PH7_PATH_REPOSITORY . static::DIR . PH7_DS : PH7_PATH_MOD;
-
-        return $this->oFile->readDirs($sPath);
+        return $this->oFile->readDirs($this->getModuleDirectory($sSwitch));
     }
 
     /**

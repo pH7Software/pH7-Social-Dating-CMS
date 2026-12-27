@@ -526,35 +526,29 @@ msgid "Password: ****** (hidden to protect against theft of your account. If you
 msgstr ""
 
 #: _protected/app/system/core/classes/RegistrationCore.php:62
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:59
 msgid "Welcome to %site_name%, %0%!"
 msgstr ""
 
 #: _protected/app/system/core/classes/RegistrationCore.php:63
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:60
 msgid "Hi %0%! We are proud to welcome you as a member of %site_name%!"
 msgstr ""
 
 #: _protected/app/system/core/classes/RegistrationCore.php:65
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:62
 #: _protected/app/system/modules/affiliate/inc/class/Registration.php:38
 msgid "Please save the following information for future reference:"
 msgstr ""
 
 #: _protected/app/system/core/classes/RegistrationCore.php:66
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:63
 #: _protected/app/system/modules/affiliate/inc/class/Registration.php:39
 msgid "Email: %0%."
 msgstr ""
 
 #: _protected/app/system/core/classes/RegistrationCore.php:67
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:64
 #: _protected/app/system/modules/affiliate/inc/class/Registration.php:40
 msgid "Username: %0%."
 msgstr ""
 
 #: _protected/app/system/core/classes/RegistrationCore.php:70
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:67
 #: _protected/app/system/modules/admin123/controllers/UserController.php:444
 #: _protected/app/system/modules/affiliate/controllers/AdminController.php:394
 #: _protected/app/system/modules/affiliate/inc/class/Registration.php:43
@@ -563,7 +557,6 @@ msgid "You are receiving this email because we received a registration applicati
 msgstr ""
 
 #: _protected/app/system/core/classes/RegistrationCore.php:71
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:68
 #: _protected/app/system/modules/admin123/controllers/UserController.php:445
 #: _protected/app/system/modules/affiliate/controllers/AdminController.php:395
 #: _protected/app/system/modules/affiliate/inc/class/Registration.php:44
@@ -1510,28 +1503,31 @@ msgstr ""
 msgid "Unsubscribe %0% - User: %1%"
 msgstr ""
 
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:29
+#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:31
 #: _protected/app/system/modules/lost-password/forms/processing/ForgotPasswordFormProcess.php:38
 msgid "Oops, this \"%0%\" is not associated with any %site_name% accounts. Make sure you entered the same email used when creating your account."
 msgstr ""
 
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:33
+#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:35
 msgid "Oops! Your account is already activated."
 msgstr ""
 
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:38
+#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:40
 msgid "Your activation link has been emailed to you."
 msgstr ""
 
+#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:60
+msgid "Activate your affiliate account on %site_name%"
+msgstr ""
+
 #: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:61
-msgid "Your activation link is <em>\"%0%\"</em>."
+msgid "Activate your member account on %site_name%"
 msgstr ""
 
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:65
-msgid "Password: ***** (this field is hidden to protect against theft of your account)."
+#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:67
+msgid "If you did not request this link, you can ignore this email."
 msgstr ""
 
-#: _protected/app/system/core/forms/processing/ResendActivationCoreFormProcess.php:74
 #: _protected/app/system/modules/lost-password/controllers/MainController.php:115
 msgid "Your new password - %site_name%"
 msgstr ""
@@ -2080,6 +2076,10 @@ msgstr ""
 
 #: _protected/app/system/modules/admin123/controllers/ModuleController.php:66
 msgid "Install Module Finished"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/controllers/ModuleController.php:94
+msgid "Another copy is already in place. Review the two module folders before continuing."
 msgstr ""
 
 #: _protected/app/system/modules/admin123/controllers/ModuleController.php:83
@@ -14343,6 +14343,18 @@ msgstr ""
 msgid "License:"
 msgstr ""
 
+#: _protected/app/system/modules/admin123/views/base/tpl/module/to_uninstall.inc.tpl:6
+msgid "Uninstalling can erase saved data. Back up your files and database first."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/module/to_uninstall.inc.tpl:19
+msgid "Keep the installed copy. Move the extra folder out of _repository/module/ before continuing."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/module/to_install.inc.tpl:17
+msgid "This folder is already in use. To update the module, follow the instructions in your package."
+msgstr ""
+
 #: _protected/app/system/modules/admin123/views/base/tpl/module/to_install.inc.tpl:21
 #: _protected/app/system/modules/admin123/views/base/tpl/module/to_uninstall.inc.tpl:17
 msgid "Module path id not valid!"
@@ -15867,6 +15879,10 @@ msgstr ""
 msgid "Enable at least one paid membership"
 msgstr ""
 
+#: _protected/app/system/modules/admin123/inc/class/RevenueReadiness.php
+msgid "New members get the paid plan “%0%” at signup, before checkout. If you sell this plan as an upgrade, choose a different starting plan."
+msgstr ""
+
 #: _protected/app/system/modules/admin123/views/base/tpl/main/revenue_readiness.inc.tpl
 msgid "Configure an available payment gateway"
 msgstr ""
@@ -15875,6 +15891,126 @@ msgstr ""
 msgid "Your paid membership checkout is ready for a complete sandbox purchase test."
 msgstr ""
 
+#: _tools/cli/Health/HealthReport.php:306
+msgid "Scheduled database backup"
+msgstr ""
+
+#: _tools/cli/Health/HealthReport.php:308
+msgid "Check the database job start time before verifying its archive."
+msgstr ""
+
+#: _tools/cli/Health/HealthReport.php:316
+msgid "No complete local archive since the last database start. Check option=backup, free space and the job log."
+msgstr ""
+
+#: _tools/cli/Health/HealthReport.php:323
+msgid "A recent local database archive passed the gzip check. Test a restore separately."
+msgstr ""
+
 #: _protected/app/system/modules/admin123/views/base/tpl/main/revenue_readiness.inc.tpl
 msgid "Complete these essentials before promoting paid memberships to members."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Primary buttons:"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Use theme colors"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Use custom colors"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Changes sign-in, signup and other primary buttons without changing the layout. Text and hover colors adjust for readability."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Button background:"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Button text:"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Button background on hover:"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/processing/SettingFormProcess.php
+msgid "Choose all three button colors or use theme colors."
+msgstr ""
+
+#: _tools/cli/Health/HealthReport.php:213
+#: _tools/cli/Health/HealthReport.php:228
+#: _tools/cli/Health/HealthReport.php:236
+#: _tools/cli/Health/HealthReport.php:243
+msgid "Email transport"
+msgstr ""
+
+#: _tools/cli/Health/HealthReport.php:216
+msgid "PHP lists a sendmail command. Check that a test registration email reaches your inbox."
+msgstr ""
+
+#: _tools/cli/Health/HealthReport.php:217
+msgid "Configure PH7_MAILER_DSN or a working server sendmail transport."
+msgstr ""
+
+#: _tools/cli/Health/HealthReport.php:230
+msgid "Check the provider and URL in PH7_MAILER_DSN. This PHP process cannot load it and will not fall back to server mail."
+msgstr ""
+
+#: _tools/cli/Health/HealthReport.php:238
+msgid "PH7_MAILER_DSN includes a test transport that discards email. Remove it before launch."
+msgstr ""
+
+#: _tools/cli/Health/HealthReport.php:245
+msgid "PH7_MAILER_DSN loaded. Check that a test registration email reaches your inbox."
+msgstr ""
+
+msgid "Customisation"
+msgstr ""
+
+msgid "Review the updated contrast in this preview before publishing."
+msgstr ""
+
+msgid "Check highlighted text and controls in this preview."
+msgstr ""
+
+msgid "Lowest measured control edge contrast"
+msgstr ""
+
+msgid "Text backgrounds"
+msgstr ""
+
+msgid "Theme surfaces"
+msgstr ""
+
+msgid "Solid surfaces for readability"
+msgstr ""
+
+msgid "Use my default theme"
+msgstr ""
+
+msgid "Choose a bundled theme"
+msgstr ""
+
+msgid "Default theme: %0%."
+msgstr ""
+
+msgid "Publishing replaces your custom layout with the selected theme. You can still change headings and button colours in General Settings without switching themes."
+msgstr ""
+
+msgid "The welcome layout and cover apply to the splash homepage."
+msgstr ""
+
+msgid "Your desktop homepage uses the classic layout. Preview the mobile homepage to see the welcome layout and cover."
+msgstr ""
+
+msgid "Preview mobile homepage"
+msgstr ""
+
+msgid "Add sections below your existing content."
 msgstr ""

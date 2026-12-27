@@ -4,7 +4,7 @@
  * License:       MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
  */
 
-#cache_chart, #free_space_chart, #user_chart {
+#cache_chart, #free_space_chart {
     width: 100%;
     margin-bottom: 8px;
     border: 1px solid #ccc;
@@ -14,8 +14,37 @@
     height: 350px;
 }
 
-#user_chart {
-    height: 300px;
+.site-statistics .panel-heading h2, .site-statistics .panel-body h3 {
+    margin-top: 0;
+    font-size: 1.25em;
+}
+
+.site-statistics .table {
+    margin-bottom: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.site-statistics .table :is(th, td):not(:first-child) {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.site-statistics th[scope=row] {
+    font-weight: normal;
+}
+
+.site-statistics .report-total th, .site-statistics .report-total td {
+    font-weight: 700;
+}
+
+.site-statistics th[scope=rowgroup] {
+    border-left: 3px solid currentColor;
+}
+
+.registration-volume meter {
+    width: clamp(3rem, 10vw, 12rem);
+    margin-inline-end: .75rem;
+    vertical-align: middle;
 }
 
 .launch-readiness progress {
