@@ -104,6 +104,12 @@
 <div class="clear"></div>
 <script>
 const parameters = new URLSearchParams(window.location.search);
+// The phone template puts the introduction after signup, including in landscape.
+const signupBlock = document.querySelector('.splash_signup_block');
+const introBlock = document.querySelector('.pull-left');
+const phoneOrder = parameters.has('phone');
+if (phoneOrder) signupBlock.after(introBlock);
+
 window.addEventListener('load', () => {
     if (!parameters.has('audit')) return;
 
@@ -111,12 +117,6 @@ window.addEventListener('load', () => {
     const assert = (condition, message) => {
         if (!condition) failures.push(message);
     };
-    // The phone template puts the introduction after signup, including in landscape.
-    const signupBlock = document.querySelector('.splash_signup_block');
-    const introBlock = document.querySelector('.pull-left');
-    const phoneOrder = parameters.has('phone');
-    if (phoneOrder) signupBlock.after(introBlock);
-
     const logo = document.querySelector('#logo').getBoundingClientRect();
     const form = document.querySelector('#form_join_user').getBoundingClientRect();
     const footer = document.querySelector('footer').getBoundingClientRect();
@@ -152,7 +152,8 @@ window.addEventListener('load', () => {
         assert(login.right < signup.left && Math.abs(login.top - signup.top) < 1,
             'Sign-in must sit alongside signup at the top left.');
         assert(signup.left - login.right <= 144, 'Keep both forms close on wide screens.');
-        assert(promo.top >= login.bottom && promo.right < signup.left, 'The introduction belongs below sign-in.');
+        assert(promo.top >= login.bottom, `The introduction starts at ${promo.top} but login ends at ${login.bottom}.`);
+        assert(promo.right < signup.left, `The introduction ends at ${promo.right} but signup starts at ${signup.left}.`);
         const email = document.querySelector('#form_login_user input[type=email]').getBoundingClientRect();
         const password = document.querySelector('#form_login_user input[type=password]').getBoundingClientRect();
         const reveal = document.querySelector('#form_login_user .pwd_toggle').getBoundingClientRect();
