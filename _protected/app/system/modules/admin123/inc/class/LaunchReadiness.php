@@ -31,6 +31,19 @@ final class LaunchReadiness
     ) {
     }
 
+    public static function signupHelp(int $iActivationType, bool $bSmsEnabled = false): string
+    {
+        return match ($iActivationType) {
+            RegistrationCore::NO_ACTIVATION => t('Try signing in without an activation link or approval.'),
+            RegistrationCore::EMAIL_ACTIVATION => t('Open the activation email link in the same private window, then sign in as the new member.'),
+            RegistrationCore::MANUAL_ACTIVATION => t('In Admin, approve the test account. Then sign in as the new member.'),
+            RegistrationCore::SMS_ACTIVATION => $bSmsEnabled
+                ? t('When you sign in as the test member, check that the site asks for a phone number and accepts the SMS code.')
+                : t('Signup requires a phone code, but SMS verification is disabled. Review Registration settings.'),
+            default => t('Check the activation method in Registration settings before testing signup.')
+        };
+    }
+
     public function checks(): array
     {
         return [
