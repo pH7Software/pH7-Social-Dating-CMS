@@ -102,10 +102,13 @@ final class SiteStatisticsModelTest extends TestCase
         ], $aReport['weeks']);
     }
 
-    public function testPendingStepsUseCurrentStatusForTheLastSevenCompleteSignupDays(): void
+    public function testPendingStepsFollowTheTwoCompleteSignupWeeksUntilActivation(): void
     {
         $oInsert = $this->oDatabase->prepare('INSERT INTO qa_members (username, sex, joinDate, active, ban) VALUES (?, ?, ?, ?, ?)');
         foreach ([
+            ['outside', 'male', '2024-03-26 23:59:59', 2, 0],
+            ['oldest', 'female', '2024-03-27 00:00:00', 3, 0],
+            ['blocked', 'female', '2024-03-27 00:00:00', 4, 1],
             ['earlier', 'male', '2024-04-02 23:59:59', 2, 0],
             ['first', 'female', '2024-04-03 00:00:00', 2, 0],
             ['again', 'male', '2024-04-09 12:00:00', 2, 0],
@@ -126,9 +129,13 @@ final class SiteStatisticsModelTest extends TestCase
         self::assertSame(7, $aReport['weeks'][0]['all']);
         self::assertSame(6, $aReport['weeks'][0]['male']);
         self::assertSame(['email' => 2, 'manual' => 1, 'sms' => 1], $aReport['pending']);
+        self::assertSame(['email' => 1, 'manual' => 1, 'sms' => 0], $aReport['previous_pending']);
 
-        $this->oDatabase->exec("UPDATE qa_members SET active = 1 WHERE username = 'again'");
-        self::assertSame(['email' => 1, 'manual' => 1, 'sms' => 1], $oReport->registrationReport()['pending']);
+        $this->oDatabase->exec("UPDATE qa_members SET active = 1 WHERE username IN ('again', 'oldest', 'earlier')");
+        $aUpdated = $oReport->registrationReport();
+        self::assertSame(['email' => 0, 'manual' => 0, 'sms' => 0], $aUpdated['previous_pending']);
+        self::assertSame(['email' => 1, 'manual' => 1, 'sms' => 1], $aUpdated['pending']);
+        self::assertSame($aReport['weeks'], $aUpdated['weeks']);
     }
 
     public function testMidnightClockChangeDoesNotShiftPreviousCalendarBoundaries(): void

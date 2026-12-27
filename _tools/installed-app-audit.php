@@ -569,12 +569,19 @@ function assertRegistrationCounts(DOMXPath $oReport, string $sAction): void
     assertReportCells($oReport, $aWeeks->item(0), [9, 1, 5, 3], "$sAction last seven full days");
     assertReportCells($oReport, $aWeeks->item(1), [2, 0, 0, 2], "$sAction preceding seven days");
 
-    $sPending = $sSection . '//div[@id="pending-activations"]';
+    $sPending = $sSection . '//div[@id="pending-activations"]/div';
+    $sLatest = $sPending . '[1]';
+    $sEarlier = $sPending . '[2]';
     $sRange = $oToday->modify('-7 days')->format('Y-m-d') . ' to ' . $oToday->modify('-1 day')->format('Y-m-d');
-    if (!str_contains($oReport->evaluate("normalize-space($sPending/p[1])"), $sRange)
-        || $oReport->evaluate("normalize-space(($sPending//strong)[1])") !== 'Awaiting email confirmation: 2'
-        || $oReport->evaluate("normalize-space(($sPending//strong)[2])") !== 'Awaiting admin approval: 1'
-        || $oReport->evaluate("normalize-space(($sPending//strong)[3])") !== 'Awaiting SMS verification: 1'
+    $sEarlierRange = $oToday->modify('-14 days')->format('Y-m-d') . ' to ' . $oToday->modify('-8 days')->format('Y-m-d');
+    if ($oReport->query($sPending)->length !== 2
+        || !str_contains($oReport->evaluate("normalize-space($sLatest/p[1])"), $sRange)
+        || $oReport->evaluate("normalize-space(($sLatest//strong)[1])") !== 'Awaiting email confirmation: 2'
+        || $oReport->evaluate("normalize-space(($sLatest//strong)[2])") !== 'Awaiting admin approval: 1'
+        || $oReport->evaluate("normalize-space(($sLatest//strong)[3])") !== 'Awaiting SMS verification: 1'
+        || !str_contains($oReport->evaluate("normalize-space($sEarlier/p[1])"), $sEarlierRange)
+        || $oReport->query("$sEarlier//strong")->length !== 1
+        || $oReport->evaluate("normalize-space($sEarlier//strong)") !== 'Awaiting admin approval: 1'
     ) {
         fail("Unexpected pending activation counts or signup period on admin $sAction.");
     }

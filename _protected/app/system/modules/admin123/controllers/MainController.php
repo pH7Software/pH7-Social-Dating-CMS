@@ -144,7 +144,13 @@ class MainController extends Controller
 
         $aRegistrations = $oReport->registrationReport();
         $this->view->registration_weeks = $aRegistrations['weeks'];
-        $this->view->pending_activations = array_filter($aRegistrations['pending']);
+        $aPendingWeeks = [];
+        foreach (['pending', 'previous_pending'] as $iWeek => $sKey) {
+            if (array_filter($aRegistrations[$sKey])) {
+                $aPendingWeeks[] = $aRegistrations['weeks'][$iWeek] + $aRegistrations[$sKey];
+            }
+        }
+        $this->view->pending_activations = $aPendingWeeks;
         $aDays = $aRegistrations['days'];
         $this->view->registration_peak = max(1, ...array_column($aDays, 'all'));
         $aDaily = [];
