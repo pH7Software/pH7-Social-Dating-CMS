@@ -103,6 +103,11 @@ final class CheckoutActivityTest extends TestCase
         self::assertSame(['CAD', 'EUR', 'USD'], array_column($aReport['rows'], 'currency'));
         [$oCad, $oEur, $oUsd] = $aReport['rows'];
 
+        self::assertSame(1, (int)$oCad->earlier_first_payers);
+        self::assertSame(0, (int)$oCad->later_first_payers);
+        self::assertSame(2, (int)$oUsd->earlier_first_payers);
+        self::assertSame(1, (int)$oUsd->later_first_payers);
+        self::assertSame(0, (int)$oEur->later_first_payers);
         self::assertSame(0, (int)$oCad->later_payers);
         self::assertSame(0.0, (float)$oCad->later_gross);
         self::assertSame(0, (int)$oEur->earlier_payers);
