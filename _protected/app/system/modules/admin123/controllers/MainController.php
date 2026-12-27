@@ -52,10 +52,12 @@ class MainController extends Controller
         }
         $this->view->is_payment_enabled = SysMod::isEnabled('payment');
         $this->view->is_profile_faker_enabled = SysMod::isEnabled('profile-faker');
+        $oHealthReport = new HealthReport(PH7_PATH_ROOT, sProtectedRoot: PH7_PATH_PROTECTED);
+        $this->view->cron_starts_to_review = implode(', ', $oHealthReport->cronStartsToReview());
         $this->view->launch_needs_attention = HealthReport::hasFailures(
-            (new HealthReport(PH7_PATH_ROOT))->collectQuickChecks()
+            $oHealthReport->collectQuickChecks()
         );
-        $this->addRevenueReadiness();
+        $this->view->payment_readiness = RevenueReadiness::check((bool)$this->view->is_payment_enabled);
         $this->checkUpdates();
         $this->addStats();
 
@@ -96,225 +98,57 @@ class MainController extends Controller
     {
         $this->addCssFile();
 
-        $oStatModel = new StatisticCoreModel();
+        $oZone = new \DateTimeZone(Config::getInstance()->values['language.application']['timezone']);
+        $oNow = new \DateTimeImmutable('now', $oZone);
+        $oReport = new SiteStatisticsModel($oNow);
+        $this->view->report_time = $oNow->format('Y-m-d H:i:s e');
+        $aAccounts = $oReport->accounts();
+        $aGroups = [];
+        foreach (['joined' => t('Registrations'), 'active' => t('Latest activity')] as $sMetric => $sTitle) {
+            $aRows = [];
+            foreach ([
+                DbTableName::MEMBER => t('Members'),
+                DbTableName::AFFILIATE => t('Affiliates'),
+                DbTableName::ADMIN => t('Administrators')
+            ] as $sTable => $sRole) {
+                foreach ([
+                    'all' => $sRole,
+                    GenderTypeUserCore::FEMALE => t('Women'),
+                    GenderTypeUserCore::MALE => t('Men'),
+                    GenderTypeUserCore::COUPLE => t('Couples')
+                ] as $sGender => $sLabel) {
+                    if (isset($aAccounts[$sMetric][$sTable][$sGender])) {
+                        $aRows[] = [
+                            'label' => $sGender === 'all' ? $sRole : t('%0% · %1%', $sRole, $sLabel),
+                            'summary' => $sGender === 'all',
+                            'counts' => $aAccounts[$sMetric][$sTable][$sGender],
+                        ];
+                    }
+                }
+            }
+            $aGroups[] = ['title' => $sTitle, 'rows' => $aRows];
+        }
 
-        // Get the since date of the website
-        $this->view->since_date = $this->dateTime->get(StatisticCoreModel::getDateOfCreation())->date();
+        $aContent = $oReport->content();
+        $aRows = [];
+        foreach ([
+            DbTableName::BLOG => t('Blogs'), DbTableName::NOTE => t('Approved notes'),
+            DbTableName::MESSAGE => t('Private Messages'), DbTableName::COMMENT_PROFILE => t('Profile Comments'),
+            DbTableName::COMMENT_PICTURE => t('Photo Comments'), DbTableName::COMMENT_VIDEO => t('Video Comments'),
+            DbTableName::COMMENT_BLOG => t('Blog Comments'), DbTableName::COMMENT_NOTE => t('Note Comments')
+        ] as $sTable => $sLabel) {
+            $aRows[] = ['label' => $sLabel, 'summary' => false, 'counts' => $aContent[$sTable]];
+        }
+        $aGroups[] = ['title' => t('Community activity'), 'rows' => $aRows];
+        $this->view->report_groups = $aGroups;
 
-        // ---------- Number of Logins Members ----------//
-
-        // All Members
-        $this->view->today_login_members = $oStatModel->totalLogins(DbTableName::MEMBER, 1);
-        $this->view->week_login_members = $oStatModel->totalLogins(DbTableName::MEMBER, 7);
-        $this->view->month_login_members = $oStatModel->totalLogins(DbTableName::MEMBER, 31);
-        $this->view->year_login_members = $oStatModel->totalLogins(DbTableName::MEMBER, 365);
-        $this->view->login_members = $oStatModel->totalLogins();
-
-        // Men Members
-        $this->view->today_login_male_members = $oStatModel->totalLogins(DbTableName::MEMBER, 1, GenderTypeUserCore::MALE);
-        $this->view->week_login_male_members = $oStatModel->totalLogins(DbTableName::MEMBER, 7, GenderTypeUserCore::MALE);
-        $this->view->month_login_male_members = $oStatModel->totalLogins(DbTableName::MEMBER, 31, GenderTypeUserCore::MALE);
-        $this->view->year_login_male_members = $oStatModel->totalLogins(DbTableName::MEMBER, 365, GenderTypeUserCore::MALE);
-        $this->view->login_male_members = $oStatModel->totalLogins(DbTableName::MEMBER, 0, GenderTypeUserCore::MALE);
-
-        // Women Members
-        $this->view->today_login_female_members = $oStatModel->totalLogins(DbTableName::MEMBER, 1, GenderTypeUserCore::FEMALE);
-        $this->view->week_login_female_members = $oStatModel->totalLogins(DbTableName::MEMBER, 7, GenderTypeUserCore::FEMALE);
-        $this->view->month_login_female_members = $oStatModel->totalLogins(DbTableName::MEMBER, 31, GenderTypeUserCore::FEMALE);
-        $this->view->year_login_female_members = $oStatModel->totalLogins(DbTableName::MEMBER, 365, GenderTypeUserCore::FEMALE);
-        $this->view->login_female_members = $oStatModel->totalLogins(DbTableName::MEMBER, 0, GenderTypeUserCore::FEMALE);
-
-        // Couple Members
-        $this->view->today_login_couple_members = $oStatModel->totalLogins(DbTableName::MEMBER, 1, GenderTypeUserCore::COUPLE);
-        $this->view->week_login_couple_members = $oStatModel->totalLogins(DbTableName::MEMBER, 7, GenderTypeUserCore::COUPLE);
-        $this->view->month_login_couple_members = $oStatModel->totalLogins(DbTableName::MEMBER, 31, GenderTypeUserCore::COUPLE);
-        $this->view->year_login_couple_members = $oStatModel->totalLogins(DbTableName::MEMBER, 365, GenderTypeUserCore::COUPLE);
-        $this->view->login_couple_members = $oStatModel->totalLogins(DbTableName::MEMBER, 0, GenderTypeUserCore::COUPLE);
-
-        // ---------- Number of Logins Affiliates ----------//
-
-        // All Affiliates
-        $this->view->today_login_affiliate = $oStatModel->totalLogins(DbTableName::AFFILIATE, 1);
-        $this->view->week_login_affiliate = $oStatModel->totalLogins(DbTableName::AFFILIATE, 7);
-        $this->view->month_login_affiliate = $oStatModel->totalLogins(DbTableName::AFFILIATE, 31);
-        $this->view->year_login_affiliate = $oStatModel->totalLogins(DbTableName::AFFILIATE, 365);
-        $this->view->login_affiliate = $oStatModel->totalLogins(DbTableName::AFFILIATE);
-
-        // Men Affiliates
-        $this->view->today_login_male_affiliate = $oStatModel->totalLogins(DbTableName::AFFILIATE, 1, GenderTypeUserCore::MALE);
-        $this->view->week_login_male_affiliate = $oStatModel->totalLogins(DbTableName::AFFILIATE, 7, GenderTypeUserCore::MALE);
-        $this->view->month_login_male_affiliate = $oStatModel->totalLogins(DbTableName::AFFILIATE, 31, GenderTypeUserCore::MALE);
-        $this->view->year_login_male_affiliate = $oStatModel->totalLogins(DbTableName::AFFILIATE, 365, GenderTypeUserCore::MALE);
-        $this->view->login_male_affiliate = $oStatModel->totalLogins(DbTableName::AFFILIATE, 0, GenderTypeUserCore::MALE);
-
-        // Women Affiliates
-        $this->view->today_login_female_affiliate = $oStatModel->totalLogins(DbTableName::AFFILIATE, 1, GenderTypeUserCore::FEMALE);
-        $this->view->week_login_female_affiliate = $oStatModel->totalLogins(DbTableName::AFFILIATE, 7, GenderTypeUserCore::FEMALE);
-        $this->view->month_login_female_affiliate = $oStatModel->totalLogins(DbTableName::AFFILIATE, 31, GenderTypeUserCore::FEMALE);
-        $this->view->year_login_female_affiliate = $oStatModel->totalLogins(DbTableName::AFFILIATE, 365, GenderTypeUserCore::FEMALE);
-        $this->view->login_female_affiliate = $oStatModel->totalLogins(DbTableName::AFFILIATE, 0, GenderTypeUserCore::FEMALE);
-
-        // ---------- Number of Logins Admins ----------//
-
-        // All Admins
-        $this->view->today_login_admins = $oStatModel->totalLogins(DbTableName::ADMIN, 1);
-        $this->view->week_login_admins = $oStatModel->totalLogins(DbTableName::ADMIN, 7);
-        $this->view->month_login_admins = $oStatModel->totalLogins(DbTableName::ADMIN, 31);
-        $this->view->year_login_admins = $oStatModel->totalLogins(DbTableName::ADMIN, 365);
-        $this->view->login_admins = $oStatModel->totalLogins(DbTableName::ADMIN);
-
-        // Men Admins
-        $this->view->today_login_male_admins = $oStatModel->totalLogins(DbTableName::ADMIN, 1, GenderTypeUserCore::MALE);
-        $this->view->week_login_male_admins = $oStatModel->totalLogins(DbTableName::ADMIN, 7, GenderTypeUserCore::MALE);
-        $this->view->month_login_male_admins = $oStatModel->totalLogins(DbTableName::ADMIN, 31, GenderTypeUserCore::MALE);
-        $this->view->year_login_male_admins = $oStatModel->totalLogins(DbTableName::ADMIN, 365, GenderTypeUserCore::MALE);
-        $this->view->login_male_admins = $oStatModel->totalLogins(DbTableName::ADMIN, 0, GenderTypeUserCore::MALE);
-
-        // Women Admins
-        $this->view->today_login_female_admins = $oStatModel->totalLogins(DbTableName::ADMIN, 1, GenderTypeUserCore::FEMALE);
-        $this->view->week_login_female_admins = $oStatModel->totalLogins(DbTableName::ADMIN, 7, GenderTypeUserCore::FEMALE);
-        $this->view->month_login_female_admins = $oStatModel->totalLogins(DbTableName::ADMIN, 31, GenderTypeUserCore::FEMALE);
-        $this->view->year_login_female_admins = $oStatModel->totalLogins(DbTableName::ADMIN, 365, GenderTypeUserCore::FEMALE);
-        $this->view->login_female_admins = $oStatModel->totalLogins(DbTableName::ADMIN, 0, GenderTypeUserCore::FEMALE);
-
-        // ---------- Members Registrations ----------//
-
-        // All Members
-        $this->view->today_total_members = $oStatModel->totalMembers(1);
-        $this->view->week_total_members = $oStatModel->totalMembers(7);
-        $this->view->month_total_members = $oStatModel->totalMembers(31);
-        $this->view->year_total_members = $oStatModel->totalMembers(365);
-        $this->view->total_members = $oStatModel->totalMembers();
-
-        // Men Members
-        $this->view->today_total_male_members = $oStatModel->totalMembers(1, GenderTypeUserCore::MALE);
-        $this->view->week_total_male_members = $oStatModel->totalMembers(7, GenderTypeUserCore::MALE);
-        $this->view->month_total_male_members = $oStatModel->totalMembers(31, GenderTypeUserCore::MALE);
-        $this->view->year_total_male_members = $oStatModel->totalMembers(365, GenderTypeUserCore::MALE);
-        $this->view->total_male_members = $oStatModel->totalMembers(0, GenderTypeUserCore::MALE);
-
-        // Women Members
-        $this->view->today_total_female_members = $oStatModel->totalMembers(1, GenderTypeUserCore::FEMALE);
-        $this->view->week_total_female_members = $oStatModel->totalMembers(7, GenderTypeUserCore::FEMALE);
-        $this->view->month_total_female_members = $oStatModel->totalMembers(31, GenderTypeUserCore::FEMALE);
-        $this->view->year_total_female_members = $oStatModel->totalMembers(365, GenderTypeUserCore::FEMALE);
-        $this->view->total_female_members = $oStatModel->totalMembers(0, GenderTypeUserCore::FEMALE);
-
-        // Couple Members
-        $this->view->today_total_couple_members = $oStatModel->totalMembers(1, GenderTypeUserCore::COUPLE);
-        $this->view->week_total_couple_members = $oStatModel->totalMembers(7, GenderTypeUserCore::COUPLE);
-        $this->view->month_total_couple_members = $oStatModel->totalMembers(31, GenderTypeUserCore::COUPLE);
-        $this->view->year_total_couple_members = $oStatModel->totalMembers(365, GenderTypeUserCore::COUPLE);
-        $this->view->total_couple_members = $oStatModel->totalMembers(0, GenderTypeUserCore::COUPLE);
-
-        // ---------- Affiliates Registrations ----------//
-
-        // All Affiliates
-        $this->view->today_total_affiliate = $oStatModel->totalAffiliates(1);
-        $this->view->week_total_affiliate = $oStatModel->totalAffiliates(7);
-        $this->view->month_total_affiliate = $oStatModel->totalAffiliates(31);
-        $this->view->year_total_affiliate = $oStatModel->totalAffiliates(365);
-        $this->view->total_affiliate = $oStatModel->totalAffiliates();
-
-        // Men Affiliates
-        $this->view->today_total_male_affiliate = $oStatModel->totalAffiliates(1, GenderTypeUserCore::MALE);
-        $this->view->week_total_male_affiliate = $oStatModel->totalAffiliates(7, GenderTypeUserCore::MALE);
-        $this->view->month_total_male_affiliate = $oStatModel->totalAffiliates(31, GenderTypeUserCore::MALE);
-        $this->view->year_total_male_affiliate = $oStatModel->totalAffiliates(365, GenderTypeUserCore::MALE);
-        $this->view->total_male_affiliate = $oStatModel->totalAffiliates(0, GenderTypeUserCore::MALE);
-
-        // Women Affiliates
-        $this->view->today_total_female_affiliate = $oStatModel->totalAffiliates(1, GenderTypeUserCore::FEMALE);
-        $this->view->week_total_female_affiliate = $oStatModel->totalAffiliates(7, GenderTypeUserCore::FEMALE);
-        $this->view->month_total_female_affiliate = $oStatModel->totalAffiliates(31, GenderTypeUserCore::FEMALE);
-        $this->view->year_total_female_affiliate = $oStatModel->totalAffiliates(365, GenderTypeUserCore::FEMALE);
-        $this->view->total_female_affiliate = $oStatModel->totalAffiliates(0, GenderTypeUserCore::FEMALE);
-
-        // ---------- Admins Registrations ----------//
-
-        // All Admins
-        $this->view->today_total_admins = $oStatModel->totalAdmins(1);
-        $this->view->week_total_admins = $oStatModel->totalAdmins(7);
-        $this->view->month_total_admins = $oStatModel->totalAdmins(31);
-        $this->view->year_total_admins = $oStatModel->totalAdmins(365);
-        $this->view->total_admins = $oStatModel->totalAdmins();
-
-        // Men Admins
-        $this->view->today_total_male_admins = $oStatModel->totalAdmins(1, GenderTypeUserCore::MALE);
-        $this->view->week_total_male_admins = $oStatModel->totalAdmins(7, GenderTypeUserCore::MALE);
-        $this->view->month_total_male_admins = $oStatModel->totalAdmins(31, GenderTypeUserCore::MALE);
-        $this->view->year_total_male_admins = $oStatModel->totalAdmins(365, GenderTypeUserCore::MALE);
-        $this->view->total_male_admins = $oStatModel->totalAdmins(0, GenderTypeUserCore::MALE);
-
-        // Women Admins
-        $this->view->today_total_female_admins = $oStatModel->totalAdmins(1, GenderTypeUserCore::FEMALE);
-        $this->view->week_total_female_admins = $oStatModel->totalAdmins(7, GenderTypeUserCore::FEMALE);
-        $this->view->month_total_female_admins = $oStatModel->totalAdmins(31, GenderTypeUserCore::FEMALE);
-        $this->view->year_total_female_admins = $oStatModel->totalAdmins(365, GenderTypeUserCore::FEMALE);
-        $this->view->total_female_admins = $oStatModel->totalAdmins(0, GenderTypeUserCore::FEMALE);
-
-        // ---------- Blogs ----------//
-
-        $this->view->today_total_blogs = $oStatModel->totalBlogs(1);
-        $this->view->week_total_blogs = $oStatModel->totalBlogs(7);
-        $this->view->month_total_blogs = $oStatModel->totalBlogs(31);
-        $this->view->year_total_blogs = $oStatModel->totalBlogs(365);
-        $this->view->total_blogs = $oStatModel->totalBlogs();
-
-        // ---------- Notes ----------//
-
-        $this->view->today_total_notes = $oStatModel->totalNotes(1);
-        $this->view->week_total_notes = $oStatModel->totalNotes(7);
-        $this->view->month_total_notes = $oStatModel->totalNotes(31);
-        $this->view->year_total_notes = $oStatModel->totalNotes(365);
-        $this->view->total_notes = $oStatModel->totalNotes();
-
-        // ---------- Messages ----------//
-
-        $this->view->today_total_mails = $oStatModel->totalMails(1);
-        $this->view->week_total_mails = $oStatModel->totalMails(7);
-        $this->view->month_total_mails = $oStatModel->totalMails(31);
-        $this->view->year_total_mails = $oStatModel->totalMails(365);
-        $this->view->total_mails = $oStatModel->totalMails();
-
-        // ---------- Comments ----------//
-
-        // Profile Comments
-        $this->view->today_total_profile_comments = $oStatModel->totalProfileComments(1);
-        $this->view->week_total_profile_comments = $oStatModel->totalProfileComments(7);
-        $this->view->month_total_profile_comments = $oStatModel->totalProfileComments(31);
-        $this->view->year_total_profile_comments = $oStatModel->totalProfileComments(365);
-        $this->view->total_profile_comments = $oStatModel->totalProfileComments();
-
-        // Picture Comments
-        $this->view->today_total_picture_comments = $oStatModel->totalPictureComments(1);
-        $this->view->week_total_picture_comments = $oStatModel->totalPictureComments(7);
-        $this->view->month_total_picture_comments = $oStatModel->totalPictureComments(31);
-        $this->view->year_total_picture_comments = $oStatModel->totalPictureComments(365);
-        $this->view->total_picture_comments = $oStatModel->totalPictureComments();
-
-        // Video Comments
-        $this->view->today_total_video_comments = $oStatModel->totalVideoComments(1);
-        $this->view->week_total_video_comments = $oStatModel->totalVideoComments(7);
-        $this->view->month_total_video_comments = $oStatModel->totalVideoComments(31);
-        $this->view->year_total_video_comments = $oStatModel->totalVideoComments(365);
-        $this->view->total_video_comments = $oStatModel->totalVideoComments();
-
-        // Blog Comments
-        $this->view->today_total_blog_comments = $oStatModel->totalBlogComments(1);
-        $this->view->week_total_blog_comments = $oStatModel->totalBlogComments(7);
-        $this->view->month_total_blog_comments = $oStatModel->totalBlogComments(31);
-        $this->view->year_total_blog_comments = $oStatModel->totalBlogComments(365);
-        $this->view->total_blog_comments = $oStatModel->totalBlogComments();
-
-        // Note Comments
-        $this->view->today_total_note_comments = $oStatModel->totalNoteComments(1);
-        $this->view->week_total_note_comments = $oStatModel->totalNoteComments(7);
-        $this->view->month_total_note_comments = $oStatModel->totalNoteComments(31);
-        $this->view->year_total_note_comments = $oStatModel->totalNoteComments(365);
-        $this->view->total_note_comments = $oStatModel->totalNoteComments();
-
-        unset($oStatModel);
+        $aDays = $oReport->dailyRegistrations();
+        $this->view->registration_peak = max(1, ...array_column($aDays, 'all'));
+        $aDaily = [];
+        foreach ($aDays as $sDate => $aCounts) {
+            $aDaily[] = ['date' => $sDate] + $aCounts;
+        }
+        $this->view->daily_registrations = array_reverse($aDaily);
     }
 
     protected function checkUpdates(): void
@@ -383,45 +217,6 @@ class MainController extends Controller
         $this->view->launch_readiness_completed = $oLaunchReadiness->completedCount();
         $this->view->launch_readiness_total = $oLaunchReadiness->totalCount();
         $this->view->launch_checklist_url = self::LAUNCH_CHECKLIST_DOC_URL;
-    }
-
-    private function addRevenueReadiness(): void
-    {
-        $bPaymentModuleEnabled = (bool)$this->view->is_payment_enabled;
-        $aMemberships = [];
-        $aGatewayAvailability = [];
-
-        if ($bPaymentModuleEnabled) {
-            try {
-                $mMemberships = (new PaymentModel())->getMemberships();
-                $aMemberships = is_array($mMemberships)
-                    ? $mMemberships
-                    : ($mMemberships instanceof \stdClass ? [$mMemberships] : []);
-                $mPaymentConfig = parse_ini_file(
-                    PH7_PATH_SYS_MOD . 'payment/' . PH7_CONFIG . PH7_CONFIG_FILE,
-                    true,
-                    INI_SCANNER_TYPED
-                );
-                $aPaymentSettings = is_array($mPaymentConfig)
-                    ? ($mPaymentConfig['module.setting'] ?? [])
-                    : [];
-                $aGatewayAvailability = PaymentGatewayConfig::getAvailability($aPaymentSettings);
-            } catch (\Throwable) {
-                // Keep the dashboard available and show payment setup as incomplete.
-            }
-        }
-
-        $aReadiness = RevenueReadiness::evaluate(
-            $bPaymentModuleEnabled,
-            $aMemberships,
-            $aGatewayAvailability
-        );
-        $this->view->revenue_payment_module_ready = $aReadiness['payment_module'];
-        $this->view->revenue_paid_membership_ready = $aReadiness['paid_membership'];
-        $this->view->revenue_payment_gateway_ready = $aReadiness['payment_gateway'];
-        $this->view->revenue_ready_count = $aReadiness['ready_count'];
-        $this->view->revenue_total_count = $aReadiness['total_count'];
-        $this->view->revenue_readiness_percentage = $aReadiness['percentage'];
     }
 
     /**

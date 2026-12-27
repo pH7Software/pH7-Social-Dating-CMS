@@ -3,6 +3,38 @@
 Automatic in-place upgrades are currently unavailable. Upgrade a staging copy
 manually, verify it, and only then repeat the reviewed procedure in production.
 
+## Updating an optional module
+
+Back up the files and database together. Restore that backup to a private
+staging site. Check the author’s update instructions and the supported core,
+PHP and database versions for the exact ZIP.
+
+**Keep the installed module in place when preparing an update.** Clicking
+**Uninstall** can delete saved events, reservations and other module data.
+
+If Module Manager lists the same folder twice, leave the live copy in
+`_protected/app/modules/` alone. Compare both copies with your backups.
+Move only the extra copy out of `_repository/module/` to a private folder
+outside the web root. Reload Modules to confirm that only one copy is listed.
+You can now follow the update instructions.
+
+On staging, follow the module’s update steps and clear the application
+and template caches. Test an existing member’s saved data and a new action.
+For example, check that a booked event keeps its attendees and seat limit.
+Rehearse rollback before repeating the procedure in production.
+
+## Check PHP before changing hosts
+
+Choose PHP 8.3, 8.4 or 8.5 for both the site and scheduled tasks. If your host
+defaults to PHP 8.6, select 8.5 before running the installer or upgrading.
+[HTML Purifier 4.19.1](https://packagist.org/packages/ezyang/htmlpurifier#v4.19.1)
+still limits support to PHP 8.5. Keep the platform checks enabled.
+
+For a source installation, run `composer check-platform-reqs --lock --no-dev`
+from the project root using the same PHP version as your web server. Check the
+installer separately with `composer --working-dir=_install check-platform-reqs --lock --no-dev`
+when preparing a fresh installation.
+
 ## Moving to a build with Smart Design Studio
 
 On installations upgrading from 20.2.0, keep the existing template selection,

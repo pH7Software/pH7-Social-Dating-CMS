@@ -221,6 +221,25 @@ browser close or session expiry. Use the MySQL
 credentials from step 3. Leave the FFmpeg path blank unless a real executable
 is installed and the video module will process local uploads.
 
+### If the homepage or admin page fails to open
+
+Keep the files and database together. Back up both before changing the installation.
+Keep the installer offline on an existing site. A fresh setup needs a separate empty database.
+
+1. **Before the first setup screen**, check the web server and PHP logs at the
+   time of the failed request. Confirm the PHP version used by your website
+   and that the complete release reached the server. With a source checkout,
+   finish [dependency installation](#2-download-the-verified-release-package)
+   before opening the installer.
+2. **After setup or a move**, check that the web process can read the site's
+   original `_constants.php` in the public root. Restore a missing file from
+   the same site's backup. Verify the protected folder location there and
+   check that PHP can read `app/Bootstrap.php` and `app/configs/config.ini`
+   inside it.
+3. Complete [step 6](#6-lock-the-installation-down) and run its health report.
+   The report uses the command-line PHP account. Ask your host to confirm
+   the website has read access too. Keep logs and configuration files private.
+
 ## 6. Lock the installation down
 
 On the final installer screen, record the admin URL and use **Remove installer
@@ -262,6 +281,36 @@ production-mode checks before launch. A passing report does not prove external
 email delivery, scheduler execution, backups, or payment providers; complete
 the checks below and the [launch checklist](LAUNCH_CHECKLIST.md).
 
+### If admin sign-in keeps looping
+
+Open the admin URL you saved during installation in a private window.
+Allow cookies for your site. Sign in, open **Settings → General** and reload.
+If you can still see your settings, the session carried over to the next page.
+Sign out when you finish.
+
+If you return to the sign-in form, follow the matching step below.
+
+1. **An error on the form.** Check the admin email, username and password
+   you chose during setup. Complete any CAPTCHA or second sign-in step.
+   If the site shows a waiting period, let it expire before trying again.
+2. **A different hostname, protocol or port.** Check the
+   [public site address](#5-configure-the-canonical-host-https-and-web-server)
+   and any redirects. After a move,
+   [check the saved address](#10-move-an-evaluation-installation-to-production).
+   By default, the browser keeps separate cookies for `example.com` and
+   `www.example.com`.
+3. **The same address with no error.** Ask your host this question:
+   “Can the PHP process serving this site save a session and read it on the
+   next request?” For file sessions, have them check `session.save_path`,
+   write permissions and free space. If traffic goes to several servers,
+   check that each one can read the session.
+
+Repeat the settings check after any fix. If you still need help,
+[ask in Discussions](https://github.com/pH7Software/pH7-Social-Dating-CMS/discussions).
+Include the pH7Builder version, PHP version used by the website, hosting type
+and the step that failed. Keep your admin URL, passwords, cookies and raw
+logs private.
+
 ## 7. Configure cron
 
 In Admin → Settings → Automation, replace the default cron secret with a long,
@@ -275,10 +324,25 @@ below with your real HTTPS domain and URL-encoded secret:
 35 2 */4 * * curl --fail --silent --show-error 'https://example.com/asset/cron/96h/General/?secret_word=REPLACE_WITH_CRON_SECRET'
 ```
 
+After the first scheduled runs, check **Admin → Launch readiness** for each
+job’s last recorded start. You can also [monitor recent starts from the command
+line](../_tools/cli/README.md#detect-missed-scheduled-jobs). Review the logs to
+verify completion. If you enabled scheduled local database backups with
+`option=backup`, [verify the resulting archive](../_tools/cli/README.md#verify-the-scheduled-database-archive)
+after the job finishes.
+
 The URL declares and enforces the minimum interval. Because calendar day
 fields reset each month, an early `*/4` call can receive “already executed”;
 the job will not run twice. Monitor cron output and application logs rather
 than discarding errors.
+
+The Database job runs maintenance by default. To save a local SQL archive
+before maintenance, append `&option=backup` inside the quotes on the existing
+Database line. Both modes share the same 96-hour interval. Check for a new
+`Periodic-database-update.<date>.sql.gz` in Backup Manager and monitor free
+space as dated files accumulate. A failed save returns HTTP 500. Check the
+backup folder permissions and disk space. The 96-hour delay starts when the
+job starts, even on failure. Use Backup Manager for an immediate manual copy.
 
 ## 8. Configure mail delivery
 
@@ -334,6 +398,21 @@ If you use this path, a direct sendmail test is:
 printf 'From: noreply@example.com\nTo: you@example.com\nSubject: pH7Builder mail test\n\nMail transport test.\n' | /usr/sbin/sendmail -t
 ```
 
+### Check mail before opening signup
+
+Open **Launch readiness** from your admin dashboard and find **Email
+transport**. If scheduled messages behave differently, compare the result
+with `php _tools/cli/ph7cms health:report`. Web and command-line PHP can use
+different settings.
+
+- **Needs attention** — fix an invalid `PH7_MAILER_DSN` in the affected PHP
+  process. Check the provider, URL format and installed mailer support. A bad
+  override disables the local fallback.
+- **Warning** — a test transport such as `null://null` discards messages.
+  Keep it in isolated tests. Remove it from the delivery path before launch.
+- **Passed** — the configured transport loaded or PHP lists a sendmail command.
+  The report sends nothing and cannot confirm inbox delivery.
+
 Whichever transport you choose, enable email activation temporarily, register
 a test member, and verify delivery, links, SPF, DKIM, DMARC, and spam-folder
 placement. A successful SMTP response or `sendmail` exit status alone does not
@@ -372,8 +451,9 @@ prove inbox delivery.
    publicly reachable: pH7Builder supplies it as `notify_url`, verifies the IPN
    with PayPal, and fulfills the persisted checkout exactly once. Confirm that
    a duplicate sandbox IPN does not grant or commission the membership twice.
-6. Admin → Tools → Backup Manager: create and restore a test backup; also
-   configure independent off-server backups.
+6. Admin → Tools → Backup Manager: save a backup and test its restore
+   on an isolated installation. Saving the same format twice on the same day
+   replaces that day's manual copy. Keep independent off-server backups.
 
 ## 10. Move an evaluation installation to production
 

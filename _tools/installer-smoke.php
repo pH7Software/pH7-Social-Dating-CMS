@@ -157,11 +157,63 @@ try {
         sprintf("SELECT COUNT(*) FROM %sadmins WHERE username = 'releasegate'", $sDatabasePrefix)
     )->fetchColumn();
     $aMemberIds = $oDatabase->query(
-        sprintf("SELECT profileId FROM %smembers WHERE profileId > 1 ORDER BY profileId LIMIT 3", $sDatabasePrefix)
+        sprintf('SELECT profileId FROM %smembers WHERE profileId > 1 ORDER BY profileId LIMIT 6', $sDatabasePrefix)
     )->fetchAll(PDO::FETCH_COLUMN);
 
-    if ($sSchemaVersion !== '1.6.7' || $iAdminCount !== 1 || count($aMemberIds) !== 3) {
+    if ($sSchemaVersion !== '1.6.7' || $iAdminCount !== 1 || count($aMemberIds) !== 6) {
         fail('The installer did not persist the expected schema, administrator, and sample profiles.');
+    }
+
+    // Synthetic local records for the admin report. No payment provider is contacted.
+    $oJoin = $oDatabase->prepare(
+        "UPDATE {$sDatabasePrefix}members SET joinDate = CURRENT_DATE - INTERVAL :days DAY WHERE profileId = :id"
+    );
+    foreach ([18, 12, 11, 90, 90, 90] as $iMember => $iDays) {
+        $oJoin->execute(['days' => $iDays, 'id' => $aMemberIds[$iMember]]);
+    }
+    $oPayment = $oDatabase->prepare(
+        "INSERT INTO {$sDatabasePrefix}payment_transactions
+            (checkout_reference_hash, provider, profile_id, membership_id, membership_amount, expected_amount,
+             expected_currency, merchant_account, sandbox, status, created_at, completed_at)
+         SELECT :reference, :provider, profileId, 6, 20, 20, 'USD', 'fixture@ph7builder.test',
+             :sandbox, :status, joinDate, joinDate + INTERVAL :seconds SECOND
+         FROM {$sDatabasePrefix}members WHERE profileId = :id"
+    );
+    foreach ([
+        [0, 'paypal', 0, 'completed', 1],
+        [0, 'paypal', 0, 'completed', 604799], // Same member pays twice.
+        [1, 'paypal', 0, 'completed', 604800], // Exactly seven days is outside the window.
+        [1, 'paypal', 1, 'completed', 60],
+        [2, 'other', 0, 'completed', 60],
+        [2, 'paypal', 0, 'pending', null]
+    ] as $iRow => [$iMember, $sProvider, $iSandbox, $sStatus, $iSeconds]) {
+        $oPayment->execute([
+            'reference' => hash('sha256', 'check-' . $iRow),
+            'provider' => $sProvider,
+            'sandbox' => $iSandbox,
+            'status' => $sStatus,
+            'seconds' => $iSeconds,
+            'id' => $aMemberIds[$iMember]
+        ]);
+    }
+
+    // Both months have two payers. Only one paid in both, twice in the later month.
+    $oMonthly = $oDatabase->prepare(
+        "INSERT INTO {$sDatabasePrefix}payment_transactions
+            (checkout_reference_hash, provider, profile_id, membership_id, membership_amount, expected_amount,
+             expected_currency, merchant_account, sandbox, status, created_at, completed_at)
+         SELECT :reference, 'paypal', profileId, 6, 20, 20, 'EUR', 'fixture@ph7builder.test',
+             0, 'completed', paid - INTERVAL 1 HOUR, paid
+         FROM (SELECT profileId, DATE_FORMAT(CURRENT_DATE, '%Y-%m-01') - INTERVAL :months MONTH + INTERVAL :days DAY AS paid
+               FROM {$sDatabasePrefix}members WHERE profileId = :id) AS fixture"
+    );
+    foreach ([[3, 2, 8], [4, 2, 9], [3, 1, 7], [3, 1, 18], [5, 1, 8]] as $iRow => [$iMember, $iMonths, $iDays]) {
+        $oMonthly->execute([
+            'reference' => hash('sha256', 'monthly-' . $iRow),
+            'months' => $iMonths,
+            'days' => $iDays,
+            'id' => $aMemberIds[$iMember]
+        ]);
     }
 
     $sMemberPasswordHash = password_hash($sMemberPassword, PASSWORD_BCRYPT, ['cost' => 10]);
@@ -200,6 +252,19 @@ try {
             'profile_id' => (int)$aMemberIds[2]
         ]
     );
+
+    // Gold lasts 30 days. Only the first two memberships expire in the coming week.
+    $oDatabase->exec(sprintf(
+        "INSERT INTO %smembers (email, username, password, groupId, membershipDate, active, ban) VALUES
+            ('soon1@ph7builder.test', 'soon1', '!', 6, NOW() - INTERVAL 27 DAY, 1, 0),
+            ('soon2@ph7builder.test', 'soon2', '!', 6, NOW() - INTERVAL 25 DAY, 1, 0),
+            ('ended@ph7builder.test', 'ended', '!', 6, NOW() - INTERVAL 33 DAY, 1, 0),
+            ('renewed@ph7builder.test', 'renewed', '!', 6, NOW() - INTERVAL 1 DAY, 1, 0),
+            ('paused@ph7builder.test', 'paused', '!', 6, NOW() - INTERVAL 27 DAY, 0, 0),
+            ('banned@ph7builder.test', 'banned', '!', 6, NOW() - INTERVAL 27 DAY, 1, 1),
+            ('pending@ph7builder.test', 'pending-test', '!', 9, NOW() - INTERVAL 12 DAY, 1, 0)",
+        $sDatabasePrefix
+    ));
 
     $oMessageInsert = $oDatabase->prepare(sprintf(
         'INSERT INTO %smessages (sender, recipient, title, message, sendDate)
