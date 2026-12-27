@@ -81,11 +81,32 @@ final class SiteStatisticsModel
         return $aData;
     }
 
+    /**
+     * Keep today in the live chart, but compare only complete days in site time.
+     *
+     * @return array{days: array<string,array<string,int>>, weeks: list<array<string,int|string>>}
+     */
+    public function registrationReport(): array
+    {
+        $aDays = $this->registrationHistory();
+        $aWeeks = [];
+        $aCompleteDays = array_slice($aDays, 0, -1, true);
+        foreach (array_chunk($aCompleteDays, 7, true) as $aWeek) {
+            $aTotals = ['start' => array_key_first($aWeek), 'end' => array_key_last($aWeek)];
+            foreach (['all', ...GenderTypeUserCore::GENDERS] as $sGroup) {
+                $aTotals[$sGroup] = array_sum(array_column($aWeek, $sGroup));
+            }
+            $aWeeks[] = $aTotals;
+        }
+
+        return ['days' => array_slice($aDays, -7, null, true), 'weeks' => array_reverse($aWeeks)];
+    }
+
     /** @return array<string,array<string,int>> */
-    public function dailyRegistrations(): array
+    private function registrationHistory(): array
     {
         $aDays = [];
-        for ($iDays = 6; $iDays >= 0; --$iDays) {
+        for ($iDays = 14; $iDays >= 0; --$iDays) {
             $sDate = $this->oNow->modify("-$iDays days")->format('Y-m-d');
             $aDays[$sDate] = array_fill_keys(['all', ...GenderTypeUserCore::GENDERS], 0);
         }

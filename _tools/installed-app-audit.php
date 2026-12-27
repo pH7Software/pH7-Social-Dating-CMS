@@ -367,6 +367,10 @@ function auditAdminJourneys(string $sBaseUrl): void
             if ($oReport->query('//section[@aria-labelledby="site-statistics-title"]//time')->length !== 7) {
                 fail('The registration report must render all seven calendar days.');
             }
+            $aWeeks = $oReport->query('//tbody[@class="registration-weeks"]/tr[td]');
+            if ($aWeeks->length !== 2 || $oReport->query('//tbody[@class="registration-weeks"]//td')->length !== 8) {
+                fail('The report must compare two complete seven-day periods by gender.');
+            }
         }
 
         $aSettings = request($sBaseUrl . '/admin123/setting/general', $sAdminCookie);

@@ -142,7 +142,9 @@ class MainController extends Controller
         $aGroups[] = ['title' => t('Community activity'), 'rows' => $aRows];
         $this->view->report_groups = $aGroups;
 
-        $aDays = $oReport->dailyRegistrations();
+        $aRegistrations = $oReport->registrationReport();
+        $this->view->registration_weeks = $aRegistrations['weeks'];
+        $aDays = $aRegistrations['days'];
         $this->view->registration_peak = max(1, ...array_column($aDays, 'all'));
         $aDaily = [];
         foreach ($aDays as $sDate => $aCounts) {

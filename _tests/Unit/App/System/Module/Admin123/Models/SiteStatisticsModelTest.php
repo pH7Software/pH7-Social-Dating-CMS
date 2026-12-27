@@ -67,12 +67,36 @@ final class SiteStatisticsModelTest extends TestCase
         self::assertSame([1, 1, 1, 3, 4], array_values($aMembers['female']));
         self::assertSame([0, 1, 1, 1, 1], array_values($aMembers['couple']));
         self::assertSame([2, 3, 3, 4, 4], array_values($aAccounts['active'][DbTableName::MEMBER]['all']));
-        $aDays = $oReport->dailyRegistrations();
+        $aDays = $oReport->registrationReport()['days'];
         self::assertSame([0, 0, 0, 1, 1, 1, 2], array_column($aDays, 'all'));
         self::assertSame($aMembers['all']['today'], $aDays['2024-04-03']['all']);
         self::assertSame(1, $aDays['2024-04-01']['couple']);
         self::assertSame(0, $aAccounts['joined'][DbTableName::AFFILIATE]['all']['all']);
         self::assertArrayNotHasKey('couple', $aAccounts['joined'][DbTableName::ADMIN]);
+    }
+
+    public function testCompletedWeeksExcludeTodayAndIncludeEmptyDaysAcrossDaylightSaving(): void
+    {
+        $oInsert = $this->oDatabase->prepare('INSERT INTO qa_members VALUES (?, ?, ?, NULL)');
+        foreach ([
+            ['outside', 'male', '2024-03-26 23:59:59'],
+            ['first', 'female', '2024-03-27 00:00:00'],
+            ['last', 'male', '2024-04-02 23:59:59'],
+            ['next', 'couple', '2024-04-03 00:00:00'],
+            ['dst', 'male', '2024-04-07 02:30:00'],
+            ['end', 'male', '2024-04-09 23:59:59'],
+            ['partial', 'female', '2024-04-10 00:00:00'],
+            [PH7_GHOST_USERNAME, 'couple', '2024-04-09 23:58:00'],
+        ] as $aRow) {
+            $oInsert->execute($aRow);
+        }
+        $oReport = new SiteStatisticsModel(new \DateTimeImmutable('2024-04-10 00:15:00 Pacific/Auckland'));
+        $aReport = $oReport->registrationReport();
+        self::assertSame([0, 0, 0, 1, 0, 1, 1], array_column($aReport['days'], 'all'));
+        self::assertSame([
+            ['start' => '2024-04-03', 'end' => '2024-04-09', 'all' => 3, 'female' => 0, 'male' => 2, 'couple' => 1],
+            ['start' => '2024-03-27', 'end' => '2024-04-02', 'all' => 2, 'female' => 1, 'male' => 1, 'couple' => 0],
+        ], $aReport['weeks']);
     }
 
     public function testWeekCanCrossNewYearWithoutResettingAtTheStartOfTheMonth(): void
@@ -83,7 +107,7 @@ final class SiteStatisticsModelTest extends TestCase
         $aJoined = $oReport->accounts()['joined'];
         self::assertSame([0, 1, 0, 0, 1], array_values($aJoined[DbTableName::ADMIN]['male']));
         self::assertSame([1, 1, 1, 1, 1], array_values($aJoined[DbTableName::AFFILIATE]['female']));
-        self::assertSame(array_fill(0, 7, 0), array_column($oReport->dailyRegistrations(), 'all'));
+        self::assertSame(array_fill(0, 7, 0), array_column($oReport->registrationReport()['days'], 'all'));
     }
 
     public function testPostsMessagesAndCommentsUseIndependentCalendarCounts(): void
