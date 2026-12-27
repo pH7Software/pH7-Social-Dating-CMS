@@ -75,6 +75,7 @@ header, #content {
     padding-right: 12px;
 }
 
+header > .row,
 #content > .row {
     margin-left: -12px;
     margin-right: -12px;
