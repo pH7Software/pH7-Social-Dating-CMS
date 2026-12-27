@@ -317,21 +317,32 @@ final class MembershipPresentationTest extends TestCase
     public function testFirstWeekReportDistinguishesMissingSignupsFromNoPayments(): void
     {
         $sTemplate = 'payment/views/base/tpl/admin/membershiplist.tpl';
-        $aView = $this->signupReport([]);
+        $aView = $this->signupReport();
 
         $sEmpty = $this->renderTemplate($sTemplate, $aView);
         self::assertStringContainsString('?days=30#checkout-activity', $sEmpty);
         self::assertSame(1, substr_count($sEmpty, 'aria-current="page"'));
-        self::assertStringContainsString('Neither week has any signups to compare.', $sEmpty);
+        self::assertSame(2, substr_count($sEmpty, 'No signups on file.'));
+        self::assertStringContainsString(PH7_ADMIN_MOD . '/info/launchreadiness', $sEmpty);
         self::assertStringNotContainsString('0.0%', $sEmpty);
 
-        $aView['signup_weeks'] = [(object)['week_start' => '2026-01-08', 'payers' => 0, 'signups' => 5]];
+        $aView['signup_weeks'][0]->signups = 5;
         $sSingle = $this->renderTemplate($sTemplate, $aView);
         self::assertStringContainsString('Week starting 2026-01-08', $sSingle);
         self::assertStringContainsString('0 of 5 new accounts paid through PayPal', $sSingle);
         self::assertStringContainsString('0.0%', $sSingle);
-        self::assertStringContainsString('Only one week had signups.', $sSingle);
+        self::assertStringContainsString('Week starting 2026-01-15', $sSingle);
+        self::assertSame(1, substr_count($sSingle, 'No signups on file.'));
+        self::assertStringContainsString('Check the public signup link', $sSingle);
+        self::assertStringNotContainsString('To reach the earlier rate', $sSingle);
         self::assertStringNotContainsString('Test checkout', $sSingle);
+
+        $aView['signup_weeks'][0]->signups = 0;
+        $aView['signup_weeks'][1]->signups = 5;
+        $sLaterOnly = $this->renderTemplate($sTemplate, $aView);
+        self::assertStringContainsString('Only one week had signups.', $sLaterOnly);
+        self::assertStringNotContainsString('Check the public signup link', $sLaterOnly);
+        self::assertStringNotContainsString('Test checkout', $sLaterOnly);
 
         $aView['checkout_available'] = false;
         self::assertStringNotContainsString('first-week-payments', $this->renderTemplate($sTemplate, $aView));
@@ -424,7 +435,7 @@ final class MembershipPresentationTest extends TestCase
     public function testExpiriesDistinguishZeroMatchesFromMissingCheckoutHistory(): void
     {
         $sTemplate = 'payment/views/base/tpl/admin/membershiplist.tpl';
-        $aView = $this->signupReport([]);
+        $aView = $this->signupReport();
         $aView['upcoming_expiries'] = [(object)['groupId' => 6, 'name' => 'Gold', 'total' => 2, 'matched' => 0]];
         $sPlans = $this->renderTemplate($sTemplate, $aView);
         self::assertStringContainsString('With a matching live PayPal payment: 0', $sPlans);
@@ -439,7 +450,7 @@ final class MembershipPresentationTest extends TestCase
     public function testExpiringAccountsAreShownOnlyForTheSelectedPlan(): void
     {
         $sTemplate = 'payment/views/base/tpl/admin/membershiplist.tpl';
-        $aView = $this->signupReport([]);
+        $aView = $this->signupReport();
         $aView['upcoming_expiries'] = [(object)['groupId' => 6, 'name' => 'Gold <Plus>', 'total' => 2, 'matched' => 1]];
         $sSummary = $this->renderTemplate($sTemplate, $aView);
         self::assertStringContainsString('?expiry_plan=6#expiry-review', $sSummary);
@@ -469,8 +480,13 @@ final class MembershipPresentationTest extends TestCase
         self::assertStringNotContainsString('Matching live PayPal payment', $sMissing);
     }
 
-    private function signupReport(array $aWeeks): array
+    private function signupReport(?array $aWeeks = null): array
     {
+        $aWeeks ??= [
+            (object)['week_start' => '2026-01-08', 'payers' => 0, 'signups' => 0],
+            (object)['week_start' => '2026-01-15', 'payers' => 0, 'signups' => 0]
+        ];
+
         return [
             'memberships' => [],
             'config' => (object)['values' => ['module.setting' => ['currency_code' => 'USD']]],
