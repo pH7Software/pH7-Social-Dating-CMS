@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace PH7\Cli\Health;
 
+use Symfony\Component\Mailer\Transport;
+
 final class HealthReport
 {
     public const CURRENT_SCHEMA_VERSION = '1.6.7';
@@ -183,15 +185,7 @@ final class HealthReport
             );
         }
 
-        $bMailerConfigured = trim($this->sMailerDsn) !== '' || trim((string)ini_get('sendmail_path')) !== '';
-        $this->addCheck(
-            $aChecks,
-            'Email transport',
-            $bMailerConfigured,
-            $bMailerConfigured
-                ? 'Mail transport settings are present. Verify delivery with a test message.'
-                : 'Configure PH7_MAILER_DSN or a working server sendmail transport.'
-        );
+        $aChecks[] = $this->checkEmailTransport();
 
         $aChecks[] = $this->checkCacheAge();
 
@@ -207,6 +201,49 @@ final class HealthReport
         }
 
         return false;
+    }
+
+    private function checkEmailTransport(): array
+    {
+        $sDsn = trim($this->sMailerDsn);
+        if ($sDsn === '') {
+            $bSendmailConfigured = trim((string)ini_get('sendmail_path')) !== '';
+
+            return $this->check(
+                'Email transport',
+                $bSendmailConfigured ? 'pass' : 'fail',
+                $bSendmailConfigured
+                    ? 'PHP lists a sendmail command. Check that a test registration email reaches your inbox.'
+                    : 'Configure PH7_MAILER_DSN or a working server sendmail transport.'
+            );
+        }
+
+        try {
+            // Inspect the same transport as Mail::send(), including nested failover routes.
+            $oTransport = Transport::fromDsn($sDsn);
+            $bDiscardsMail = str_contains((string)$oTransport, 'null://');
+        } catch (\Throwable) {
+            // Parser errors can contain connection details. Never include them in a report.
+            return $this->check(
+                'Email transport',
+                'fail',
+                'Check the provider and URL in PH7_MAILER_DSN. This PHP process cannot load it and will not fall back to server mail.'
+            );
+        }
+
+        if ($bDiscardsMail) {
+            return $this->check(
+                'Email transport',
+                'warning',
+                'PH7_MAILER_DSN includes a test transport that discards email. Remove it before launch.'
+            );
+        }
+
+        return $this->check(
+            'Email transport',
+            'pass',
+            'PH7_MAILER_DSN loaded. Check that a test registration email reaches your inbox.'
+        );
     }
 
     private function probeDatabase(array $aConfig): array
