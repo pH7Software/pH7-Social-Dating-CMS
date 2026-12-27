@@ -23,6 +23,9 @@ without changing established PayPal checkout or membership fulfilment.
 
 ## Check the first week after signup
 
+With a paid plan and live PayPal configured, open **Compare first-week PayPal
+payments from new members** on the admin dashboard to jump to this report.
+
 In **Admin → Billing → Memberships List**, choose **Last 30 days and first-week
 payments**. The first panel groups checkout attempts by currency and start date.
 The comparison below it groups members by the week they joined. A member who

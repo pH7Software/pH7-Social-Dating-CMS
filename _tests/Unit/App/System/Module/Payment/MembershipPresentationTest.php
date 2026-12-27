@@ -226,6 +226,26 @@ final class MembershipPresentationTest extends TestCase
         self::assertStringContainsString('configure a payment gateway', $this->renderTemplate($sTemplate, $aView));
     }
 
+    public function testDashboardLinksToTheSignupReportOnlyForLivePayPalWithAPaidPlan(): void
+    {
+        $sTemplate = 'admin123/views/base/tpl/main/revenue_readiness.inc.tpl';
+        $aPlans = [(object)['enable' => 1, 'price' => '5.00']];
+        $aPayPal = ['paypal' => true];
+        $sReport = 'payment/admin/membershiplist/?days=30#first-week-payments';
+        $aLive = RevenueReadiness::evaluate(true, $aPlans, $aPayPal, 0);
+        self::assertStringContainsString($sReport, $this->renderTemplate($sTemplate, ['payment_readiness' => $aLive]));
+
+        foreach ([
+            RevenueReadiness::evaluate(true, $aPlans, $aPayPal, 1),
+            RevenueReadiness::evaluate(true, $aPlans, $aPayPal),
+            RevenueReadiness::evaluate(true, $aPlans, ['paypal' => false, 'other' => true], 0),
+            RevenueReadiness::evaluate(true, [], $aPayPal, 0),
+            RevenueReadiness::evaluate(false, $aPlans, $aPayPal, 0)
+        ] as $aReadiness) {
+            self::assertStringNotContainsString($sReport, $this->renderTemplate($sTemplate, ['payment_readiness' => $aReadiness]));
+        }
+    }
+
     public function testBothAdminPanelsReserveTestPurchasesForSandboxCheckout(): void
     {
         $aView = [

@@ -65,6 +65,11 @@
                     {/if}
                 </li>
             </ul>
+            {if $payment_readiness['show_signup_report']}
+                <a href="{{ $design->url('payment', 'admin', 'membershiplist') }}?days=30#first-week-payments">
+                    {lang 'Compare first-week PayPal payments from new members'}
+                </a>
+            {/if}
         {/if}
     </div>
 </div>
