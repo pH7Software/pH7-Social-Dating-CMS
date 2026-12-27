@@ -1078,7 +1078,8 @@ class InstallController extends Controller
         $rStmt = $oDb->prepare(
             sprintf(SqlQuery::ADD_ADMIN, $_SESSION['db']['prefix'] . DbTableName::ADMIN)
         );
-        $sCurrentDate = date('Y-m-d H:i:s');
+        // Dashboard periods use the initial site clock, even when php.ini specifies UTC.
+        $sCurrentDate = (new \DateTimeImmutable('now', new \DateTimeZone(PH7_DEFAULT_TIMEZONE)))->format('Y-m-d H:i:s');
         $rStmt->execute(
             [
                 'username' => $_SESSION['val']['admin_username'],
