@@ -1,0 +1,62 @@
+# pH7Builder 21.0.0
+
+Unpublished prerelease for staging only. Candidate review started 27 December 2026.
+Use [the latest stable version](https://github.com/pH7Software/pH7-Social-Dating-CMS/releases/latest)
+until this release is published.
+
+## Changes since 20.2.0
+
+- Edit the guest homepage and primary button colours in Smart Design Studio.
+  Preview changes against your theme. The PWA manifest follows the site's
+  branding. General Settings also lets owners change visitor headings.
+- Members see what happens to unused membership days before they pay.
+  Administrators can check which plans expire soon, distinguish first-time
+  buyers from repeat buyers, compare live PayPal receipts by currency and
+  see a reminder when checkout is live. Existing one-time purchases continue
+  to use the installed provider settings.
+- Registration depends less on profile photo loading. Long account menus stay
+  reachable on small screens. Profile fields rendered as text avoid a favicon
+  request. Launch checks help owners diagnose repeated admin sign-in prompts.
+- Database backups keep the last complete server copy if saving a replacement
+  fails. Batch comment deletion checks permissions together.
+- This tree includes the security work merged after 20.2.0. Follow the
+  project's [security process](../SECURITY.md) for verified public details.
+  The translation reader now stops on invalid input without returning a
+  value from a constructor. The profile generator can reuse its cached
+  locale providers without a missing Composer file warning.
+- Guest sign-in and registration share a column on desktop. The public
+  footer spans the viewport on the splash and missing-page layouts.
+  A missing page offers return actions. Account activation links now
+  lead to the correct member or affiliate flow.
+- Health checks flag mail settings that discard registration messages.
+  Module Manager protects saved data when a duplicate module is staged.
+
+## Compatibility and upgrade
+
+The supported runtime on this staging branch is PHP 8.3–8.5. PHP 8.6 is a
+mandatory release check. The current stable HTML Purifier lock excludes it.
+Never force a platform check or remove the sanitiser. The release is on hold.
+The database target is MySQL 8.4 LTS. The matrix also exercises MySQL 8.0.46
+for legacy deployments and 9.7 LTS. See the [release process](RELEASE_PROCESS.md)
+for the exact publication requirements.
+
+There is no SQL change from 20.2.0. Schema 1.6.7 stays in place. Follow the
+[staging and rollback procedure](UPGRADING.md#2100-from-2020) before touching
+a live site. Check custom themes that replace the splash page, account menus,
+manifest or checkout. Keep the site configuration, uploaded files, translations
+and private modules. Restore the entire previous deployment on failure.
+
+The production dependency locks change the HTTP client and Stripe SDK major
+versions. Review custom callers before upgrading. The Stripe SDK does not
+enable the disabled checkout. PHPUnit 12.5 is for development only. Recheck
+local tests that configure logging in setup or pass unused provider arguments.
+The MIT core remains self-hosted. No recurring entitlement is required.
+
+## Verification and installation
+
+Passing unit tests alone cannot authorise this release. Check the workflow on
+the exact release commit for the installer, database restoration, application
+journeys, browser checks and final package. Release-signoff evidence belongs
+with the final published commit. A development dependency experiment is
+excluded. See the [quick start](QUICK_START.md) for package and checksum
+instructions after GitHub publication.

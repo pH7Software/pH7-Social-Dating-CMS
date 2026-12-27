@@ -23,6 +23,35 @@ and template caches. Test an existing member’s saved data and a new action.
 For example, check that a booked event keeps its attendees and seat limit.
 Rehearse rollback before repeating the procedure in production.
 
+## 21.0.0 from 20.2.0
+
+Stage this upgrade on an isolated copy. Keep the entire 20.2.0 deployment
+and its database dump together. Verify that you can restore both before
+replacing any files. The SQL schema stays at `1.6.7`. Do not replay the
+19.4.0 migration on a 20.2.0 database. Follow the intermediate instructions
+below first for older sites.
+
+1. Record active modules, profile and message totals, paid access end dates,
+   transaction counts by currency, current theme, Studio selection, and cron
+   configuration. Disable outbound mail, scheduled sends and live payment
+   processing on staging. Use synthetic or anonymised records for tests.
+2. Install the dependency-inclusive build in a separate directory. Restore
+   the site's configuration, persistent data, uploads, locale overrides,
+   custom modules and themes. Reapply local core changes selectively. Keep
+   private directories inaccessible and remove the installer before traffic.
+3. Clear compiled templates and application caches. Compare the recorded
+   values and check registration, sign-in, mail, media, private messages,
+   profile visibility, moderation, member access and permission boundaries.
+   Check extensions against their exact supported releases. Use only sandbox
+   provider accounts for checkout and duplicate notification checks.
+4. Rehearse restoring the old tree, member files and database into a second
+   empty target. For the real cutover, pause writes, take a new matched
+   backup and repeat verification before reopening. If a check fails, keep
+   writes paused and restore that complete snapshot together.
+
+See the [21.0.0 release notes](RELEASE_NOTES_21.0.0.md) for dependency
+changes and release blockers.
+
 ## Moving to a build with Smart Design Studio
 
 On installations upgrading from 20.2.0, keep the existing template selection,

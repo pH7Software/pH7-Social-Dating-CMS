@@ -13,11 +13,14 @@ next development cycle. Restart the complete gate after every accepted change.
 
 ## Automated release gate
 
-The reference gate requires PHP 8.3, Composer 2, MySQL 8.4 LTS, Chrome, Git, Zip,
-and the MySQL client tools. Continuous integration also runs the complete gate
-on PHP 8.3 with MySQL 8.0.46 (legacy installations) and PHP 8.5 with MySQL 9.7 LTS.
-All three environments must pass before the required release status check
-succeeds. The reference environment produces the release candidate artefacts.
+The reference package job uses PHP 8.3, Composer 2, MySQL 8.4 LTS, Chrome, Git,
+Zip and the MySQL client tools. The candidate matrix also pairs PHP 8.3 with
+MySQL 8.0.46, PHP 8.4 with MySQL 8.4, PHP 8.5 with MySQL 9.7 and PHP 8.6
+with MySQL 8.4. A matrix entry is a requirement to test that runtime.
+The support range in the installer and both production locks remains binding.
+Every job must succeed on the final commit. Never substitute a development
+dependency, a simulated platform or an ignored requirement for that proof.
+
 Run the gate from a clean checkout with the v19.4.0 tag available:
 
 ```console
@@ -52,7 +55,15 @@ successful candidate artefacts for 14 days.
 
 ## Automated stable publication
 
-Once the selected `20.x` commit contains the final version metadata, dated
+Use the matching maintenance branch, for example `21.x` for 21.0.0.
+Only publish a commit whose latest push run of Validate Release Candidate
+on that branch was successful. A green pull request merge simulation alone
+does not qualify. Open the five matrix results and review the deployment
+checklist before dispatch. Confirm that the release notes and installer
+match the date of actual publication. Mark the release available only then.
+The feed workflow is dispatched from that same branch after publication.
+
+Once the selected maintenance branch commit contains the final version metadata, dated
 release notes, download references, and reviewed update feed, run the
 `Publish Stable Release` workflow with that exact semantic version. The workflow
 refuses a mismatched, existing, or undocumented version before it performs any
@@ -66,7 +77,7 @@ explicit dispatch is required because GitHub does not start another workflow
 from most events created with a repository's `GITHUB_TOKEN`.
 
 The workflow dispatch is the deliberate release decision. Do not automate that
-decision from every merge to `20.x`; routine pushes already build a candidate,
+decision from every merge to the maintenance branch; routine pushes already build a candidate,
 while a stable public release is irreversible for package consumers.
 
 ## Published artefacts
@@ -104,6 +115,13 @@ GitHub provisions the certificate. Keep the existing endpoint and filename so
 released installations do not need a compatibility redirect.
 
 ## Restore rehearsal
+
+For 21.0.0, fetch the v20.2.0 and v19.4.0 tags. The gate compares the
+20.2.0 SQL fixture with the current schema, rehearses a dump into a separate
+database and checks a custom theme, member data and a disabled module after
+restoration. This file-only upgrade also needs a rehearsal using the operator’s
+own paired backups, including uploads and custom code. See [Upgrading](UPGRADING.md).
+
 
 The automated gate proves that the stock 19.4.0 database dump can be restored.
 Every real upgrade must also rehearse the operator's complete backup because
