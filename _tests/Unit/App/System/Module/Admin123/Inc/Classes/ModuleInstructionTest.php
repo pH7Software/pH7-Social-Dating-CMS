@@ -41,6 +41,43 @@ final class ModuleInstructionTest extends TestCase
         (new File())->remove($this->sFixtureDirectory);
     }
 
+    #[DataProvider('moduleActionProvider')]
+    public function testOccupiedDestinationStopsTheActionBeforeChangingEitherCopy(int $iAction, string $sTarget): void
+    {
+        $sInstalled = PH7_PATH_MOD . 'sample';
+        $sStaged = PH7_PATH_REPOSITORY . 'module/sample';
+        file_put_contents($sInstalled . '/live.txt', 'customised');
+        file_put_contents($sStaged . '/package.txt', 'new version');
+
+        self::assertTrue($this->oModule->isDestinationOccupied($iAction, 'sample'));
+        self::assertFalse($this->oModule->run($iAction));
+        self::assertSame('customised', file_get_contents($sInstalled . '/live.txt'));
+        self::assertSame('new version', file_get_contents($sStaged . '/package.txt'));
+
+        (new File())->remove($this->sFixtureDirectory . '/' . $sTarget);
+        self::assertFalse($this->oModule->isDestinationOccupied($iAction, 'sample'));
+    }
+
+    public static function moduleActionProvider(): array
+    {
+        return [
+            'manual upload over an installed module' => [Module::INSTALL, 'installed/sample'],
+            'uninstall with another copy waiting' => [Module::UNINSTALL, 'repository/module/sample']
+        ];
+    }
+
+    public function testAFileAtTheDestinationAlsoKeepsAnInstalledModuleInPlace(): void
+    {
+        $sTarget = PH7_PATH_REPOSITORY . 'module/sample';
+        (new File())->remove($sTarget);
+        file_put_contents($sTarget, 'local note');
+
+        self::assertTrue($this->oModule->isDestinationOccupied(Module::UNINSTALL, 'sample'));
+        self::assertFalse($this->oModule->run(Module::UNINSTALL));
+        self::assertSame('local note', file_get_contents($sTarget));
+        self::assertDirectoryExists(PH7_PATH_MOD . 'sample');
+    }
+
     public function testInstallRendersPrintedConclusionInTheResult(): void
     {
         file_put_contents(PH7_PATH_MOD . 'sample/install/info/in_conclusion.php', '<?php echo "<p>Installed.</p>";');
