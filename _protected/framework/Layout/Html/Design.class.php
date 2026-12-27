@@ -13,6 +13,7 @@ defined('PH7') or exit('Restricted access');
 use PH7\AdminCore;
 use PH7\AffiliateCore;
 use PH7\DbTableName;
+use PH7\DesignStudioCore;
 use PH7\Framework\Benchmark\Benchmark;
 use PH7\Framework\Cache\Cache;
 use PH7\Framework\Core\Kernel;
@@ -1036,6 +1037,10 @@ HTML;
      */
     public function externalCssFile($sFile, $sCssMedia = null)
     {
+        // Custom layouts copied before Studio still call this helper with the original URL.
+        if (defined('PH7_RELATIVE') && $sFile === PH7_RELATIVE . 'asset/css/color.css') {
+            $sFile .= '?v=' . DesignStudioCore::colourVersion();
+        }
         $sCssMedia = $sCssMedia !== null ? ' media="' . $sCssMedia . '"' : '';
 
         echo '<link rel="stylesheet" href="', $sFile, '"', $sCssMedia, ' />';

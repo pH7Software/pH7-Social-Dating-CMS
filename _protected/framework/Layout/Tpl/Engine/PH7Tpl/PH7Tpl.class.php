@@ -327,7 +327,7 @@ class PH7Tpl extends Kernel implements Templatable, GenerableFile
         $this->file->createDir($this->sCompileDir);
 
         if ($bIsMainDir) {
-            $this->sCompileDir2 = $this->sCompileDir . static::MAIN_COMPILE_DIR . PH7_DS . PH7_TPL_NAME . PH7_DS;
+            $this->sCompileDir2 = $this->sCompileDir . static::MAIN_COMPILE_DIR . PH7_DS . basename($sDirPath) . PH7_DS;
         } else {
             $this->sCompileDir2 = $this->sCompileDir . $this->registry->module . '_' . md5($this->registry->path_module) . PH7_DS . PH7_TPL_MOD_NAME . PH7_DS . $sCurrentController . PH7_DS;
         }
@@ -749,10 +749,8 @@ Template Engine: ' . self::NAME . ' version ' . self::VERSION . ' by ' . self::A
      */
     private function isMainDir(?string $sDirPath): bool
     {
-        return
-            !empty($sDirPath) &&
-            is_dir($sDirPath) &&
-            preg_match('#' . $this->addSlashes(PH7_PATH_TPL . PH7_TPL_NAME . PH7_DS) . '#', $sDirPath);
+        // A preview can load a bundled layout while visitors still use another theme.
+        return !empty($sDirPath) && dirname($sDirPath) === rtrim(PH7_PATH_TPL, PH7_DS) && is_dir($sDirPath);
     }
 
     /**
