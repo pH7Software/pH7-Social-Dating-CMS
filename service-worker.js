@@ -77,7 +77,8 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    event.respondWith(cacheFirst(event));
+    // Smart Design Studio can publish a new name and icons at the same manifest URL.
+    event.respondWith(request.destination === 'manifest' ? manifestNetworkFirst(event) : cacheFirst(event));
 });
 
 const isCacheableRequest = (request) => {
@@ -131,13 +132,27 @@ const matchCache = async (request) => {
     }
 };
 
-const cacheFirst = async (event) => {
-    const { request } = event;
-    const cachedResponse = await matchCache(request);
-    if (cachedResponse) {
-        return cachedResponse;
-    }
+const manifestNetworkFirst = async (event) => {
+    try {
+        return await fetchAndCache(event);
+    } catch (error) {
+        const manifest = await matchCache(event.request);
+        if (!manifest) {
+            throw error;
+        }
 
+        return manifest;
+    }
+};
+
+const cacheFirst = async (event) => {
+    const cachedResponse = await matchCache(event.request);
+
+    return cachedResponse || fetchAndCache(event);
+};
+
+const fetchAndCache = async (event) => {
+    const { request } = event;
     const response = await fetch(request);
     if (isResponseValid(response)) {
         // A slow write or a full device must not block delivery of a downloaded asset.
