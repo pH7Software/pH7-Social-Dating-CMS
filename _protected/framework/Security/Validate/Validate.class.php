@@ -349,12 +349,13 @@ class Validate
     /**
      * Validate URL.
      *
+     * @param int    $iTimeoutMs maximum wait for a remote check in milliseconds
      * @param string $sUrl
      * @param bool   $bRealUrl checks if the current URL exists
      *
      * @return bool
      */
-    public function url($sUrl, $bRealUrl = false)
+    public function url($sUrl, $bRealUrl = false, int $iTimeoutMs = 250)
     {
         $sUrl = filter_var($sUrl, FILTER_SANITIZE_URL);
 
@@ -372,11 +373,15 @@ class Validate
             return true;
         }
 
+        if ($iTimeoutMs < 1) {
+            return false;
+        }
+
         $rCurl = curl_init($sUrl);
         if ($rCurl === false || !curl_setopt_array($rCurl, [
             CURLOPT_NOBODY => true,
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT_MS => 250
+            CURLOPT_TIMEOUT_MS => $iTimeoutMs
         ])) {
             return false;
         }

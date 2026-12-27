@@ -110,7 +110,7 @@ class Design
     protected $aErrors = [];
 
     // Profile lists can use several Design objects to render a single page.
-    private static float $fGravatarTimeMs = 0.0;
+    private static int $iGravatarTimeNs = 0;
 
     public function __construct()
     {
@@ -687,7 +687,7 @@ class Design
              */
             $sUrl = Url::clean($sUrl);
 
-            if (self::$fGravatarTimeMs < self::GRAVATAR_BUDGET_MS) {
+            if (is_file($sPath) || self::remainingGravatarMs() > 0) {
                 $oCache->put($sUrl);
             }
         }
@@ -705,15 +705,21 @@ class Design
      */
     private static function hasGravatar(string $sUrl): bool
     {
-        if ($sUrl === '' || self::$fGravatarTimeMs >= self::GRAVATAR_BUDGET_MS) {
+        $iRemainingMs = self::remainingGravatarMs();
+        if ($sUrl === '' || $iRemainingMs < 1) {
             return false;
         }
 
         $iStart = hrtime(true);
-        $bFound = (new Validate())->url($sUrl, true);
-        self::$fGravatarTimeMs += (hrtime(true) - $iStart) / 1_000_000;
+        $bFound = (new Validate())->url($sUrl, true, $iRemainingMs);
+        self::$iGravatarTimeNs += hrtime(true) - $iStart;
 
         return $bFound;
+    }
+
+    private static function remainingGravatarMs(): int
+    {
+        return max(0, (int)floor(self::GRAVATAR_BUDGET_MS - self::$iGravatarTimeNs / 1_000_000));
     }
 
     /**
