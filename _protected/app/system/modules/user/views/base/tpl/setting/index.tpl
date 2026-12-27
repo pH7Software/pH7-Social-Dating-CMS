@@ -1,3 +1,18 @@
+{if $is_pwa_enabled AND $is_user_auth AND !$is_admin_auth}
+    <div data-pwa-install hidden>
+        <p data-install-action hidden>
+            <button type="button" class="btn btn-default btn-lg" data-install-button>
+                <i class="fa fa-download" aria-hidden="true"></i> {lang 'Install this app'}
+            </button>
+        </p>
+        <details data-install-guide hidden>
+            <summary class="btn-lg">{lang 'Add to Home Screen'}</summary>
+            <p>{lang 'In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if available, then tap Add.'}</p>
+        </details>
+        <p class="help-block">{lang 'The site name and icon will be visible on this device.'}</p>
+    </div>
+{/if}
+
 <ol id="toc">
     <li>
         <a href="#edit">
