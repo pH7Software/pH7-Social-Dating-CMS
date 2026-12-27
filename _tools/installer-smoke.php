@@ -282,6 +282,35 @@ try {
         $sDatabasePrefix
     ));
 
+    // Only soon1 has a live confirmation for this exact membership period.
+    $oExpiryPayment = $oDatabase->prepare(
+        "INSERT INTO {$sDatabasePrefix}payment_transactions
+            (checkout_reference_hash, provider, profile_id, membership_id, membership_amount, expected_amount,
+             expected_currency, merchant_account, sandbox, status, created_at, completed_at)
+         SELECT :reference, :provider, profileId, :plan, 20, 20, 'NZD', 'fixture@ph7builder.test',
+             :sandbox, :status, membershipDate - INTERVAL 1 DAY, membershipDate - INTERVAL :days DAY
+         FROM {$sDatabasePrefix}members WHERE username = :username"
+    );
+    foreach ([
+        ['soon1', 'paypal', 6, 0, 'completed', 0],
+        ['soon1', 'paypal', 6, 0, 'completed', 0], // Same account counts once.
+        ['soon2', 'paypal', 6, 1, 'completed', 0],
+        ['soon2', 'other', 6, 0, 'completed', 0],
+        ['soon2', 'paypal', 6, 0, 'pending', null],
+        ['soon2', 'paypal', 5, 0, 'completed', 0],
+        ['soon2', 'paypal', 6, 0, 'completed', 1]
+    ] as $iRow => [$sUsername, $sProvider, $iPlan, $iSandbox, $sStatus, $iDays]) {
+        $oExpiryPayment->execute([
+            'reference' => hash('sha256', 'expiry-' . $iRow),
+            'username' => $sUsername,
+            'provider' => $sProvider,
+            'plan' => $iPlan,
+            'sandbox' => $iSandbox,
+            'status' => $sStatus,
+            'days' => $iDays
+        ]);
+    }
+
     fwrite(STDOUT, "Fresh installation smoke check passed.\n");
 } finally {
     @unlink($sCookiePath);

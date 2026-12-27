@@ -50,12 +50,21 @@
             {if empty($upcoming_expiries)}
                 <p>{lang 'No upcoming expiries for active members.'}</p>
             {else}
-                <ul class="list-inline">
+                <ul class="list-unstyled">
                     {each $plan in $upcoming_expiries}
-                        <li>{% escape($plan->name) %}: <strong>{% (int)$plan->total %}</strong></li>
+                        <li>
+                            {% escape($plan->name) %}: <strong>{% (int)$plan->total %}</strong>
+                            {if $checkout_available}
+                                <small>{lang 'With a matching live PayPal payment: %0%', (int)$plan->matched}</small>
+                            {/if}
+                        </li>
                     {/each}
                 </ul>
-                <p>{lang 'These counts include manual assignments. Check renewals and cancellations before contacting members.'}</p>
+                {if $checkout_available}
+                    <p>{lang 'A match means the account, plan and start time agree with a confirmed payment. Check for refunds and renewals before following up.'}</p>
+                {else}
+                    <p>{lang 'These counts include manual assignments. Check renewals and cancellations before contacting members.'}</p>
+                {/if}
             {/if}
         </div>
     </section>

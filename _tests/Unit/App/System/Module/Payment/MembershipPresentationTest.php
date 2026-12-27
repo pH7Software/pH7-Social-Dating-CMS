@@ -419,6 +419,21 @@ final class MembershipPresentationTest extends TestCase
         self::assertStringNotContainsString('Gross: 75.00', $sMissing);
     }
 
+    public function testExpiriesDistinguishZeroMatchesFromMissingCheckoutHistory(): void
+    {
+        $sTemplate = 'payment/views/base/tpl/admin/membershiplist.tpl';
+        $aView = $this->signupReport([]);
+        $aView['upcoming_expiries'] = [(object)['name' => 'Gold', 'total' => 2, 'matched' => 0]];
+        $sPlans = $this->renderTemplate($sTemplate, $aView);
+        self::assertStringContainsString('With a matching live PayPal payment: 0', $sPlans);
+
+        $aView['checkout_available'] = false;
+        unset($aView['upcoming_expiries'][0]->matched);
+        $sUnavailable = $this->renderTemplate($sTemplate, $aView);
+        self::assertStringContainsString('Gold: <strong>2</strong>', $sUnavailable);
+        self::assertStringNotContainsString('With a matching live PayPal payment', $sUnavailable);
+    }
+
     private function signupReport(array $aWeeks): array
     {
         return [

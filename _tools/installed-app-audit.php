@@ -392,7 +392,8 @@ function auditEmptyMemberSearch(string $sBaseUrl, string $sCookiePath): void
 function assertCheckoutReportHidden(string $sBaseUrl, string $sCookiePath): void
 {
     $aPage = request($sBaseUrl . '/payment/admin/membershiplist?days=30', $sCookiePath);
-    if (str_contains($aPage['body'], 'first-week-payments') || str_contains($aPage['body'], 'Paying members')) {
+    if (str_contains($aPage['body'], 'first-week-payments') || str_contains($aPage['body'], 'Paying members')
+        || str_contains($aPage['body'], 'membership-expiries')) {
         fail('Membership payment counts were visible without an administrator session.');
     }
     $aPage = request($sBaseUrl . '/payment/admin/membershiplist?period=months', $sCookiePath);
@@ -505,9 +506,9 @@ function auditAdminJourneys(string $sBaseUrl): void
         $oPlans = htmlXPath($aPlans['body']);
         $sCounts = '//section[@id="membership-expiries"]//li';
         if ($oPlans->evaluate('count(' . $sCounts . ')') !== 1.0
-            || $oPlans->evaluate('normalize-space(' . $sCounts . ')') !== 'Gold: 2'
+            || $oPlans->evaluate('normalize-space(' . $sCounts . ')') !== 'Gold: 2 With a matching live PayPal payment: 1'
         ) {
-            fail('Expected exactly two active Gold memberships approaching expiry.');
+            fail('Expected two expiring Gold accounts and one matching live PayPal payer for the current plan term.');
         }
         fwrite(STDOUT, "PASS: membership expiries exclude past, renewed, inactive and banned accounts.\n");
 
