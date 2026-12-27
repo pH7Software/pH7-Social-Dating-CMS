@@ -52,6 +52,7 @@ try {
         auditPage($sName, $sBaseUrl, $sCookiePath, $aJourney);
     }
 
+    assertCheckoutReportHidden($sBaseUrl, $sCookiePath);
     auditEmptyMemberSearch($sBaseUrl, $sCookiePath);
     signIn($sBaseUrl, $sCookiePath, $sMemberPassword);
 
@@ -63,6 +64,7 @@ try {
         auditPage($sName, $sBaseUrl, $sCookiePath, $aJourney, true);
     }
 
+    assertCheckoutReportHidden($sBaseUrl, $sCookiePath);
     auditMessageReport($sBaseUrl, $sCookiePath, $sMemberPassword);
     auditAdminJourneys($sBaseUrl);
 
@@ -290,6 +292,18 @@ function auditEmptyMemberSearch(string $sBaseUrl, string $sCookiePath): void
     fwrite(STDOUT, "PASS: an empty member search keeps its filters available to edit.\n");
 }
 
+function assertCheckoutReportHidden(string $sBaseUrl, string $sCookiePath): void
+{
+    $aPage = request($sBaseUrl . '/payment/admin/membershiplist?days=30', $sCookiePath);
+    if (str_contains($aPage['body'], 'first-week-payments') || str_contains($aPage['body'], 'Paying members')) {
+        fail('Membership payment counts were visible without an administrator session.');
+    }
+    $aPage = request($sBaseUrl . '/payment/admin/membershiplist?period=months', $sCookiePath);
+    if (str_contains($aPage['body'], 'Live PayPal payments in the last two full months')) {
+        fail('The monthly comparison requires an administrator session.');
+    }
+}
+
 function auditAdminJourneys(string $sBaseUrl): void
 {
     $sAdminCookie = tempnam(sys_get_temp_dir(), 'ph7-release-admin-');
@@ -313,6 +327,36 @@ function auditAdminJourneys(string $sBaseUrl): void
         $aFields['password'] = getenv('PH7_RELEASE_ADMIN_PASSWORD') ?: 'Gate-Smoke!72-Blue-Quartz';
         $aFields['captcha'] = captchaAnswerFromSession($sAdminCookie);
         request($sAdminUrl, $sAdminCookie, $aFields);
+
+        $aWeek = request($sBaseUrl . '/payment/admin/membershiplist', $sAdminCookie);
+        assertJourneyResponse('weekly checkout activity', $aWeek, ['marker' => 'Live PayPal checkouts started in the last 7 days'], false);
+        if (str_contains($aWeek['body'], 'first-week-payments') || str_contains($aWeek['body'], 'Live PayPal payments in the last two full months')) {
+            fail('The default view must show only the weekly checkout report.');
+        }
+        $aThirtyDays = request($sBaseUrl . '/payment/admin/membershiplist?days=30', $sAdminCookie);
+        assertJourneyResponse('first-week payments', $aThirtyDays, ['marker' => 'first-week-payments'], false);
+        $oPlans = htmlXPath($aThirtyDays['body']);
+        $sWeeks = '//section[@id="first-week-payments"]//p[contains(., "paid through PayPal")]';
+        if ($oPlans->evaluate('count(' . $sWeeks . ')') !== 2.0
+            || $oPlans->evaluate('normalize-space((' . $sWeeks . ')[1])') !== '100.0% 1 of 1 new accounts paid through PayPal'
+            || $oPlans->evaluate('normalize-space((' . $sWeeks . ')[2])') !== '0.0% 0 of 2 new accounts paid through PayPal'
+        ) {
+            fail('Expected distinct live PayPal payers within seven days of joining, grouped by signup week.');
+        }
+        $aMonths = request($sBaseUrl . '/payment/admin/membershiplist?period=months', $sAdminCookie);
+        assertJourneyResponse('monthly payments', $aMonths, ['marker' => 'Live PayPal payments in the last two full months'], false);
+        $sReport = htmlXPath($aMonths['body'])->evaluate('normalize-space(//section[@id="checkout-activity"])');
+        if (!is_string($sReport)
+            || !str_contains($sReport, 'EUR')
+            || !str_contains($sReport, '1 of 2 members who paid in ')
+            || !str_contains($sReport, 'They paid 40.00 of the second month')
+            || !str_contains($sReport, 'Gross: 60.00')
+            || str_contains($aMonths['body'], 'first-week-payments')
+        ) {
+            fail('The monthly comparison must separate repeat payers from repeated charges.');
+        }
+        fwrite(STDOUT, "PASS: only admins can compare full months with repeat payments grouped by member and currency.\n");
+        fwrite(STDOUT, "PASS: only admins can compare weeks, excluding repeat payments, late confirmations, pending, other providers and sandbox.\n");
 
         foreach (['index', 'stat'] as $sAction) {
             $aReport = request($sBaseUrl . '/admin123/main/' . $sAction, $sAdminCookie);
