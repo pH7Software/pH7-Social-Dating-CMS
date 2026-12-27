@@ -129,6 +129,11 @@ video#bgvid {
         display: none;
     }
 
+    /* Keep the forms and brand together on large monitors. */
+    body:where(:not(.ph7-studio), .studio-hero-classic):has(> #content > .splash_signup_block) > :is(header, #content) {
+        max-width: 1200px;
+    }
+
     /* Keep the classic hero in normal flow, even when a heading wraps. */
     body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .login_block):has(> .splash_signup_block) {
         display: grid;
@@ -270,13 +275,14 @@ video#bgvid {
     }
 }
 
-/* 760px or less */
-@media (max-width: 760px) {
+/* Below the tablet breakpoint */
+@media (max-width: 767.98px) {
     html, body {
         overflow-x: hidden;
     }
 
-    header {
+    header:has(#logo) {
+        width: 100%;
         padding: 12px;
     }
 
@@ -297,6 +303,7 @@ video#bgvid {
     }
 
     #logo h1 {
+        overflow-wrap: anywhere;
         margin: 0;
         font-size: clamp(1.4rem, 7vw, 1.85rem);
         line-height: 1.15;
@@ -367,8 +374,25 @@ video#bgvid {
     font-weight: 600;
 }
 
+#content :is(#form_login_user, #form_join_user) button[type=submit]:not(.btn) {
+    background: var(--ph7-gradient);
+    color: #fff;
+    border: 0;
+    padding-inline: 16px;
+}
+
 #content #form_join_user button[type=submit] {
     width: 100%;
+}
+
+/* PFBC supplies an intrinsic input width. Fill the available width in the registration card. */
+#content #form_join_user :is(input.pfbc-textbox, input.form-control) {
+    width: 100%;
+    max-width: 100%;
+}
+
+#content #form_join_user .pfbc-element {
+    min-width: 0;
 }
 
 #form_login_user {

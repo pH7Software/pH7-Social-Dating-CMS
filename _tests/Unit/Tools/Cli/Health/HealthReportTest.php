@@ -38,6 +38,39 @@ final class HealthReportTest extends TestCase
         $this->removeDirectory($this->sProjectRoot);
     }
 
+    #[DataProvider('emailTransportProvider')]
+    public function testEmailTransportReportsWhatThisProcessCanLoad(string $sDsn, string $sExpectedStatus): void
+    {
+        $this->writeConfig('production');
+        $oReport = new HealthReport(
+            $this->sProjectRoot,
+            static fn (): array => [
+                'version' => '8.4.7',
+                'schema' => HealthReport::CURRENT_SCHEMA_VERSION,
+                'cron_secret' => 'a-unique-cron-secret'
+            ],
+            $sDsn
+        );
+
+        $aChecks = $oReport->collect();
+
+        self::assertSame($sExpectedStatus, $this->checkStatus($aChecks, 'Email transport'));
+        self::assertSame($sExpectedStatus === 'fail', HealthReport::hasFailures($aChecks));
+        self::assertStringNotContainsString('private.test', json_encode($aChecks, JSON_THROW_ON_ERROR));
+    }
+
+    public static function emailTransportProvider(): iterable
+    {
+        yield 'valid SMTP configuration' => ['  smtp://relay.private.test:587  ', 'pass'];
+        yield 'secure SMTP' => ['smtps://relay.private.test:465', 'pass'];
+        yield 'invalid syntax' => ['malformed', 'fail'];
+        yield 'unsupported provider' => ['missing://relay.private.test', 'fail'];
+        yield 'test mail is discarded' => ['null://null', 'warning'];
+        yield 'discard with options' => [' null://null?label=private.test ', 'warning'];
+        yield 'fallback could discard mail' => ['failover(smtp://relay.private.test null://null)', 'warning'];
+        yield 'two SMTP servers' => ['roundrobin(smtp://one.private.test smtp://two.private.test)', 'pass'];
+    }
+
     public function testHealthyInstallationReportsOperationalChecksWithoutSecrets(): void
     {
         $this->writeConfig('production');
@@ -48,7 +81,7 @@ final class HealthReportTest extends TestCase
                 'schema' => '1.6.7',
                 'cron_secret' => 'a-unique-cron-secret'
             ],
-            'null://null',
+            'smtp://relay.example.test:587',
             1_800_000_000
         );
 

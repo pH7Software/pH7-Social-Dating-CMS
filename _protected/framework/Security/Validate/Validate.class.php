@@ -349,12 +349,13 @@ class Validate
     /**
      * Validate URL.
      *
+     * @param int    $iTimeoutMs maximum wait for a remote check in milliseconds
      * @param string $sUrl
      * @param bool   $bRealUrl checks if the current URL exists
      *
      * @return bool
      */
-    public function url($sUrl, $bRealUrl = false)
+    public function url($sUrl, $bRealUrl = false, int $iTimeoutMs = 250)
     {
         $sUrl = filter_var($sUrl, FILTER_SANITIZE_URL);
 
@@ -368,19 +369,25 @@ class Validate
             return false;
         }
 
-        if ($bRealUrl) {
-            /**
-             * Checks if the URL is valid and contains the HTTP status code '200 OK', '301 Moved Permanently' or '302 Found'.
-             */
-            $rCurl = curl_init();
-            curl_setopt_array($rCurl, [CURLOPT_RETURNTRANSFER => true, CURLOPT_URL => $sUrl]);
-            curl_exec($rCurl);
-            $iResponse = (int)curl_getinfo($rCurl, CURLINFO_HTTP_CODE);
-
-            return in_array($iResponse, self::VALID_HTTP_WEBSITE_RESPONSES, true);
+        if (!$bRealUrl) {
+            return true;
         }
 
-        return true;
+        if ($iTimeoutMs < 1) {
+            return false;
+        }
+
+        $rCurl = curl_init($sUrl);
+        if ($rCurl === false || !curl_setopt_array($rCurl, [
+            CURLOPT_NOBODY => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT_MS => $iTimeoutMs
+        ])) {
+            return false;
+        }
+
+        return curl_exec($rCurl) !== false
+            && in_array((int)curl_getinfo($rCurl, CURLINFO_HTTP_CODE), self::VALID_HTTP_WEBSITE_RESPONSES, true);
     }
 
     /**
