@@ -60,18 +60,26 @@ class UserController extends Controller implements UserModeratable
 
     public function browse(): void
     {
-        $this->iTotalUsers = $this->oAdminModel->total();
+        $oWeek = null;
+        if ($this->httpRequest->getExists('approval_week')) {
+            $oWeek = ApprovalWeekModel::fromStart($this->httpRequest->get('approval_week', Type::STRING));
+            if ($oWeek === null) {
+                Header::redirect(Uri::get(PH7_ADMIN_MOD, 'main', 'stat'));
 
-        $oPage = new Page;
+                return;
+            }
+        }
+        $this->iTotalUsers = $oWeek?->total() ?? $this->oAdminModel->total();
+
+        $oPage = new Page();
         $this->view->total_pages = $oPage->getTotalPages(
             $this->iTotalUsers,
             self::PROFILES_PER_PAGE
         );
         $this->view->current_page = $oPage->getCurrentPage();
-        $oBrowse = $this->oAdminModel->browse(
-            $oPage->getFirstItem(),
-            $oPage->getNbItemsPerPage()
-        );
+        $oBrowse = $oWeek !== null
+            ? $oWeek->members($oPage->getFirstItem(), $oPage->getNbItemsPerPage())
+            : $this->oAdminModel->browse($oPage->getFirstItem(), $oPage->getNbItemsPerPage());
         unset($oPage);
 
         if (!empty($oBrowse)) {
@@ -80,7 +88,10 @@ class UserController extends Controller implements UserModeratable
         }
 
         $this->view->page_title = $this->view->h1_title = t('Browse Users');
-        $this->view->h3_title = t('Total Users: %0%', $this->iTotalUsers);
+        $this->view->approval_week = $oWeek !== null;
+        $this->view->h3_title = $oWeek !== null
+            ? t('Awaiting admin approval: %0% (joined %1% to %2%)', $this->iTotalUsers, $oWeek->start(), $oWeek->end())
+            : t('Total Users: %0%', $this->iTotalUsers);
         $this->view->total_users = $this->iTotalUsers;
         $this->view->browse = $oBrowse;
 
