@@ -27,6 +27,9 @@ jobs:
           - php: '8.3'
             mysql: '8.0.46'
             reference: false
+          - php: '8.4'
+            mysql: '8.4'
+            reference: false
           - php: '8.5'
             mysql: '9.7'
             reference: false

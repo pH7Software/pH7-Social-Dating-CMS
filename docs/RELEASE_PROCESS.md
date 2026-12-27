@@ -15,9 +15,9 @@ next development cycle. Restart the complete gate after every accepted change.
 
 The reference gate requires PHP 8.3, Composer 2, MySQL 8.4 LTS, Chrome, Git, Zip,
 and the MySQL client tools. Continuous integration also runs the complete gate
-on PHP 8.3 with MySQL 8.0.46 (legacy installations) and PHP 8.5 with MySQL 9.7 LTS.
-All three environments must pass before the required release status check
-succeeds. The reference environment produces the release candidate artefacts.
+on PHP 8.3 with MySQL 8.0.46 (legacy installations), PHP 8.4 with MySQL 8.4 LTS,
+and PHP 8.5 with MySQL 9.7 LTS. All four environments must pass. Only the
+reference job uploads the release candidate artefacts.
 Run the gate from a clean checkout with the v19.4.0 tag available:
 
 ```console
