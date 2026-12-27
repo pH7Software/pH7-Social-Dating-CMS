@@ -149,6 +149,12 @@ class MainController extends Controller
             'since' => $aRegistrations['weeks'][0]['start'],
             'recent' => $aRegistrations['previous_week_active']
         ];
+        $bMailEnabled = SysMod::isEnabled('mail');
+        $this->view->show_member_mail = $bMailEnabled;
+        $this->view->first_week_mail = null;
+        if ($bMailEnabled && $this->registry->action === 'stat' && $aRegistrations['weeks'][1]['all']) {
+            $this->view->first_week_mail = $oReport->firstWeekMessages();
+        }
         $aPendingWeeks = [];
         foreach (['pending', 'previous_pending'] as $iWeek => $sKey) {
             if (array_filter($aRegistrations[$sKey])) {

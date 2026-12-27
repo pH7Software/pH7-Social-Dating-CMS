@@ -198,6 +198,16 @@ try {
             'id' => $aMemberIds[$iMember]
         ]);
     }
+    // One earlier signup writes twice to the same member. The later response counts only once.
+    $oMail = $oDatabase->prepare(
+        "INSERT INTO {$sDatabasePrefix}messages (sender, recipient, message, sendDate) VALUES (?, ?, ?, ?)"
+    );
+    foreach ([[2, 4, 11], [4, 2, 10], [2, 4, 9]] as [$iFrom, $iTo, $iDays]) {
+        $oMail->execute([
+            $aMemberIds[$iFrom], $aMemberIds[$iTo], 'Local report fixture', $oToday->modify("-$iDays days")->format('Y-m-d H:i:s')
+        ]);
+    }
+
     $oPayment = $oDatabase->prepare(
         "INSERT INTO {$sDatabasePrefix}payment_transactions
             (checkout_reference_hash, provider, profile_id, membership_id, membership_amount, expected_amount,

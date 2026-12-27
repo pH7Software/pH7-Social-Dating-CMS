@@ -107,6 +107,19 @@ you serve.
       An open tab can update that timestamp. A low count is a reason to check
       pending approvals and test a first message and reply. Imports, test
       accounts, deleted profiles and missing activity dates affect the count.
+- [ ] With Mail enabled, open **Check first-week messages and replies** under
+      **Activity after signup**. For the same earlier signup group, count how
+      many accounts sent a member message and how many received a later
+      message from a person they contacted. For someone who joined at 9 am on
+      1 May, both events must fall before 9 am on 8 May. Each sender counts
+      once, even after several exchanges.
+- [ ] If nobody wrote, check discovery and the starting plan with a test
+      account. If members wrote and heard nothing back, test inbox delivery
+      and the reply path with two accounts you control. A different subject
+      can count. Deleted records, test accounts and imports can
+      change the counts. The report uses local totals and skips messages marked
+      for deletion. It reads no subjects or message bodies.
+
 - [ ] On a fresh install, check **Registrations → Administrators** before
       adding another admin. The first account should count once on its signup
       date, even when the server and site use different time zones.
