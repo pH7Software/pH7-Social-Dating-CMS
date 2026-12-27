@@ -15,7 +15,7 @@
                     <label class="sr-only" for="sample-login-password">{lang 'Password'}</label>
                     <input type="password" id="sample-login-password" class="pfbc-textbox" placeholder="{lang 'Password'}" autocomplete="new-password" />
                 </div>
-                <div class="pfbc-element"><button type="submit">{lang 'Sign in'}</button></div>
+                <div class="pfbc-element"><button type="submit">{% escape(UserDesignCore::loginButtonLabel(t('Login'))) %}</button></div>
             </form>
         {else}
             {{ LoginSplashForm::display() }}
@@ -41,7 +41,7 @@
     {else}
         <div class="login_button hidden center">
             <a href="{{ $design->url('user','main','login') }}" class="btn btn-primary btn-lg">
-                <strong>{lang 'Sign in'}</strong>
+                <strong>{% escape(UserDesignCore::loginButtonLabel(t('Sign in'))) %}</strong>
             </a>
         </div>
     {/if}
