@@ -15,6 +15,10 @@
 <link rel="stylesheet" href="/templates/themes/base/css/design_system.css">
 <link rel="stylesheet" href="/templates/themes/base/css/video_splash.css">
 <link rel="stylesheet" href="/templates/themes/base/css/splash.css">
+<style>
+/* Measure final positions without waiting for entrance animations. */
+.animated { animation: none !important; }
+</style>
 </head>
 <body>
 <header>
@@ -43,7 +47,7 @@
             <div style="clear: both;"></div>
         </form>
     </div>
-    <div class="left col-lg-7 col-md-8 col-sm-7 col-xs-12">
+    <div class="pull-left col-lg-7 col-md-8 col-sm-7 col-xs-12">
         <h1 class="red3 italic underline">Meet people. Build genuine connections.</h1>
         <div class="center profiles_window thumb pic_block" aria-hidden="true">
             <span>Profile preview</span>
@@ -64,17 +68,39 @@
                 <input id="preview-name" class="form-control" type="text" placeholder="First name">
             </div>
             <div class="form-group">
+                <label for="preview-nickname">Your nickname</label>
+                <input id="preview-nickname" class="form-control" type="text" autocomplete="username">
+            </div>
+            <div class="form-group">
                 <label for="preview-email">Your email</label>
                 <input id="preview-email" class="form-control" type="email" placeholder="Email">
             </div>
-            <button class="btn btn-primary" type="submit">Join for free</button>
+            <div class="form-group">
+                <label for="preview-password">Your password</label>
+                <input id="preview-password" class="form-control" type="password" autocomplete="new-password">
+            </div>
+            <label><input type="checkbox"> I agree to the Terms of Service</label>
+            <button class="btn btn-primary btn-block" type="submit">Join for free</button>
         </form>
     </div>
 </main>
 <footer>
-    <div class="ft_copy"><p>Powered by pH7Builder</p></div>
-    <nav class="bottom_nav"><a href="#">About</a> | <a href="#">Help</a> | <a href="#">Site map</a></nav>
+    <div role="banner" class="center ad_728_90"></div>
+    <div role="contentinfo">
+        <div class="ft_copy"><p>Powered by <a href="#project">pH7Builder v20.2.0</a></p></div>
+        <nav class="bottom_nav">
+            <div class="dropdown_menu ft_dm">
+                <span class="dropdown_item_css"><a href="#about" class="dropdown_item">About</a></span>
+            </div> |
+            <div class="dropdown_menu ft_dm">
+                <span class="dropdown_item_css"><a href="#help" class="dropdown_item">Help</a></span>
+            </div> |
+            <a href="#sitemap">Site map</a>
+        </nav>
+    </div>
+    <div class="ft"><small>Development preview</small></div>
 </footer>
+<div class="clear"></div>
 <script>
 const parameters = new URLSearchParams(window.location.search);
 window.addEventListener('load', () => {
@@ -86,10 +112,12 @@ window.addEventListener('load', () => {
     };
     const logo = document.querySelector('#logo').getBoundingClientRect();
     const form = document.querySelector('#form_join_user').getBoundingClientRect();
-    const loginBlock = document.querySelector('.login_block');
     const signupBlock = document.querySelector('.splash_signup_block');
     const footer = document.querySelector('footer').getBoundingClientRect();
-    const footerChildren = Array.from(document.querySelector('footer').children)
+    const credit = document.querySelector('.ft_copy p a').getBoundingClientRect();
+    const navigation = document.querySelector('.bottom_nav').getBoundingClientRect();
+    const bar = document.querySelector('footer [role="contentinfo"]');
+    const footerChildren = Array.from(bar.children)
         .map((element) => element.getBoundingClientRect());
 
     assert(
@@ -97,21 +125,67 @@ window.addEventListener('load', () => {
         'Every production stylesheet must load.'
     );
     assert(document.documentElement.scrollWidth <= innerWidth, 'The splash page must not overflow horizontally.');
-    if (innerWidth <= 760) {
+    const desktop = matchMedia('(min-width: 992px)').matches;
+    if (!desktop) {
+        const intro = document.querySelector('.pull-left').getBoundingClientRect();
+        assert(signupBlock.getBoundingClientRect().top >= intro.bottom, 'Mobile content must not overlap signup.');
+    }
+    if (innerWidth < 768) {
         assert(getComputedStyle(document.querySelector('.profiles_window')).display === 'none', 'The mobile profile montage must not delay signup.');
     }
+    assert(document.querySelector('#logo').scrollWidth <= logo.width + 1, 'The site name must fit inside the header.');
     assert(logo.height <= 72, 'The mobile brand header must remain compact.');
     assert(form.top + scrollY < 900, 'The signup form must remain near the opening value proposition.');
-    if (innerWidth >= 1210) {
-        assert(
-            Math.abs(loginBlock.getBoundingClientRect().right - signupBlock.getBoundingClientRect().right) < 1,
-            'The desktop signup and login cards must share a right edge.'
-        );
+    if (desktop) {
+        const login = document.querySelector('.login_block').getBoundingClientRect();
+        const signup = signupBlock.getBoundingClientRect();
+        const promo = document.querySelector('.pull-left').getBoundingClientRect();
+        assert(login.right < signup.left && Math.abs(login.top - signup.top) < 1,
+            'Sign-in must sit alongside signup at the top left.');
+        assert(signup.left - login.right <= 144, 'Keep both forms close on wide screens.');
+        assert(promo.top >= login.bottom && promo.right < signup.left, 'The introduction belongs below sign-in.');
+        assert(login.height < 160, 'Sign-in should stay compact.');
+        assert(document.querySelectorAll('#form_join_user input:not([type=checkbox])').length === 4,
+            'Preview the four first-step registration fields.');
     }
     assert(
-        footerChildren.every((child) => child.bottom <= footer.bottom),
-        'The footer must contain its floated content.'
+        footerChildren.every((child) => child.left >= footer.left && child.right <= footer.right
+            && child.bottom <= footer.bottom && child.top >= footer.top),
+        'Footer content must stay inside its edges.'
     );
+
+    const name = document.querySelector('#preview-name');
+    assert(name.offsetWidth >= name.parentElement.clientWidth * .9, 'Registration fields should fill the form.');
+
+    const banner = bar.getBoundingClientRect();
+    assert(banner.left === 0 && Math.abs(banner.right - document.documentElement.clientWidth) < 1,
+        'The footer banner must reach both screen edges.');
+    assert(getComputedStyle(bar).backgroundColor === 'rgb(0, 0, 0)',
+        'Video and non-video pages must use the same black banner.');
+    assert(Math.abs(banner.bottom - innerHeight) <= 1 && document.documentElement.scrollHeight <= innerHeight + 1,
+        'The banner must end at the viewport edge, even with diagnostics enabled.');
+    if (desktop) {
+        assert(credit.left < innerWidth / 3 && navigation.right > innerWidth * 2 / 3,
+            'Keep the credit on the left and the links on the right.');
+    }
+    assert(footerChildren.every((child) => child.top >= banner.top && child.bottom <= banner.bottom),
+        'The credit and links must sit inside the black banner.');
+    assert(credit.height >= 36, 'The project link must have a comfortable click target.');
+    if (innerWidth < 768) {
+        assert(navigation.top >= credit.bottom, 'Mobile navigation must sit below the credit.');
+    } else {
+        assert(Math.abs(credit.top + credit.height / 2 - navigation.top - navigation.height / 2) < 2,
+            'Desktop footer links must line up with the project credit.');
+    }
+
+    const content = document.querySelector('#content');
+    const initialScroll = content.scrollTop;
+    content.scrollTop = content.scrollHeight;
+    assert(Math.abs(bar.getBoundingClientRect().bottom - innerHeight) <= 1,
+        'Scrolling must not move the footer.');
+    assert(document.querySelector('#form_join_user button').getBoundingClientRect().bottom <= footer.top,
+        'The signup button must scroll completely above the banner.');
+    content.scrollTop = initialScroll;
 
     document.documentElement.dataset.auditStatus = failures.length ? 'failed' : 'passed';
     document.documentElement.dataset.auditFailures = failures.join(' ');

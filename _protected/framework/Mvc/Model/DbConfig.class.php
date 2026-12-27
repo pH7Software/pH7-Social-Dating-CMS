@@ -96,12 +96,22 @@ final class DbConfig
      */
     public static function setLanguageSetting(string $sName, string $sValue): void
     {
+        self::setOptionalSetting($sName . '_' . PH7_LANG_NAME, $sValue, 'general');
+    }
+
+    public static function setOptionalSetting(string $sName, string $sValue, string $sGroup): void
+    {
         $rStmt = Engine\Db::getInstance()->prepare(
             'INSERT INTO' . Engine\Db::prefix(DbTableName::SETTING) .
-            " (settingName, settingValue, settingGroup) VALUES (:name, :value, 'general') " .
+            " (settingName, settingValue, settingGroup) VALUES (:name, :value, :settingGroup) " .
             'ON DUPLICATE KEY UPDATE settingValue = :updatedValue'
         );
-        $rStmt->execute(['name' => $sName . '_' . PH7_LANG_NAME, 'value' => $sValue, 'updatedValue' => $sValue]);
+        $rStmt->execute([
+            'name' => $sName,
+            'settingGroup' => $sGroup,
+            'value' => $sValue,
+            'updatedValue' => $sValue
+        ]);
     }
 
     /**
@@ -173,7 +183,8 @@ final class DbConfig
 
         // AddToAny JS file's staticID is '1'
         $rStmt = Engine\Db::getInstance()->prepare(
-            'UPDATE' . Engine\Db::prefix(DbTableName::STATIC_FILE) . 'SET active = :status WHERE staticId = 1 AND fileType = :fileType LIMIT 1');
+            'UPDATE' . Engine\Db::prefix(DbTableName::STATIC_FILE) . 'SET active = :status WHERE staticId = 1 AND fileType = :fileType LIMIT 1'
+        );
         $rStmt->execute(
             [
                 'status' => $sStatus,

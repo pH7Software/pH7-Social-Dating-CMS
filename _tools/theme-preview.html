@@ -83,6 +83,12 @@ if (previewRevision) {
         link.href = stylesheetUrl.toString();
     });
 }
+
+const menu = document.createElement('link');
+menu.rel = 'stylesheet';
+const menuTheme = selectedTheme === 'premium' && !previewParameters.has('inverse') ? 'premium' : 'base';
+menu.href = '/templates/themes/' + menuTheme + '/css/' + (previewParameters.has('inverse') ? 'menu_inverse.css' : 'menu.css');
+document.head.appendChild(menu);
 </script>
 </head>
 <body style="padding: 24px 0;">
@@ -206,6 +212,41 @@ window.addEventListener('load', () => {
         const assert = (condition, message) => {
             if (!condition) failures.push(message);
         };
+        if (innerWidth < 768) {
+            const navigation = document.createElement('nav');
+            navigation.className = 'navbar navbar-fixed-top ' + (previewParameters.has('inverse') ? 'navbar-inverse' : 'navbar-default');
+            navigation.style.visibility = 'hidden';
+            navigation.innerHTML = `
+                <div class="container">
+                    <div class="navbar-header">
+                        <button class="navbar-toggle" aria-label="Menu">
+                            <span class="icon-bar"></span><span class="icon-bar"></span><span class="icon-bar"></span>
+                        </button>
+                    </div>
+                    <div class="navbar-collapse collapse in">
+                        <ul class="nav navbar-nav">
+                            <li><a href="#first">Profile</a></li>
+                            <li class="dropdown open">
+                                <a href="#account">Account</a>
+                                <ul class="dropdown-menu">${'<li><a href="#item">Members</a></li>'.repeat(24)}</ul>
+                            </li>
+                            <li><a href="#last">Sign out</a></li>
+                        </ul>
+                    </div>
+                </div>`;
+            document.body.appendChild(navigation);
+            const panel = navigation.querySelector('.navbar-collapse');
+            const links = panel.querySelectorAll('a');
+            panel.scrollTop = panel.scrollHeight;
+            assert(panel.scrollTop > 0 && navigation.getBoundingClientRect().bottom <= innerHeight,
+                'An expanded phone menu must scroll inside the screen: ' + panel.scrollTop + ', bottom ' + navigation.getBoundingClientRect().bottom + ', height ' + innerHeight);
+            assert(links[links.length - 1].getBoundingClientRect().bottom <= innerHeight,
+                'The last account action must remain reachable.');
+            assert(navigation.querySelector('button').offsetHeight >= 44 && links[0].offsetHeight >= 44 &&
+                panel.querySelector('.dropdown-menu a').offsetHeight >= 44,
+                'The toggle and both menu levels must be easy to tap.');
+            navigation.remove();
+        }
         const visibleControls = document.querySelectorAll('a.btn, button, input, select, textarea');
 
         assert(

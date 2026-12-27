@@ -1132,7 +1132,7 @@ class InstallController extends Controller
             !Framework\Security\Security::checkPwd($sAdminPassword, (string)$aAdmin['password'])
         ) {
             throw new \RuntimeException(
-                'The initial administrator already exists with different credentials. Restore or clear the installation database before retrying.',
+                'The initial administrator already exists with different credentials. Retry with the original administrator credentials.',
                 self::INITIAL_ADMIN_MISMATCH_ERROR_CODE
             );
         }

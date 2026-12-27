@@ -14,12 +14,21 @@ Running `php ph7cms setup:install` prints that guidance without changing the sit
 
 ## Operator health report
 
+The web server can use different PHP settings from the command line.
+If the admin sign-in form keeps returning,
+[check browser sessions](../../docs/QUICK_START.md#if-admin-sign-in-keeps-looping).
+
 After installation, run the read-only operator report from the project root:
 
 ```console
 php _tools/cli/ph7cms health:report
 php _tools/cli/ph7cms health:report --json
 ```
+
+The report checks whether the CLI user can read the site's `_constants.php`
+without executing it. It reads `_protected/app/configs/config.ini` for the
+database checks. For a failed first visit, see the
+[recovery steps](../../docs/QUICK_START.md#if-the-homepage-or-admin-page-fails-to-open).
 
 It checks PHP and MySQL compatibility, required extensions, schema version,
 runtime paths, production mode, installer removal, cron-secret configuration,
@@ -98,10 +107,13 @@ The command verifies the ZIP and places its single module folder in
 the module. Check the product's supported core and PHP versions first and
 back up the site's files and database.
 
-Existing installed or staged modules are left in place. Follow the product's
-update instructions for those modules. If you use a hosting file manager,
-extract the ZIP and upload the contained module folder to the same repository
-directory. Only install modules from sources you trust.
+If you use a hosting file manager, extract the ZIP outside your site and move
+the module folder into `_repository/module/` for a first installation.
+Use a trusted source and check the folder name before moving it.
+
+If the same folder is already installed or staged, the command leaves
+your files in place. [Check the update instructions](../../docs/UPGRADING.md#updating-an-optional-module)
+before opening Module Manager.
 
 ## Data migration
 
