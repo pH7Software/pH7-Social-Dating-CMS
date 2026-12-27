@@ -52,8 +52,8 @@ final class LaunchReadinessTest extends TestCase
         yield 'basic error' => [true, '', 'Server checks need attention'];
         yield 'unconfirmed job' => [false, '96h/Database <script>alert(2)</script>', 'Review scheduled jobs'];
         yield 'error and missing start' => [true, '24h/Birthday', 'Server checks need attention'];
-        yield 'recent starts' => [false, '', 'Server checks passed'];
-        yield 'mail warning with recent starts' => [false, '', 'Check email setup', true];
+        yield 'completed jobs' => [false, '', 'Server checks passed'];
+        yield 'mail warning with completed jobs' => [false, '', 'Check email setup', true];
         yield 'mail and cron' => [false, '96h/Database', 'Review scheduled jobs', true];
         yield 'mail and basic error' => [true, '', 'Server checks need attention', true];
     }
@@ -80,7 +80,7 @@ final class LaunchReadinessTest extends TestCase
         $launch_readiness_completed = 0;
         $launch_readiness_total = 1;
         $launch_needs_attention = $bServerError;
-        $cron_starts_to_review = $sJobs;
+        $cron_runs_to_review = $sJobs;
         $email_needs_review = $bMailReview;
         $launch_readiness_checks = [[
             'is_complete' => false,
@@ -112,7 +112,7 @@ final class LaunchReadinessTest extends TestCase
         $this->assertStringContainsString($sStatus, $oDocument->textContent);
         $this->assertStringContainsString('0 of 1 setup checks complete.', $oDocument->textContent);
         if ($sJobs !== '') {
-            $this->assertStringContainsString('No recent start recorded for ' . $sJobs, $oDocument->textContent);
+            $this->assertStringContainsString('Check the latest run for ' . $sJobs, $oDocument->textContent);
             $this->assertStringContainsString('Review scheduled jobs', $oDocument->textContent);
             $this->assertSame(
                 'admin123/info/launchreadiness',
@@ -120,7 +120,7 @@ final class LaunchReadinessTest extends TestCase
             );
             $this->assertStringNotContainsString('Server checks passed', $oDocument->textContent);
         } else {
-            $this->assertStringNotContainsString('No recent start recorded', $oDocument->textContent);
+            $this->assertStringNotContainsString('Check the latest run', $oDocument->textContent);
         }
         if ($bMailReview) {
             $this->assertStringNotContainsString('Server checks passed', $oDocument->textContent);

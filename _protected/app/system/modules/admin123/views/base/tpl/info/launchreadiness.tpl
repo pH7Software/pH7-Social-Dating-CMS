@@ -25,7 +25,7 @@
             </ul>
             <div class="panel-footer">
                 <p>{lang 'Run the same health report from the installation root to check your command-line PHP environment.'}</p>
-                <p><code>php _tools/cli/ph7cms health:report</code></p>
+                <p><code>php _tools/cli/ph7cms health:report --require-completed-cron</code></p>
                 <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/20.x/_tools/cli/README.md#operator-health-report">{lang 'CLI health report guide'}</a>
             </div>
         </section>

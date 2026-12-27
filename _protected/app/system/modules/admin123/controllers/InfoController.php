@@ -45,7 +45,8 @@ class InfoController extends Controller
     {
         $this->view->page_title = $this->view->h1_title = t('Launch readiness');
 
-        $aChecks = (new HealthReport(PH7_PATH_ROOT, sProtectedRoot: PH7_PATH_PROTECTED, oTranslate: \t(...)))->collect();
+        $oReport = new HealthReport(PH7_PATH_ROOT, sProtectedRoot: PH7_PATH_PROTECTED, oTranslate: \t(...));
+        $aChecks = $oReport->collect(bRequireCompletedCron: true);
         $aStatusOrder = ['fail' => 0, 'warning' => 1, 'pass' => 2];
         usort(
             $aChecks,
