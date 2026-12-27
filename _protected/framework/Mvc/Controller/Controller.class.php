@@ -29,7 +29,6 @@ use PH7\Framework\Module\Various as SysMod;
 use PH7\Framework\Mvc\Model as M;
 use PH7\Framework\Mvc\Model\BlockCountry as BlockCountryModel;
 use PH7\Framework\Mvc\Router\FrontController;
-use PH7\Framework\Mvc\Router\Uri;
 use PH7\Framework\Page\Page;
 use PH7\Framework\Security\Ban\Ban;
 use PH7\Framework\Security\DDoS\Stop as DDoSStoper;
@@ -109,22 +108,8 @@ abstract class Controller extends Core implements Controllable
         }
 
         $this->view->page_title = !empty($sMsg) ? t('%0% - Page Not Found', $sMsg) : t('Page Not Found');
-        $this->view->h1_title = !empty($sMsg) ? $sMsg : t('Whoops! The page you requested was not found.');
-
-        $sErrorDesc = t('You may have clicked an expired link or mistyped the address. Some web addresses are case sensitive.') .
-            '<br /><strong><em>' . t('Suggestions:') .
-            '</em></strong><br /><a href="' . $this->registry->site_url . '">' . t('Return home') . '</a><br />';
-
-        if (!UserCore::auth()) {
-            $sErrorDesc .=
-                '<a href="' . Uri::get('user', 'signup', 'step1') . '">' . t('Join Now') . '</a><br />
-                <a href="' . Uri::get('user', 'main', 'login') . '">' . t('Login') . '</a><br />';
-        }
-
-        $sErrorDesc .= '<a href="javascript:history.back();">' . t('Go back to the previous page') . '</a><br />';
-
-        $this->view->error_desc = $sErrorDesc;
-
+        $this->view->not_found_title = !empty($sMsg) ? $sMsg : t('Page Not Found');
+        $this->view->error_desc = t('You may have clicked an expired link or mistyped the address. Some web addresses are case sensitive.');
         $this->view->pOH_not_found = 1;
         $this->output();
         exit;
