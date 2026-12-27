@@ -375,15 +375,9 @@ function auditAdminJourneys(string $sBaseUrl): void
         foreach (['index', 'stat'] as $sAction) {
             $aReport = request($sBaseUrl . '/admin123/main/' . $sAction, $sAdminCookie);
             assertJourneyResponse('admin ' . $sAction, $aReport, ['marker' => 'site-statistics-title'], false);
-            $oReport = htmlXPath($aReport['body']);
-            if ($oReport->query('//section[@aria-labelledby="site-statistics-title"]//time')->length !== 7) {
-                fail('The registration report must render all seven calendar days.');
-            }
-            $aWeeks = $oReport->query('//tbody[@class="registration-weeks"]/tr[td]');
-            if ($aWeeks->length !== 2 || $oReport->query('//tbody[@class="registration-weeks"]//td')->length !== 8) {
-                fail('The report must compare two complete seven-day periods by gender.');
-            }
+            assertRegistrationCounts(htmlXPath($aReport['body']), $sAction);
         }
+        fwrite(STDOUT, "PASS: both admin reports match installed member counts by day, week, month, year and gender.\n");
 
         $aSettings = request($sBaseUrl . '/admin123/setting/general', $sAdminCookie);
         assertJourneyResponse('general settings', $aSettings, ['marker' => 'form_setting'], false);
@@ -454,6 +448,79 @@ function auditAdminJourneys(string $sBaseUrl): void
     }
 
     fwrite(STDOUT, "PASS: the moderator queue shows the single report and its message.\n");
+}
+
+/** Verify the rendered cells, including their order, against the installer smoke profiles. */
+function assertRegistrationCounts(DOMXPath $oReport, string $sAction): void
+{
+    $sSection = '//section[@aria-labelledby="site-statistics-title"]';
+    $aDays = $oReport->query($sSection . '//tr[th/time]');
+    $aWeeks = $oReport->query($sSection . '//tbody[@class="registration-weeks"]/tr[td]');
+    $aAccounts = $oReport->query($sSection . '//tbody[tr/th[@scope="rowgroup" and normalize-space(.)="Registrations"]]/tr[td]');
+    if ($aDays->length !== 7 || $aWeeks->length !== 2 || $aAccounts->length < 4) {
+        fail("Missing registration rows on admin $sAction: $aDays->length days, $aWeeks->length weeks, $aAccounts->length accounts.");
+    }
+
+    $sToday = $oReport->evaluate('string(.//time/@datetime)', $aDays->item(0));
+    if (!is_string($sToday) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $sToday)) {
+        fail("Missing site date on admin $sAction.");
+    }
+    $oToday = new DateTimeImmutable($sToday, new DateTimeZone('UTC'));
+    // Each row is total, women, men, couples. Only the live chart includes today.
+    $aDaily = [[1, 1, 0, 0], [2, 0, 2, 0], [2, 1, 0, 1], [1, 0, 1, 0], [0, 0, 0, 0], [0, 0, 0, 0], [1, 0, 1, 0]];
+    foreach ($aDays as $iDay => $oRow) {
+        $sDate = $oToday->modify("-$iDay days")->format('Y-m-d');
+        if ($oReport->evaluate('string(.//time/@datetime)', $oRow) !== $sDate) {
+            fail("Unexpected registration date on admin $sAction for $sDate.");
+        }
+        if ($oReport->evaluate('string(.//meter/@value)', $oRow) !== (string)$aDaily[$iDay][0]
+            || $oReport->evaluate('string(.//meter/@max)', $oRow) !== '2'
+        ) {
+            fail("The registration chart does not match the totals on $sAction for $sDate.");
+        }
+        assertReportCells($oReport, $oRow, $aDaily[$iDay], "$sAction $sDate");
+    }
+    assertReportCells($oReport, $aWeeks->item(0), [9, 1, 5, 3], "$sAction last seven full days");
+    assertReportCells($oReport, $aWeeks->item(1), [2, 0, 0, 2], "$sAction preceding seven days");
+
+    // Calendar cutoffs as days ago, including day zero. The seven membership
+    // fixtures have no signup date and default to female, so count only for all time.
+    $aCutoffs = [0, (int)$oToday->format('N') - 1, (int)$oToday->format('j') - 1, (int)$oToday->format('z')];
+    $aMemberAges = [
+        'Women' => [0, 2, 18],
+        'Men' => [1, 1, 3, 6, 7, 90, 90, 90],
+        'Couples' => [2, 7, 7, 11, 12]
+    ];
+    $aTotals = [0, 0, 0, 0, 0];
+    $iRow = 1;
+    foreach ($aMemberAges as $sLabel => $aAges) {
+        $oRow = $aAccounts->item($iRow++);
+        if (!str_ends_with($oReport->evaluate('normalize-space(./th)', $oRow), $sLabel)) {
+            fail("Expected the $sLabel registration row on admin $sAction.");
+        }
+        $aCounts = [];
+        foreach ($aCutoffs as $iDays) {
+            $aCounts[] = count(array_filter($aAges, static fn(int $iAge): bool => $iAge <= $iDays));
+        }
+        $aCounts[] = count($aAges) + ($sLabel === 'Women' ? 7 : 0);
+        foreach ($aCounts as $iPeriod => $iCount) {
+            $aTotals[$iPeriod] += $iCount;
+        }
+        assertReportCells($oReport, $oRow, $aCounts, "$sAction $sLabel");
+    }
+    assertReportCells($oReport, $aAccounts->item(0), $aTotals, "$sAction members");
+}
+
+/** @param list<int> $aExpected */
+function assertReportCells(DOMXPath $oReport, DOMNode $oRow, array $aExpected, string $sLabel): void
+{
+    $aActual = [];
+    foreach ($oReport->query('./td', $oRow) as $oCell) {
+        $aActual[] = trim($oCell->textContent);
+    }
+    if ($aActual !== array_map('strval', $aExpected)) {
+        fail("Wrong registration counts on $sLabel. Expected " . implode('/', $aExpected) . ', got ' . implode('/', $aActual));
+    }
 }
 
 /**
