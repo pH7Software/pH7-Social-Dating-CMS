@@ -2,7 +2,7 @@
 
 ##
 # Title:           pH7Builder Release Database Check
-# Description:     Proves fresh schema loading, the 19.4-to-20.0 migration, idempotency, and backup restoration.
+# Description:     Proves fresh schema loading, the 20.2 baseline and 19.4-to-20.0 migration, idempotency, and backup restoration.
 #
 # Author:          Pierre-Henry Soria <hello@ph7builder.com>
 # Copyright:       (c) 2026, Pierre-Henry Soria and pH7Builder contributors.
@@ -32,7 +32,7 @@ if [[ ! "$DATABASE_PORT" =~ ^[0-9]{1,5}$ ]] || [[ ! "$DATABASE_SUFFIX" =~ ^[A-Za
     exit 1
 fi
 
-for sCommand in git mysql mysqldump; do
+for sCommand in cmp git mysql mysqldump; do
     if ! command -v "$sCommand" > /dev/null 2>&1; then
         echo "Required command not found: $sCommand" >&2
         exit 1
@@ -59,6 +59,18 @@ mysql_command() {
     mysql --defaults-extra-file="$MYSQL_CONFIG" --batch --skip-column-names "$@"
 }
 
+dump_database() {
+    local sDatabase="$1"
+    local sDestination="$2"
+    mysqldump \
+        --defaults-extra-file="$MYSQL_CONFIG" \
+        --single-transaction \
+        --skip-lock-tables \
+        --no-tablespaces \
+        --set-gtid-purged=OFF \
+        "$sDatabase" > "$sDestination"
+}
+
 assert_query() {
     local sDatabase="$1"
     local sQuery="$2"
@@ -72,6 +84,14 @@ assert_query() {
         exit 1
     fi
 }
+
+# A 20.2.0 upgrade is file-only. Stop if a schema change would leave an
+# existing site behind a fresh installation without a versioned migration.
+git -C "$PROJECT_ROOT" show "v20.2.0:_install/data/sql/MySQL/pH7_Core.sql" > "$TEMP_DIRECTORY/schema-20.2.0.sql"
+if ! cmp -s "$TEMP_DIRECTORY/schema-20.2.0.sql" "$PROJECT_ROOT/_install/data/sql/MySQL/pH7_Core.sql"; then
+    echo 'The schema differs from 20.2.0. Add and rehearse the upgrade path before release.' >&2
+    exit 1
+fi
 
 git -C "$PROJECT_ROOT" show "v19.4.0:_install/data/sql/MySQL/pH7_Core.sql" > "$PREVIOUS_SCHEMA"
 # MySQL 9.6 removed SHA1(). Adapt only the inactive Ghost profile's random
@@ -94,13 +114,7 @@ mysql_command --execute="CREATE DATABASE \`$UPGRADE_DATABASE\` CHARACTER SET utf
 mysql_command "$UPGRADE_DATABASE" < "$PREVIOUS_SCHEMA"
 mysql_command "$UPGRADE_DATABASE" --execute="UPDATE ph7_sys_mods_enabled SET enabled = '0' WHERE folderName = 'blog';"
 
-mysqldump \
-    --defaults-extra-file="$MYSQL_CONFIG" \
-    --single-transaction \
-    --skip-lock-tables \
-    --no-tablespaces \
-    --set-gtid-purged=OFF \
-    "$UPGRADE_DATABASE" > "$BACKUP_FILE"
+dump_database "$UPGRADE_DATABASE" "$BACKUP_FILE"
 
 mysql_command "$UPGRADE_DATABASE" < "$PROJECT_ROOT/_repository/upgrade/19.4.0-20.0.0/data/sql/MySQL/upgrade.sql"
 mysql_command "$UPGRADE_DATABASE" < "$PROJECT_ROOT/_repository/upgrade/19.4.0-20.0.0/data/sql/MySQL/upgrade.sql"
@@ -117,4 +131,18 @@ assert_query "$RESTORE_DATABASE" "$SCHEMA_VERSION_QUERY" "1.6.6"
 assert_query "$RESTORE_DATABASE" "SELECT enabled FROM ph7_sys_mods_enabled WHERE folderName = 'blog' LIMIT 1;" "0"
 assert_query "$RESTORE_DATABASE" "SELECT COUNT(*) FROM ph7_sys_mods_enabled WHERE folderName IN ('milestone-celebration', 'profile-faker');" "0"
 
-echo "Fresh schema, repeated migration, data preservation, and backup restoration checks passed."
+# Restore a 20.2.0 site before exercising the file-only upgrade.
+mysql_command "$FRESH_DATABASE" --execute="
+    UPDATE ph7_settings SET settingValue = 'custom-theme' WHERE settingName = 'defaultTemplate';
+    UPDATE ph7_sys_mods_enabled SET enabled = '0' WHERE folderName = 'blog';
+    UPDATE ph7_members SET firstName = 'Upgrade fixture' WHERE profileId = 1;"
+dump_database "$FRESH_DATABASE" "$TEMP_DIRECTORY/20.2.0.sql"
+mysql_command --execute="DROP DATABASE \`$RESTORE_DATABASE\`;"
+mysql_command --execute="CREATE DATABASE \`$RESTORE_DATABASE\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+mysql_command "$RESTORE_DATABASE" < "$TEMP_DIRECTORY/20.2.0.sql"
+assert_query "$RESTORE_DATABASE" "$SCHEMA_VERSION_QUERY" "1.6.7"
+assert_query "$RESTORE_DATABASE" "SELECT settingValue FROM ph7_settings WHERE settingName = 'defaultTemplate';" "custom-theme"
+assert_query "$RESTORE_DATABASE" "SELECT enabled FROM ph7_sys_mods_enabled WHERE folderName = 'blog';" "0"
+assert_query "$RESTORE_DATABASE" "SELECT firstName FROM ph7_members WHERE profileId = 1;" "Upgrade fixture"
+
+echo "Fresh schema, 19.4 migration, 20.2 upgrade rehearsal and backup restoration passed."
