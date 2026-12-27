@@ -5,7 +5,7 @@
     {else}
         <div class="center">
             <a href="{{ $design->url('user','main','login') }}" class="btn btn-primary btn-lg">
-                <strong>{lang 'Sign in'}</strong>
+                <strong>{% escape(UserDesignCore::loginButtonLabel(t('Sign in'))) %}</strong>
             </a>
         </div>
     {/if}

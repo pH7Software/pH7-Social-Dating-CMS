@@ -427,7 +427,9 @@ prove inbox delivery.
 1. Admin → Settings → General: site name, theme, homepage behavior, language,
    registration, security, spam, and moderation defaults.
    Under **Visitor headings**, edit the homepage headline, slogan and signup
-   headings for the language shown. Clear an optional override to restore the
+   headings and member login and signup button labels for the language shown.
+   Use up to 16 characters for login and 36 for signup, for example “Join the
+   photo club”. Clear an optional override to restore the
    translated default. A blank promotional heading restores the localised
    location text. Personal invitations keep their own greeting.
    In **Customisation**, leave **Primary buttons** on **Use theme colors**

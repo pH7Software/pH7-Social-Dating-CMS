@@ -397,6 +397,13 @@ video#bgvid {
     font-weight: 600;
 }
 
+#content .login_button > .btn,
+#content :is(#form_join_user, #form_login_user) button[type=submit] {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 #content :is(#form_login_user, #form_join_user) button[type=submit]:not(.btn) {
     background: var(--ph7-gradient);
     color: #fff;
@@ -429,7 +436,7 @@ video#bgvid {
 
 #form_login_user {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) fit-content(34%);
     align-items: center;
     gap: .5rem .75rem;
 }

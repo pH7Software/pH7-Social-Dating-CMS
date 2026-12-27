@@ -8,7 +8,6 @@
 
 namespace PH7;
 
-use PFBC\Element\Button;
 use PFBC\Element\Checkbox;
 use PFBC\Element\Email;
 use PFBC\Element\Hidden;
@@ -47,7 +46,7 @@ class LoginSplashForm
             'aria-label' => t('Your Password'),
             'required' => 1
         ]));
-        $oForm->addElement(new Button(t('Login'), 'submit', ['icon' => 'key']));
+        $oForm->addElement(LoginForm::submitButton());
         $oForm->addElement(new HTMLExternal('<div class="col-md-4 bt_login_remember">'));
         $oForm->addElement(new Checkbox('', RememberMeCore::CHECKBOX_FIELD_NAME, [1 => t('Stay signed in')]));
         $oForm->addElement(new HTMLExternal('</div>'));

@@ -477,7 +477,7 @@ function auditAdminJourneys(string $sBaseUrl): void
         if ($oSettings->evaluate('count(' . $sHeadingSection . '//*[@id="visitor-headings"])') !== 1.0) {
             fail('Visitor headings must be in the General Settings tab.');
         }
-        foreach (['headline', 'slogan', 'promo_heading', 'members_heading', 'signup_title', 'signup_heading'] as $sField) {
+        foreach (['headline', 'slogan', 'promo_heading', 'members_heading', 'signup_title', 'signup_heading', 'login_button_label', 'signup_button_label'] as $sField) {
             $sInput = sprintf($sHeadingSection . '//input[@name="%s" and not(@disabled)]', $sField);
             if ($oSettings->evaluate('count(' . $sInput . ')') !== 1.0) {
                 fail('Missing or duplicate visitor heading field: ' . $sField);
@@ -708,12 +708,14 @@ function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $
     $aRestore = [
         'button_style' => $oSettings->evaluate('string(//select[@name="button_style"]/option[@selected]/@value)') ?: 'theme'
     ];
-    foreach (['headline', 'signup_title', 'button_color', 'button_text_color', 'button_hover_color'] as $sField) {
+    foreach (['headline', 'signup_title', 'login_button_label', 'signup_button_label', 'button_color', 'button_text_color', 'button_hover_color'] as $sField) {
         $aRestore[$sField] = $oSettings->evaluate(sprintf('string(//input[@name="%s"]/@value)', $sField));
     }
     $aChanges = [
         'headline' => 'Join the neighbourhood photo club',
         'signup_title' => 'Create your photo club profile',
+        'login_button_label' => 'Sign in & post',
+        'signup_button_label' => 'Join the photo club',
         'button_style' => 'custom',
         'button_color' => '#185049',
         'button_text_color' => '#ffffff',
@@ -732,6 +734,19 @@ function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $
         assertJourneyResponse('owner homepage', $aHome, ['marker' => $aChanges['headline']], false);
         $aSignup = request($sBaseUrl . '/signup', $sGuest);
         assertJourneyResponse('custom signup title', $aSignup, ['marker' => $aChanges['signup_title']], false);
+        $aLogin = request($sBaseUrl . '/login', $sGuest);
+        assertJourneyResponse('custom login', $aLogin, ['marker' => 'form_login_user'], false);
+        $sLink = htmlXPath($aHome['body'])->evaluate('normalize-space(//div[contains(@class,"login_button")]/a)');
+        if ($sLink !== $aChanges['login_button_label']) {
+            fail('The compact login link lost its saved label.');
+        }
+        foreach ([[$aHome, 'signup'], [$aSignup, 'signup'], [$aHome, 'login'], [$aLogin, 'login']] as [$aPage, $sAction]) {
+            $sForm = $sAction === 'signup' ? 'form_join_user' : 'form_login_user';
+            $sLabel = htmlXPath($aPage['body'])->evaluate("normalize-space(//form[@id='$sForm']//button[@type='submit'])");
+            if ($sLabel !== $aChanges[$sAction . '_button_label']) {
+                fail("The $sAction button did not display its saved label.");
+            }
+        }
         $sHref = htmlXPath($aHome['body'])->evaluate($sPalette);
         if ($sHref === $sBefore || !str_starts_with($sHref, '/asset/css/color.css?v=')) {
             fail('The custom palette did not refresh the public stylesheet.');
@@ -749,14 +764,16 @@ function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $
         assertJourneyResponse('restored homepage', $aAfter, ['marker' => $sBefore], false);
         assertJourneyResponse('restored signup', $aSignup, ['marker' => 'form_join_user'], false);
         if (str_contains($aAfter['body'], $aChanges['headline'])
+            || str_contains($aAfter['body'], $aChanges['signup_button_label'])
+            || str_contains(html_entity_decode($aAfter['body']), $aChanges['login_button_label'])
             || str_contains($aSignup['body'], $aChanges['signup_title'])
         ) {
-            fail('The public headings were not restored.');
+            fail('The public headings or button labels were not restored.');
         }
     } finally {
         unlink($sGuest);
     }
-    fwrite(STDOUT, "PASS: visitor headings and primary button colours reach signed-out pages and reset.\n");
+    fwrite(STDOUT, "PASS: visitor headings, member button labels and primary button colours reach signed-out pages and reset.\n");
 }
 
 function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
@@ -816,6 +833,13 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
         $sScreen = $oScreen->getAttribute('value');
         $aPreview = request($sSample, $sAdminCookie, ['screen' => $sScreen] + $aSample);
         assertJourneyResponse('design preview ' . $sScreen, $aPreview, ['marker' => '--ph7-brand:#123456'], false);
+        if (in_array($sScreen, ['login', 'signup'], true)) {
+            $sExpected = $sScreen === 'login' ? 'Login' : 'Join for free!';
+            $sLabel = htmlXPath($aPreview['body'])->evaluate('normalize-space(//form[.//input[@id="sample-email"]]//button)');
+            if ($sLabel !== $sExpected) {
+                fail("The $sScreen preview did not show the default member button label after reset.");
+            }
+        }
         if (!str_contains($aPreview['body'], 'studio-contrast-solid')
             || !str_contains($aPreview['body'], '</html>')
             || (isset($aExamples[$sScreen]) && !str_contains($aPreview['body'], $aExamples[$sScreen]))

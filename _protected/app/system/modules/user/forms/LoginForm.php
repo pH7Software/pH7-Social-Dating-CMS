@@ -58,8 +58,15 @@ class LoginForm implements Authenticable
             $oForm->addElement(new HTMLExternal('<script src="' . PH7_URL_STATIC . PH7_JS . 'validate.js"></script>'));
         }
 
-        $oForm->addElement(new Button(t('Login'), 'submit', ['icon' => 'key']));
+        $oForm->addElement(self::submitButton());
         $oForm->render();
+    }
+
+    public static function submitButton(): Button
+    {
+        $sLabel = UserDesignCore::loginButtonLabel(t('Login'));
+
+        return new Button(escape($sLabel), 'submit', ['icon' => 'key', 'value' => $sLabel]);
     }
 
     public static function isCaptchaEligible(): bool
