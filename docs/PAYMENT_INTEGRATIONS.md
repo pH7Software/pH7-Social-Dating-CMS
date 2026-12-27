@@ -56,6 +56,17 @@ same account also paid in that currency in January, both February payments
 are included in the amount from members who paid in both months. That amount
 is already part of February’s total. Keep currencies separate.
 
+**First-time payers** counts members whose earliest recorded live PayPal
+confirmation falls in that month. Look across all currencies for that first
+payment. If someone first pays in USD in January and buys in EUR in February,
+they are a first-time payer in January only. If they use both currencies in
+January, each January row includes them. Do not sum those rows. Incomplete
+history can make a returning buyer appear new.
+
+If fewer members pay for the first time, open the 30-day view. Check whether
+fewer people signed up or a smaller share paid within seven days. The signup
+cohorts cover different dates, so use them as a lead to investigate.
+
 For example, two members paid EUR 20 each in January. One of those members
 made two EUR 20 purchases in February, and another member paid EUR 20 for the
 first time. Both months have two payers. One paid in both months and accounted
