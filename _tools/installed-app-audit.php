@@ -792,11 +792,9 @@ function request(string $sUrl, string $sCookiePath, ?array $aFields = null): arr
     $sError = curl_error($oCurl);
 
     if (!is_string($sBody)) {
-        curl_close($oCurl);
         fail('Installed application request failed: ' . $sError);
     }
 
-    curl_close($oCurl);
     return ['status' => $iStatus, 'body' => $sBody, 'seconds' => $fSeconds];
 }
 
