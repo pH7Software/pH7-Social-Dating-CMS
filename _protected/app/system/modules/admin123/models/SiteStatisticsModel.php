@@ -86,11 +86,11 @@ final class SiteStatisticsModel
      *
      * Pending counts reflect current account status. The activation date is unknown.
      *
-     * @return array{days: array<string,array<string,int>>, weeks: list<array<string,int|string>>, pending: array<string,int>}
+     * @return array{days: array<string,array<string,int>>, weeks: list<array<string,int|string>>, pending: array<string,int>, previous_pending: array<string,int>}
      */
     public function registrationReport(): array
     {
-        ['days' => $aDays, 'pending' => $aPending] = $this->registrationHistory();
+        ['days' => $aDays, 'pending' => $aPending, 'previous_pending' => $aPreviousPending] = $this->registrationHistory();
         $aWeeks = [];
         $aCompleteDays = array_slice($aDays, 0, -1, true);
         foreach (array_chunk($aCompleteDays, 7, true) as $aWeek) {
@@ -104,11 +104,12 @@ final class SiteStatisticsModel
         return [
             'days' => array_slice($aDays, -7, null, true),
             'weeks' => array_reverse($aWeeks),
-            'pending' => $aPending
+            'pending' => $aPending,
+            'previous_pending' => $aPreviousPending
         ];
     }
 
-    /** @return array{days: array<string,array<string,int>>, pending: array<string,int>} */
+    /** @return array{days: array<string,array<string,int>>, pending: array<string,int>, previous_pending: array<string,int>} */
     private function registrationHistory(): array
     {
         $aDays = [];
@@ -123,7 +124,9 @@ final class SiteStatisticsModel
             RegistrationCore::SMS_ACTIVATION => 'sms'
         ];
         $aPending = array_fill_keys($aSteps, 0);
-        // Match the newest complete week in the table, skipping today.
+        $aPreviousPending = $aPending;
+        // Both signup weeks use current status. Skip today, which is still in progress.
+        $sToday = array_key_last($aDays);
         $aLatestWeek = array_slice($aDays, -8, 7, true);
 
         $oQuery = Db::getInstance()->prepare(
@@ -140,12 +143,17 @@ final class SiteStatisticsModel
             }
 
             $sStep = $aSteps[$aRow['active']] ?? null;
-            if ($sStep !== null && (int)$aRow['ban'] === 0 && isset($aLatestWeek[$sDate])) {
+            if ($sStep === null || (int)$aRow['ban'] !== 0 || $sDate === $sToday) {
+                continue;
+            }
+            if (isset($aLatestWeek[$sDate])) {
                 $aPending[$sStep] += $iCount;
+            } else {
+                $aPreviousPending[$sStep] += $iCount;
             }
         }
 
-        return ['days' => $aDays, 'pending' => $aPending];
+        return ['days' => $aDays, 'pending' => $aPending, 'previous_pending' => $aPreviousPending];
     }
 
     /**

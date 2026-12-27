@@ -164,7 +164,7 @@ try {
     // ten supply today's signups, empty days and the two complete weeks.
     // Optional activation status: 2 for email, 3 for manual review, 4 for SMS.
     $aRegistrations = [
-        [18, 'female'], [12, 'couple'], [11, 'couple'], [90, 'male'], [90, 'male'], [90, 'male'],
+        [18, 'female'], [90, 'male'], [11, 'couple'], [12, 'couple', 3], [90, 'male'], [90, 'male'],
         [0, 'female', 2], [1, 'male', 2], [1, 'male', 3], [2, 'couple'], [2, 'female'],
         [3, 'male'], [6, 'male'], [7, 'male', 2], [7, 'couple', 4], [7, 'couple']
     ];
