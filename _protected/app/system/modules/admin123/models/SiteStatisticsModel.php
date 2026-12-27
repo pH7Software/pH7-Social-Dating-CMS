@@ -23,13 +23,13 @@ final class SiteStatisticsModel
 
     public function __construct(private readonly \DateTimeImmutable $oNow)
     {
-        $oToday = $oNow->setTime(0, 0);
         $this->sNow = $oNow->format(self::DATE_FORMAT);
+        // A midnight DST jump can move setTime(0, 0) to 01:00. Build each local SQL boundary independently.
         $this->aStarts = [
-            'today' => $oToday->format(self::DATE_FORMAT),
-            'week' => $oToday->modify('monday this week')->format(self::DATE_FORMAT),
-            'month' => $oToday->modify('first day of this month')->format(self::DATE_FORMAT),
-            'year' => $oToday->setDate((int)$oToday->format('Y'), 1, 1)->format(self::DATE_FORMAT),
+            'today' => $oNow->format('Y-m-d 00:00:00'),
+            'week' => $oNow->modify('monday this week')->format('Y-m-d 00:00:00'),
+            'month' => $oNow->format('Y-m-01 00:00:00'),
+            'year' => $oNow->format('Y-01-01 00:00:00'),
         ];
     }
 
@@ -81,18 +81,57 @@ final class SiteStatisticsModel
         return $aData;
     }
 
-    /** @return array<string,array<string,int>> */
-    public function dailyRegistrations(): array
+    /**
+     * Keep today in the live chart, but compare only complete days in site time.
+     *
+     * Pending counts reflect current account status. The activation date is unknown.
+     *
+     * @return array{days: array<string,array<string,int>>, weeks: list<array<string,int|string>>, pending: array<string,int>, previous_pending: array<string,int>}
+     */
+    public function registrationReport(): array
+    {
+        ['days' => $aDays, 'pending' => $aPending, 'previous_pending' => $aPreviousPending] = $this->registrationHistory();
+        $aWeeks = [];
+        $aCompleteDays = array_slice($aDays, 0, -1, true);
+        foreach (array_chunk($aCompleteDays, 7, true) as $aWeek) {
+            $aTotals = ['start' => array_key_first($aWeek), 'end' => array_key_last($aWeek)];
+            foreach (['all', ...GenderTypeUserCore::GENDERS] as $sGroup) {
+                $aTotals[$sGroup] = array_sum(array_column($aWeek, $sGroup));
+            }
+            $aWeeks[] = $aTotals;
+        }
+
+        return [
+            'days' => array_slice($aDays, -7, null, true),
+            'weeks' => array_reverse($aWeeks),
+            'pending' => $aPending,
+            'previous_pending' => $aPreviousPending
+        ];
+    }
+
+    /** @return array{days: array<string,array<string,int>>, pending: array<string,int>, previous_pending: array<string,int>} */
+    private function registrationHistory(): array
     {
         $aDays = [];
-        for ($iDays = 6; $iDays >= 0; --$iDays) {
+        for ($iDays = 14; $iDays >= 0; --$iDays) {
             $sDate = $this->oNow->modify("-$iDays days")->format('Y-m-d');
             $aDays[$sDate] = array_fill_keys(['all', ...GenderTypeUserCore::GENDERS], 0);
         }
 
+        $aSteps = [
+            RegistrationCore::EMAIL_ACTIVATION => 'email',
+            RegistrationCore::MANUAL_ACTIVATION => 'manual',
+            RegistrationCore::SMS_ACTIVATION => 'sms'
+        ];
+        $aPending = array_fill_keys($aSteps, 0);
+        $aPreviousPending = $aPending;
+        // Both signup weeks use current status. Skip today, which is still in progress.
+        $sToday = array_key_last($aDays);
+        $aLatestWeek = array_slice($aDays, -8, 7, true);
+
         $oQuery = Db::getInstance()->prepare(
-            'SELECT DATE(joinDate) AS joined, sex, COUNT(*) AS registrations FROM' . Db::prefix(DbTableName::MEMBER) .
-            'WHERE joinDate BETWEEN ? AND ? AND username <> ? GROUP BY DATE(joinDate), sex'
+            'SELECT DATE(joinDate) AS joined, sex, active, ban, COUNT(*) AS registrations FROM' . Db::prefix(DbTableName::MEMBER) .
+            'WHERE joinDate BETWEEN ? AND ? AND username <> ? GROUP BY DATE(joinDate), sex, active, ban'
         );
         $oQuery->execute([array_key_first($aDays) . ' 00:00:00', $this->sNow, PH7_GHOST_USERNAME]);
         while ($aRow = $oQuery->fetch(\PDO::FETCH_ASSOC)) {
@@ -100,11 +139,21 @@ final class SiteStatisticsModel
             $iCount = (int)$aRow['registrations'];
             $aDays[$sDate]['all'] += $iCount;
             if (isset(GenderTypeUserCore::GENDERS[$aRow['sex']])) {
-                $aDays[$sDate][$aRow['sex']] = $iCount;
+                $aDays[$sDate][$aRow['sex']] += $iCount;
+            }
+
+            $sStep = $aSteps[$aRow['active']] ?? null;
+            if ($sStep === null || (int)$aRow['ban'] !== 0 || $sDate === $sToday) {
+                continue;
+            }
+            if (isset($aLatestWeek[$sDate])) {
+                $aPending[$sStep] += $iCount;
+            } else {
+                $aPreviousPending[$sStep] += $iCount;
             }
         }
 
-        return $aDays;
+        return ['days' => $aDays, 'pending' => $aPending, 'previous_pending' => $aPreviousPending];
     }
 
     /**

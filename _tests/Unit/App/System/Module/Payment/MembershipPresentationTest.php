@@ -18,6 +18,7 @@ use PH7\Framework\Registry\Registry;
 use PH7\Framework\Str\Str;
 use PH7\MembershipCalendar;
 use PH7\RevenueReadiness;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 require_once PH7_PATH_SYS_MOD . 'admin123/inc/class/RevenueReadiness.php';
@@ -225,6 +226,26 @@ final class MembershipPresentationTest extends TestCase
         self::assertStringContainsString('configure a payment gateway', $this->renderTemplate($sTemplate, $aView));
     }
 
+    public function testDashboardLinksToTheSignupReportOnlyForLivePayPalWithAPaidPlan(): void
+    {
+        $sTemplate = 'admin123/views/base/tpl/main/revenue_readiness.inc.tpl';
+        $aPlans = [(object)['enable' => 1, 'price' => '5.00']];
+        $aPayPal = ['paypal' => true];
+        $sReport = 'payment/admin/membershiplist/?days=30#first-week-payments';
+        $aLive = RevenueReadiness::evaluate(true, $aPlans, $aPayPal, 0);
+        self::assertStringContainsString($sReport, $this->renderTemplate($sTemplate, ['payment_readiness' => $aLive]));
+
+        foreach ([
+            RevenueReadiness::evaluate(true, $aPlans, $aPayPal, 1),
+            RevenueReadiness::evaluate(true, $aPlans, $aPayPal),
+            RevenueReadiness::evaluate(true, $aPlans, ['paypal' => false, 'other' => true], 0),
+            RevenueReadiness::evaluate(true, [], $aPayPal, 0),
+            RevenueReadiness::evaluate(false, $aPlans, $aPayPal, 0)
+        ] as $aReadiness) {
+            self::assertStringNotContainsString($sReport, $this->renderTemplate($sTemplate, ['payment_readiness' => $aReadiness]));
+        }
+    }
+
     public function testBothAdminPanelsReserveTestPurchasesForSandboxCheckout(): void
     {
         $aView = [
@@ -294,14 +315,7 @@ final class MembershipPresentationTest extends TestCase
     public function testFirstWeekReportDistinguishesMissingSignupsFromNoPayments(): void
     {
         $sTemplate = 'payment/views/base/tpl/admin/membershiplist.tpl';
-        $aView = [
-            'memberships' => [],
-            'config' => (object)['values' => ['module.setting' => ['currency_code' => 'USD']]],
-            'checkout_days' => 30,
-            'checkout_available' => true,
-            'checkout_activity' => [],
-            'signup_weeks' => []
-        ];
+        $aView = $this->signupReport([]);
 
         $sEmpty = $this->renderTemplate($sTemplate, $aView);
         self::assertStringContainsString('?days=30#checkout-activity', $sEmpty);
@@ -315,9 +329,39 @@ final class MembershipPresentationTest extends TestCase
         self::assertStringContainsString('0 of 5 new accounts paid through PayPal', $sSingle);
         self::assertStringContainsString('0.0%', $sSingle);
         self::assertStringContainsString('Only one week had signups.', $sSingle);
+        self::assertStringNotContainsString('Test checkout', $sSingle);
 
         $aView['checkout_available'] = false;
         self::assertStringNotContainsString('first-week-payments', $this->renderTemplate($sTemplate, $aView));
+    }
+
+    public static function signupComparisons(): iterable
+    {
+        yield 'more buyers but a lower rate' => [30, 50, 35, 70, 'at least 42 of 70 to pay', true];
+        yield 'round up a partial member' => [2, 3, 6, 10, 'at least 7 of 10 to pay', true];
+        yield 'scale counts before dividing' => [7, 100, 6, 100, 'at least 7 of 100 to pay', true];
+        yield 'no payments in either week' => [0, 50, 0, 40, 'No one paid in either group', true];
+        yield 'smaller group with a higher rate' => [30, 50, 25, 40, 'Fewer members signed up', false];
+        yield 'same rate with more signups' => [30, 50, 42, 70, '42 of 70 new accounts', false];
+        yield 'first paying member' => [0, 8, 1, 8, '1 of 8 new accounts', false];
+    }
+
+    #[DataProvider('signupComparisons')]
+    public function testSignupReportSuggestsWhenToCheckCheckout(
+        int $iEarlierPayers,
+        int $iEarlierSignups,
+        int $iLaterPayers,
+        int $iLaterSignups,
+        string $sExpected,
+        bool $bCheckCheckout
+    ): void {
+        $aView = $this->signupReport([
+            (object)['week_start' => '2026-01-08', 'payers' => $iEarlierPayers, 'signups' => $iEarlierSignups],
+            (object)['week_start' => '2026-01-15', 'payers' => $iLaterPayers, 'signups' => $iLaterSignups]
+        ]);
+        $sHtml = $this->renderTemplate('payment/views/base/tpl/admin/membershiplist.tpl', $aView);
+        self::assertStringContainsString($sExpected, $sHtml);
+        self::assertSame($bCheckCheckout, str_contains($sHtml, 'Test checkout in sandbox mode'));
     }
 
     public function testMonthlyComparisonShowsThePaymentSubsetWithoutClaimingARenewal(): void
@@ -373,6 +417,18 @@ final class MembershipPresentationTest extends TestCase
         $sMissing = $this->renderTemplate($sTemplate, $aView);
         self::assertStringContainsString('Checkout history is unavailable', $sMissing);
         self::assertStringNotContainsString('Gross: 75.00', $sMissing);
+    }
+
+    private function signupReport(array $aWeeks): array
+    {
+        return [
+            'memberships' => [],
+            'config' => (object)['values' => ['module.setting' => ['currency_code' => 'USD']]],
+            'checkout_days' => 30,
+            'checkout_available' => true,
+            'checkout_activity' => [],
+            'signup_weeks' => $aWeeks
+        ];
     }
 
     private function render(string $sView, array $aVariables): string

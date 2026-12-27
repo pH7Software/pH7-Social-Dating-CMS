@@ -94,6 +94,11 @@ you serve.
 - [ ] SPF, DKIM, and DMARC pass for the production domain.
 - [ ] Registration activation, password reset, moderation, billing, and admin
       notifications arrive at major mailbox providers and render correctly.
+- [ ] After launch, check **Member registrations** in the admin dashboard.
+      **Pending account activation** shows how many accounts created in the
+      previous seven complete days still need confirmation or approval. It
+      excludes banned accounts. Test the flagged step with a test account
+      before drawing conclusions about email or SMS delivery.
 - [ ] Bounces and abuse complaints go to monitored mailboxes.
 - [ ] Unsubscribe behavior is tested for promotional/newsletter messages.
 

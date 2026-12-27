@@ -133,14 +133,17 @@ version, and database connection before importing the schema.
 
 ### Local evaluation with Docker
 
-Use Docker Compose to try the development branch on your own computer.
-Docker supplies PHP, MySQL and the web server. For a public site, follow
-the [production instructions](#production).
+Try the development branch on your computer with two fictional accounts.
+For a public site, follow the [production instructions](#production).
 
-```console
-git clone https://github.com/pH7Software/pH7-Social-Dating-CMS.git
-cd pH7-Social-Dating-CMS
-docker compose up --build --wait
+You’ll need Git and Docker Compose v2 or newer. Start Docker and check that
+port 8080 is free. Run the following in Bash or Zsh. Git downloads the latest
+source into a new `ph7-trial` folder and skips the older revisions.
+
+```sh
+git clone --depth 1 https://github.com/pH7Software/pH7-Social-Dating-CMS.git ph7-trial &&
+cd ph7-trial &&
+docker compose up --build --wait &&
 docker compose exec php php _install/create-install-token.php
 ```
 
@@ -168,8 +171,9 @@ mail service. You can still sign in if the welcome email fails.
    form. Open **Settings → Membership Details** and check the plan and
    expiration date. Does that match your offer? In **Messages → Compose**,
    send a test message to the other member’s username. Switch to the
-   recipient’s account and open **Messages → Inbox**. Swap roles and repeat.
-   Stop if you see an upgrade prompt.
+   recipient’s account, open the message in **Messages → Inbox** and select
+   **Reply**. Send a response and check that it reaches the first member’s
+   inbox. Stop if either account sees an upgrade prompt.
 3. **Check the permissions** if either result surprises you. In the admin
    panel, open **User/Admin → Users → Browse** and note each member’s group
    ID. Match the IDs under **Billing → Memberships List**. Choose **Edit**

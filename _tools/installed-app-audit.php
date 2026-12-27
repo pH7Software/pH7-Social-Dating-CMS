@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 const MAX_ROUND_TRIP_SECONDS = 4.0;
 const MEMBER_EMAIL = 'release-member@ph7builder.test';
+const COMPOSE_FORM = '//form[@id="form_compose_mail"]';
+const TEST_SUBJECT = 'saturday walking group at noon';
+const TEST_MESSAGE = 'A private test message.';
 
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -34,6 +37,7 @@ if (!is_string($sOriginalConfig) || !is_string($sCookiePath)) {
 $aJourneys = [
     'homepage' => ['path' => '/', 'max_queries' => null, 'marker' => null],
     'member login' => ['path' => '/login', 'max_queries' => null, 'marker' => null],
+    'affiliate login' => ['path' => '/affiliate/home/login', 'max_queries' => null, 'marker' => null],
     'public signup' => ['path' => '/signup', 'max_queries' => null, 'marker' => 'form_join_user']
 ];
 $aAuthenticatedJourneys = [
@@ -41,10 +45,11 @@ $aAuthenticatedJourneys = [
     'member rating' => ['path' => '/hot-or-not', 'max_queries' => 100, 'marker' => 'HotOrNot Party'],
     'member profile' => ['path' => '/@release-profile', 'max_queries' => 120, 'marker' => 'release-profile'],
     'member dashboard' => ['path' => '/user/account/index', 'max_queries' => 120, 'marker' => 'release-member'],
-    'member inbox' => ['path' => '/mail', 'max_queries' => 100, 'marker' => null]
+    'member inbox' => ['path' => '/mail', 'max_queries' => 100, 'marker' => TEST_MESSAGE]
 ];
 
 $iExitCode = 0;
+$sSenderCookie = null;
 try {
     enableDevelopmentMode($sConfigPath, $sOriginalConfig);
 
@@ -56,6 +61,12 @@ try {
     auditEmptyMemberSearch($sBaseUrl, $sCookiePath);
     signIn($sBaseUrl, $sCookiePath, $sMemberPassword);
 
+    $sSenderCookie = tempnam(sys_get_temp_dir(), 'ph7-report-sender-');
+    if (!is_string($sSenderCookie)) {
+        fail('Could not initialise the test sender session.');
+    }
+    sendFirstMessage($sBaseUrl, $sSenderCookie, $sMemberPassword);
+
     foreach ($aAuthenticatedJourneys as $sName => $aJourney) {
         warmPage($sName, $sBaseUrl, $sCookiePath, $aJourney);
     }
@@ -65,7 +76,14 @@ try {
     }
 
     assertCheckoutReportHidden($sBaseUrl, $sCookiePath);
-    auditMessageReport($sBaseUrl, $sCookiePath, $sMemberPassword);
+
+    [$sInboxUrl, $sReceived] = openTestMessage($sBaseUrl, $sCookiePath, '/mail', TEST_MESSAGE);
+    [$sOutboxUrl] = openTestMessage($sBaseUrl, $sSenderCookie, '/mail/main/outbox', TEST_MESSAGE);
+    auditMemberReply($sBaseUrl, $sCookiePath, $sSenderCookie, $sReceived);
+    auditMessagePrivacy($sBaseUrl, $sInboxUrl, $sOutboxUrl, $sMemberPassword);
+    auditMessageReport($sBaseUrl, $sCookiePath, $sSenderCookie, $sReceived);
+    fwrite(STDOUT, "PASS: members exchanged messages and only the recipient could report the original once.\n");
+
     auditAdminJourneys($sBaseUrl);
 
     fwrite(STDOUT, "Installed application performance audit passed.\n");
@@ -76,6 +94,9 @@ try {
     if (file_put_contents($sConfigPath, $sOriginalConfig) === false) {
         fwrite(STDERR, "The installed application audit could not restore production mode.\n");
         $iExitCode = 1;
+    }
+    if (is_string($sSenderCookie)) {
+        @unlink($sSenderCookie);
     }
     @unlink($sCookiePath);
 }
@@ -96,6 +117,26 @@ function auditPage(
 ): void {
     $aResponse = request($sBaseUrl . $aJourney['path'], $sCookiePath);
     assertJourneyResponse($sName, $aResponse, $aJourney, $bRequiresAuthentication);
+
+    if ($sName === 'homepage') {
+        $oHome = htmlXPath($aResponse['body']);
+        foreach (['form_login_user', 'form_join_user'] as $sFormId) {
+            $sForm = '//form[@id="' . $sFormId . '"]';
+            $sAnimated = '/ancestor-or-self::*[contains(concat(" ", normalize-space(@class), " "), " animated ")]';
+            if ($oHome->query($sForm)->length !== 1 || $oHome->query($sForm . $sAnimated)->length > 0) {
+                fail('The homepage must show ' . $sFormId . ' without waiting for an entrance animation.');
+            }
+        }
+    }
+
+    if (in_array($sName, ['member login', 'affiliate login'], true)) {
+        $oLogin = htmlXPath($aResponse['body']);
+        $sEmail = '//input[@name="mail" and @type="email" and @required and @autocomplete="username"]';
+        $sPassword = '//input[@name="password" and @type="password" and @required and @autocomplete="current-password"]';
+        if ($oLogin->query($sEmail . '[not(@onblur)]')->length !== 1 || $oLogin->query($sPassword)->length !== 1) {
+            fail(ucfirst($sName) . ' must allow password managers to fill both fields without checking an account on blur.');
+        }
+    }
 
     $aMetrics = null;
     if (is_int($aJourney['max_queries'])) {
@@ -168,19 +209,103 @@ function signIn(
     }
 }
 
-function auditMessageReport(string $sBaseUrl, string $sCookiePath, string $sMemberPassword): void
+function sendFirstMessage(string $sBaseUrl, string $sSenderCookie, string $sMemberPassword): void
 {
-    $aInbox = request($sBaseUrl . '/mail', $sCookiePath);
-    $sMessageUrl = htmlXPath($aInbox['body'])->evaluate(
-        'string(//a[div[@class="subject" and normalize-space()="Report fixture"]]/@href)'
+    signIn($sBaseUrl, $sSenderCookie, $sMemberPassword, 'release-profile@ph7builder.test');
+    $aPage = request($sBaseUrl . '/user/account/index', $sSenderCookie);
+    assertJourneyResponse('first message sender', $aPage, ['marker' => 'release-profile'], true);
+
+    $sComposeUrl = $sBaseUrl . '/mail/compose';
+    $aCompose = request($sComposeUrl, $sSenderCookie);
+    $sMaxLength = htmlXPath($aCompose['body'])->evaluate(
+        'string(' . COMPOSE_FORM . '//input[@name="title"]/@maxlength)'
     );
-    if (!is_string($sMessageUrl) || !str_starts_with($sMessageUrl, $sBaseUrl . '/')) {
-        fail('The installed inbox did not show the report fixture.');
+    if ($sMaxLength !== '30') {
+        fail('Compose must limit the subject to the 30 characters the mailbox can store.');
     }
 
-    $aMessage = request($sMessageUrl, $sCookiePath);
-    assertJourneyResponse('recipient private message', $aMessage, ['marker' => 'A private test message.'], true);
-    $sReportUrl = htmlXPath($aMessage['body'])->evaluate('string(//a[normalize-space()="Report message"]/@href)');
+    // A valid form can still be rejected by the message handler. Correct only the recipient.
+    $aDraft = ['recipient' => 'release-profile', 'title' => TEST_SUBJECT, 'message' => TEST_MESSAGE];
+    $aFields = hiddenFormFields($aCompose['body'], COMPOSE_FORM) + $aDraft;
+    $aRejected = request($sComposeUrl, $sSenderCookie, $aFields);
+    assertJourneyResponse('self-addressed message', $aRejected, ['marker' => 'send a message to yourself'], true);
+    $aRetained = composeValues($aRejected['body']);
+    if ($aRetained !== $aDraft) {
+        fail('A sending error erased the draft before the member could correct it.');
+    }
+
+    $aFields = hiddenFormFields($aRejected['body'], COMPOSE_FORM) + $aRetained;
+    $aFields['recipient'] = 'release-member';
+    $aSent = request($sComposeUrl, $sSenderCookie, $aFields);
+    assertJourneyResponse('send message', $aSent, ['marker' => null], true);
+
+    $aFresh = request($sComposeUrl, $sSenderCookie);
+    assertJourneyResponse('new conversation', $aFresh, ['marker' => 'form_compose_mail'], true);
+    if (composeValues($aFresh['body']) !== ['recipient' => '', 'title' => '', 'message' => '']) {
+        fail('A sent message reappeared in a new conversation.');
+    }
+}
+
+/** @return array{recipient: string, title: string, message: string} */
+function composeValues(string $sHtml): array
+{
+    $oForm = htmlXPath($sHtml);
+    if ($oForm->evaluate('count(' . COMPOSE_FORM . ')') !== 1.0) {
+        fail('Expected one message composer.');
+    }
+
+    return [
+        'recipient' => $oForm->evaluate('string(' . COMPOSE_FORM . '//input[@name="recipient"]/@value)'),
+        'title' => $oForm->evaluate('string(' . COMPOSE_FORM . '//input[@name="title"]/@value)'),
+        'message' => $oForm->evaluate('string(' . COMPOSE_FORM . '//textarea[@name="message"])')
+    ];
+}
+
+function openTestMessage(
+    string $sBaseUrl,
+    string $sCookiePath,
+    string $sFolder,
+    string $sBody
+): array {
+    $aList = request($sBaseUrl . $sFolder, $sCookiePath);
+    $sLink = htmlXPath($aList['body'])->evaluate(
+        sprintf('string(//a[div[@class="subject" and normalize-space()="%s"]]/@href)', TEST_SUBJECT)
+    );
+    if (!is_string($sLink) || !str_starts_with($sLink, $sBaseUrl . '/')) {
+        fail(sprintf('Could not find the test message in %s.', $sFolder));
+    }
+
+    $aMessage = request($sLink, $sCookiePath);
+    assertJourneyResponse('private message in ' . $sFolder, $aMessage, ['marker' => $sBody], true);
+    if (!str_contains($aMessage['body'], TEST_SUBJECT)) {
+        fail('The open message did not show the full subject.');
+    }
+
+    return [$sLink, $aMessage['body']];
+}
+
+function auditMemberReply(string $sBaseUrl, string $sCookiePath, string $sSenderCookie, string $sReceived): void
+{
+    $sReplyUrl = htmlXPath($sReceived)->evaluate('string(//a[normalize-space()="Reply"]/@href)');
+    if (!is_string($sReplyUrl) || !str_starts_with($sReplyUrl, $sBaseUrl . '/')) {
+        fail('The recipient could not open a reply from the received message.');
+    }
+
+    $aForm = request($sReplyUrl, $sCookiePath);
+    $aFields = hiddenFormFields($aForm['body'], COMPOSE_FORM) + composeValues($aForm['body']);
+    if ($aFields['recipient'] !== 'release-profile' || $aFields['title'] !== TEST_SUBJECT) {
+        fail('Reply did not fill in the original sender and subject.');
+    }
+
+    $aFields['message'] = 'Thanks for your invitation.';
+    $aReply = request($sReplyUrl, $sCookiePath, $aFields);
+    assertJourneyResponse('reply to a message', $aReply, ['marker' => null], true);
+    openTestMessage($sBaseUrl, $sSenderCookie, '/mail', $aFields['message']);
+}
+
+function auditMessageReport(string $sBaseUrl, string $sCookiePath, string $sSenderCookie, string $sReceived): void
+{
+    $sReportUrl = htmlXPath($sReceived)->evaluate('string(//a[normalize-space()="Report message"]/@href)');
     if (!is_string($sReportUrl) || !str_starts_with($sReportUrl, $sBaseUrl . '/')) {
         fail('The received message did not link to its report form.');
     }
@@ -201,46 +326,18 @@ function auditMessageReport(string $sBaseUrl, string $sCookiePath, string $sMemb
         $aPage = request($sReportUrl, $sCookiePath);
     }
 
-    $sSenderCookie = tempnam(sys_get_temp_dir(), 'ph7-report-sender-');
-    if (!is_string($sSenderCookie)) {
-        fail('Could not initialise the test sender session.');
+    $aDenied = request($sReportUrl, $sSenderCookie);
+    if ($aDenied['status'] !== 404 || str_contains($aDenied['body'], 'id="report-message-form"')) {
+        fail('A sender could open the recipient’s message report form.');
     }
-
-    try {
-        signIn($sBaseUrl, $sSenderCookie, $sMemberPassword, 'release-profile@ph7builder.test');
-        // Confirm this is the authenticated sender, rather than a guest rejected by the login gate.
-        $aPage = request($sBaseUrl . '/user/account/index', $sSenderCookie);
-        assertJourneyResponse('report fixture sender', $aPage, ['marker' => 'release-profile'], true);
-        auditMessagePrivacy($sBaseUrl, $sMessageUrl, $sSenderCookie, $sMemberPassword);
-        $aDenied = request($sReportUrl, $sSenderCookie);
-        if ($aDenied['status'] !== 404 || str_contains($aDenied['body'], 'id="report-message-form"')) {
-            fail('A sender could open the recipient’s message report form.');
-        }
-    } finally {
-        @unlink($sSenderCookie);
-    }
-
-    fwrite(STDOUT, "PASS: received message report, CSRF, repeat submission, and recipient access.\n");
 }
 
 function auditMessagePrivacy(
     string $sBaseUrl,
     string $sInboxMessageUrl,
-    string $sSenderCookie,
+    string $sOutboxMessageUrl,
     string $sMemberPassword
 ): void {
-    $sPrivateSubject = 'Report fixture';
-    $sPrivateMessage = 'A private test message.';
-    $aOutbox = request($sBaseUrl . '/mail/main/outbox', $sSenderCookie);
-    $sOutboxMessageUrl = htmlXPath($aOutbox['body'])->evaluate(
-        'string(//a[div[@class="subject" and normalize-space()="Report fixture"]]/@href)'
-    );
-    if (!is_string($sOutboxMessageUrl) || !str_starts_with($sOutboxMessageUrl, $sBaseUrl . '/')) {
-        fail('The sender could not find the private message in the outbox.');
-    }
-    $aSentMessage = request($sOutboxMessageUrl, $sSenderCookie);
-    assertJourneyResponse('sender private message', $aSentMessage, ['marker' => $sPrivateMessage], true);
-
     $sOutsiderCookie = tempnam(sys_get_temp_dir(), 'ph7-mail-outsider-');
     $sGuestCookie = tempnam(sys_get_temp_dir(), 'ph7-mail-guest-');
     if (!is_string($sOutsiderCookie) || !is_string($sGuestCookie)) {
@@ -259,13 +356,13 @@ function auditMessagePrivacy(
 
         foreach ([$sInboxMessageUrl, $sOutboxMessageUrl] as $sUrl) {
             $aDenied = request($sUrl, $sOutsiderCookie);
-            if (str_contains($aDenied['body'], $sPrivateSubject) || str_contains($aDenied['body'], $sPrivateMessage)) {
+            if (str_contains($aDenied['body'], TEST_SUBJECT) || str_contains($aDenied['body'], TEST_MESSAGE)) {
                 fail('An unrelated member could read a private message.');
             }
             assertJourneyResponse('unrelated member message denial', $aDenied, ['marker' => 'That message was not found.'], true);
 
             $aGuest = request($sUrl, $sGuestCookie);
-            if (str_contains($aGuest['body'], $sPrivateSubject) || str_contains($aGuest['body'], $sPrivateMessage)) {
+            if (str_contains($aGuest['body'], TEST_SUBJECT) || str_contains($aGuest['body'], TEST_MESSAGE)) {
                 fail('An unauthenticated visitor could read a private message.');
             }
             assertJourneyResponse('anonymous message denial', $aGuest, ['marker' => 'form_login_user'], false);
@@ -340,6 +437,7 @@ function auditAdminJourneys(string $sBaseUrl): void
         if ($oPlans->evaluate('count(' . $sWeeks . ')') !== 2.0
             || $oPlans->evaluate('normalize-space((' . $sWeeks . ')[1])') !== '100.0% 1 of 1 new accounts paid through PayPal'
             || $oPlans->evaluate('normalize-space((' . $sWeeks . ')[2])') !== '0.0% 0 of 2 new accounts paid through PayPal'
+            || !str_contains($aThirtyDays['body'], 'To reach the earlier rate, the later group needed at least 2 of 2 to pay.')
         ) {
             fail('Expected distinct live PayPal payers within seven days of joining, grouped by signup week.');
         }
@@ -363,11 +461,9 @@ function auditAdminJourneys(string $sBaseUrl): void
         foreach (['index', 'stat'] as $sAction) {
             $aReport = request($sBaseUrl . '/admin123/main/' . $sAction, $sAdminCookie);
             assertJourneyResponse('admin ' . $sAction, $aReport, ['marker' => 'site-statistics-title'], false);
-            $oReport = htmlXPath($aReport['body']);
-            if ($oReport->query('//section[@aria-labelledby="site-statistics-title"]//time')->length !== 7) {
-                fail('The registration report must render all seven calendar days.');
-            }
+            assertRegistrationCounts(htmlXPath($aReport['body']), $sAction);
         }
+        fwrite(STDOUT, "PASS: both admin reports match installed member counts by day, week, month, year and gender.\n");
 
         $aSettings = request($sBaseUrl . '/admin123/setting/general', $sAdminCookie);
         assertJourneyResponse('general settings', $aSettings, ['marker' => 'form_setting'], false);
@@ -429,7 +525,7 @@ function auditAdminJourneys(string $sBaseUrl): void
         $aReport = request($sReportUrl, $sAdminCookie);
         assertJourneyResponse('moderator message report', $aReport, ['marker' => 'Reported message'], false);
         if (!str_contains($aReport['body'], 'Please review this test message.')
-            || !str_contains($aReport['body'], 'A private test message.')
+            || !str_contains($aReport['body'], TEST_MESSAGE)
         ) {
             fail('The moderator report did not show the reason and the selected message.');
         }
@@ -438,6 +534,96 @@ function auditAdminJourneys(string $sBaseUrl): void
     }
 
     fwrite(STDOUT, "PASS: the moderator queue shows the single report and its message.\n");
+}
+
+/** Verify the rendered cells, including their order, against the installer smoke profiles. */
+function assertRegistrationCounts(DOMXPath $oReport, string $sAction): void
+{
+    $sSection = '//section[@aria-labelledby="site-statistics-title"]';
+    $aDays = $oReport->query($sSection . '//tr[th/time]');
+    $aWeeks = $oReport->query($sSection . '//tbody[@class="registration-weeks"]/tr[td]');
+    $aAccounts = $oReport->query($sSection . '//tbody[tr/th[@scope="rowgroup" and normalize-space(.)="Registrations"]]/tr[td]');
+    if ($aDays->length !== 7 || $aWeeks->length !== 2 || $aAccounts->length < 4) {
+        fail("Missing registration rows on admin $sAction: $aDays->length days, $aWeeks->length weeks, $aAccounts->length accounts.");
+    }
+
+    $sToday = $oReport->evaluate('string(.//time/@datetime)', $aDays->item(0));
+    if (!is_string($sToday) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $sToday)) {
+        fail("Missing site date on admin $sAction.");
+    }
+    $oToday = new DateTimeImmutable($sToday, new DateTimeZone('UTC'));
+    // Each row is total, women, men, couples. Only the live chart includes today.
+    $aDaily = [[1, 1, 0, 0], [2, 0, 2, 0], [2, 1, 0, 1], [1, 0, 1, 0], [0, 0, 0, 0], [0, 0, 0, 0], [1, 0, 1, 0]];
+    foreach ($aDays as $iDay => $oRow) {
+        $sDate = $oToday->modify("-$iDay days")->format('Y-m-d');
+        if ($oReport->evaluate('string(.//time/@datetime)', $oRow) !== $sDate) {
+            fail("Unexpected registration date on admin $sAction for $sDate.");
+        }
+        if ($oReport->evaluate('string(.//meter/@value)', $oRow) !== (string)$aDaily[$iDay][0]
+            || $oReport->evaluate('string(.//meter/@max)', $oRow) !== '2'
+        ) {
+            fail("The registration chart does not match the totals on $sAction for $sDate.");
+        }
+        assertReportCells($oReport, $oRow, $aDaily[$iDay], "$sAction $sDate");
+    }
+    assertReportCells($oReport, $aWeeks->item(0), [9, 1, 5, 3], "$sAction last seven full days");
+    assertReportCells($oReport, $aWeeks->item(1), [2, 0, 0, 2], "$sAction preceding seven days");
+
+    $sPending = $sSection . '//div[@id="pending-activations"]/div';
+    $sLatest = $sPending . '[1]';
+    $sEarlier = $sPending . '[2]';
+    $sRange = $oToday->modify('-7 days')->format('Y-m-d') . ' to ' . $oToday->modify('-1 day')->format('Y-m-d');
+    $sEarlierRange = $oToday->modify('-14 days')->format('Y-m-d') . ' to ' . $oToday->modify('-8 days')->format('Y-m-d');
+    if ($oReport->query($sPending)->length !== 2
+        || !str_contains($oReport->evaluate("normalize-space($sLatest/p[1])"), $sRange)
+        || $oReport->evaluate("normalize-space(($sLatest//strong)[1])") !== 'Awaiting email confirmation: 2'
+        || $oReport->evaluate("normalize-space(($sLatest//strong)[2])") !== 'Awaiting admin approval: 1'
+        || $oReport->evaluate("normalize-space(($sLatest//strong)[3])") !== 'Awaiting SMS verification: 1'
+        || !str_contains($oReport->evaluate("normalize-space($sEarlier/p[1])"), $sEarlierRange)
+        || $oReport->query("$sEarlier//strong")->length !== 1
+        || $oReport->evaluate("normalize-space($sEarlier//strong)") !== 'Awaiting admin approval: 1'
+    ) {
+        fail("Unexpected pending activation counts or signup period on admin $sAction.");
+    }
+
+    // Calendar cutoffs as days ago, including day zero. The seven membership
+    // fixtures have no signup date and default to female, so count only for all time.
+    $aCutoffs = [0, (int)$oToday->format('N') - 1, (int)$oToday->format('j') - 1, (int)$oToday->format('z')];
+    $aMemberAges = [
+        'Women' => [0, 2, 18],
+        'Men' => [1, 1, 3, 6, 7, 90, 90, 90],
+        'Couples' => [2, 7, 7, 11, 12]
+    ];
+    $aTotals = [0, 0, 0, 0, 0];
+    $iRow = 1;
+    foreach ($aMemberAges as $sLabel => $aAges) {
+        $oRow = $aAccounts->item($iRow++);
+        if (!str_ends_with($oReport->evaluate('normalize-space(./th)', $oRow), $sLabel)) {
+            fail("Expected the $sLabel registration row on admin $sAction.");
+        }
+        $aCounts = [];
+        foreach ($aCutoffs as $iDays) {
+            $aCounts[] = count(array_filter($aAges, static fn(int $iAge): bool => $iAge <= $iDays));
+        }
+        $aCounts[] = count($aAges) + ($sLabel === 'Women' ? 7 : 0);
+        foreach ($aCounts as $iPeriod => $iCount) {
+            $aTotals[$iPeriod] += $iCount;
+        }
+        assertReportCells($oReport, $oRow, $aCounts, "$sAction $sLabel");
+    }
+    assertReportCells($oReport, $aAccounts->item(0), $aTotals, "$sAction members");
+}
+
+/** @param list<int> $aExpected */
+function assertReportCells(DOMXPath $oReport, DOMNode $oRow, array $aExpected, string $sLabel): void
+{
+    $aActual = [];
+    foreach ($oReport->query('./td', $oRow) as $oCell) {
+        $aActual[] = trim($oCell->textContent);
+    }
+    if ($aActual !== array_map('strval', $aExpected)) {
+        fail("Wrong registration counts on $sLabel. Expected " . implode('/', $aExpected) . ', got ' . implode('/', $aActual));
+    }
 }
 
 /**

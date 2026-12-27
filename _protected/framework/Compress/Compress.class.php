@@ -139,8 +139,6 @@ class Compress
             $sContent = preg_replace('/;[\s\r\n\t]*?}[\s\r\n\t]*/ims', "}\r\n", $sContent);
             // Remove any whitespaces/tabs/newlines between semicolon and property-name
             $sContent = preg_replace('/;[\s\r\n\t]*?([\r\n]?[^\s\r\n\t])/ims', ';$1', $sContent);
-            // Remove any whitespaces/tabs/newlines surrounding property-colon
-            $sContent = preg_replace('/[\s\r\n\t]*:[\s\r\n\t]*?([^\s\r\n\t])/ims', ':$1', $sContent);
             // Remove any whitespaces/tabs/newlines surrounding selector-comma
             $sContent = preg_replace('/[\s\r\n\t]*,[\s\r\n\t]*?([^\s\r\n\t])/ims', ',$1', $sContent);
             // Remove any whitespaces/tabs/newlines surrounding opening parenthesis
@@ -149,15 +147,10 @@ class Compress
             $sContent = preg_replace('/([\d\.]+)[\s\r\n\t]+(px|em|pt|%)/ims', '$1$2', $sContent);
             // Shorten zero-values
             $sContent = preg_replace('/([^\d\.]0)(em|%)/ims', '$1', $sContent);
-            // Constrain multiple newlines
-            $sContent = preg_replace('/[\r\n]+/ims', "\n", $sContent);
-            // Constrain multiple whitespaces
-            $sContent = preg_replace('/\p{Zs}+/ims', ' ', $sContent);
+            // Spaces before pseudo-classes can select descendants. Leave declaration colons to Minify\Css.
+            $sContent = preg_replace('/\s+/', ' ', $sContent);
             // Remove comments
             $sContent = preg_replace("!/\*[^*]*\*+([^/][^*]*\*+)*/!", "", $sContent);
-            // Remove tabs, spaces, newlines, etc. */
-            $aArr = ["\r\n", "\r", "\n", "\t", "  ", "    ", "    "];
-            $sContent = str_replace($aArr, "", $sContent);
             // Restore backupped values within single or double quotes
 
             for ($i = 0, $iCountHit = count($aHit[1]); $i < $iCountHit; $i++) {

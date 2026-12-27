@@ -28,8 +28,50 @@
                     </tr>
                 {/each}
             </tbody>
+            <tbody class="registration-weeks">
+                <tr><th colspan="5" scope="rowgroup">{lang 'Seven-day totals excluding today'}</th></tr>
+                {each $aWeek in $registration_weeks}
+                    <tr>
+                        <th scope="row">{lang '%0% to %1%', $aWeek['start'], $aWeek['end']}</th>
+                        <td>{% $aWeek['all'] %}</td>
+                        <td>{% $aWeek['female'] %}</td>
+                        <td>{% $aWeek['male'] %}</td>
+                        <td>{% $aWeek['couple'] %}</td>
+                    </tr>
+                {/each}
+            </tbody>
         </table>
     </div>
+
+    {if $pending_activations}
+        <div class="panel-body" id="pending-activations">
+            <h3>{lang 'Pending account activation'}</h3>
+            {each $aPendingWeek in $pending_activations}
+                <div class="activation-week">
+                    <p class="s_bMarg">{lang 'Members who joined from %0% to %1% and still need activation. Banned accounts are excluded.', $aPendingWeek['start'], $aPendingWeek['end']}</p>
+                    {if !empty($aPendingWeek['email'])}
+                        <p class="s_bMarg">
+                            <strong>{lang 'Awaiting email confirmation: %0%', $aPendingWeek['email']}</strong><br />
+                            {lang 'Create a test account and check your inbox and spam folder.'}
+                            <a href="{{ $design->url(PH7_ADMIN_MOD, 'setting', 'general') }}#p=email">{lang 'Email settings'}</a>
+                        </p>
+                    {/if}
+                    {if !empty($aPendingWeek['manual'])}
+                        <p class="s_bMarg">
+                            <strong>{lang 'Awaiting admin approval: %0%', $aPendingWeek['manual']}</strong><br />
+                            <a href="{{ $design->url(PH7_ADMIN_MOD, 'user', 'browse') }}">{lang 'Review members'}</a>
+                        </p>
+                    {/if}
+                    {if !empty($aPendingWeek['sms'])}
+                        <p class="s_bMarg">
+                            <strong>{lang 'Awaiting SMS verification: %0%', $aPendingWeek['sms']}</strong><br />
+                            {lang 'Check whether a test phone receives the verification code.'}
+                        </p>
+                    {/if}
+                </div>
+            {/each}
+        </div>
+    {/if}
 
     <div class="panel-body">
         <h3>{lang 'Site statistics'}</h3>

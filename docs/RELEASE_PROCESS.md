@@ -21,7 +21,12 @@ The support range in the installer and both production locks remains binding.
 Every job must succeed on the final commit. Never substitute a development
 dependency, a simulated platform or an ignored requirement for that proof.
 
-Run the gate from a clean checkout with the v19.4.0 tag available:
+The current workflow runs the first four environments. Only the PHP 8.3 /
+MySQL 8.4 job uploads candidate artefacts. Before promoting 21.0.0, add the
+PHP 8.6 job after both locks and the runtime checks support it. A successful
+four-job run qualifies this staging branch for review only.
+
+Run the gate from a clean checkout with both the v19.4.0 and v20.2.0 tags available:
 
 ```console
 PH7_RELEASE_DB_ADMIN_USER=root \
@@ -45,8 +50,11 @@ The command performs the following checks against one commit:
 10. Signs in through the packaged member form and enforces query-count and
     warm-cache round-trip budgets on discovery, profile, dashboard, and inbox
     pages. The first request also verifies each journey while compiling caches.
-    Verifies private-message access using independent sessions for the sender,
-    recipient, unrelated member and an anonymous visitor.
+    A sender composes a message with a 30-character subject before the inbox
+    check. The recipient opens it and replies using the prefilled recipient
+    and full subject. The sender opens the reply. Separate sessions check access
+    for both participants, an unrelated member and a guest. The gate also
+    checks that the recipient can report it once and a moderator can review it.
 
 The gate uses isolated temporary databases and removes them on exit. Set
 `PH7_RELEASE_OUTPUT_DIRECTORY` to retain artefacts at a specific location. The

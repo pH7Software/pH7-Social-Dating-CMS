@@ -27,6 +27,9 @@ jobs:
           - php: '8.3'
             mysql: '8.0.46'
             reference: false
+          - php: '8.4'
+            mysql: '8.4'
+            reference: false
           - php: '8.5'
             mysql: '9.7'
             reference: false
@@ -64,7 +67,7 @@ jobs:
           key: release-gate-composer-${{ matrix.php }}-${{ hashFiles('composer.lock', '_install/composer.lock') }}
           restore-keys: release-gate-composer-
 
-      - name: Run the v20 release gate
+      - name: Run the complete release gate
         env:
           PH7_RELEASE_DB_HOST: 127.0.0.1
           PH7_RELEASE_DB_PORT: 3306

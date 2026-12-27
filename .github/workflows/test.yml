@@ -14,7 +14,6 @@ jobs:
       matrix:
         os: [ 'ubuntu-24.04' ]
         php-versions: [ '8.3', '8.4', '8.5' ]
-        phpunit-version: [ '11.5' ]
     name: PHP ${{ matrix.php-versions }} PHPUnit on ${{ matrix.os }}
     steps:
       - name: Checkout
@@ -24,7 +23,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php-versions }}
-          tools: phpunit:${{ matrix.phpunit-version }}, composer:v2
+          tools: composer:v2
           extensions: curl, dom, exif, gd, hash, json, libxml, zip, zlib, mbstring, pdo_mysql, bcmath, gmp
           coverage: xdebug
 

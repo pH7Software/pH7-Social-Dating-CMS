@@ -142,7 +142,16 @@ class MainController extends Controller
         $aGroups[] = ['title' => t('Community activity'), 'rows' => $aRows];
         $this->view->report_groups = $aGroups;
 
-        $aDays = $oReport->dailyRegistrations();
+        $aRegistrations = $oReport->registrationReport();
+        $this->view->registration_weeks = $aRegistrations['weeks'];
+        $aPendingWeeks = [];
+        foreach (['pending', 'previous_pending'] as $iWeek => $sKey) {
+            if (array_filter($aRegistrations[$sKey])) {
+                $aPendingWeeks[] = $aRegistrations['weeks'][$iWeek] + $aRegistrations[$sKey];
+            }
+        }
+        $this->view->pending_activations = $aPendingWeeks;
+        $aDays = $aRegistrations['days'];
         $this->view->registration_peak = max(1, ...array_column($aDays, 'all'));
         $aDaily = [];
         foreach ($aDays as $sDate => $aCounts) {

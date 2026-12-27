@@ -39,11 +39,13 @@ final class SiteStatisticsModelTest extends TestCase
         foreach (['members', 'affiliates', 'admins'] as $sTable) {
             $this->oDatabase->exec("CREATE TABLE qa_$sTable (username TEXT, sex TEXT, joinDate TEXT, lastActivity TEXT)");
         }
+        $this->oDatabase->exec('ALTER TABLE qa_members ADD active INTEGER DEFAULT 1');
+        $this->oDatabase->exec('ALTER TABLE qa_members ADD ban INTEGER DEFAULT 0');
     }
 
     public function testEachCalendarBoundaryAndGenderUseTheSameInstant(): void
     {
-        $oInsert = $this->oDatabase->prepare('INSERT INTO qa_members VALUES (?, ?, ?, ?)');
+        $oInsert = $this->oDatabase->prepare('INSERT INTO qa_members (username, sex, joinDate, lastActivity) VALUES (?, ?, ?, ?)');
         foreach ([
             ['old', 'male', '2023-12-31 23:59:59', '2024-04-03 00:00:00'],
             ['newyear', 'female', '2024-01-01 00:00:00', null],
@@ -67,12 +69,90 @@ final class SiteStatisticsModelTest extends TestCase
         self::assertSame([1, 1, 1, 3, 4], array_values($aMembers['female']));
         self::assertSame([0, 1, 1, 1, 1], array_values($aMembers['couple']));
         self::assertSame([2, 3, 3, 4, 4], array_values($aAccounts['active'][DbTableName::MEMBER]['all']));
-        $aDays = $oReport->dailyRegistrations();
+        $aDays = $oReport->registrationReport()['days'];
         self::assertSame([0, 0, 0, 1, 1, 1, 2], array_column($aDays, 'all'));
         self::assertSame($aMembers['all']['today'], $aDays['2024-04-03']['all']);
         self::assertSame(1, $aDays['2024-04-01']['couple']);
         self::assertSame(0, $aAccounts['joined'][DbTableName::AFFILIATE]['all']['all']);
         self::assertArrayNotHasKey('couple', $aAccounts['joined'][DbTableName::ADMIN]);
+    }
+
+    public function testCompletedWeeksExcludeTodayAndIncludeEmptyDaysAcrossDaylightSaving(): void
+    {
+        $oInsert = $this->oDatabase->prepare('INSERT INTO qa_members (username, sex, joinDate, lastActivity) VALUES (?, ?, ?, NULL)');
+        foreach ([
+            ['outside', 'male', '2024-03-26 23:59:59'],
+            ['first', 'female', '2024-03-27 00:00:00'],
+            ['last', 'male', '2024-04-02 23:59:59'],
+            ['next', 'couple', '2024-04-03 00:00:00'],
+            ['dst', 'male', '2024-04-07 02:30:00'],
+            ['end', 'male', '2024-04-09 23:59:59'],
+            ['partial', 'female', '2024-04-10 00:00:00'],
+            [PH7_GHOST_USERNAME, 'couple', '2024-04-09 23:58:00'],
+        ] as $aRow) {
+            $oInsert->execute($aRow);
+        }
+        $oReport = new SiteStatisticsModel(new \DateTimeImmutable('2024-04-10 00:15:00 Pacific/Auckland'));
+        $aReport = $oReport->registrationReport();
+        self::assertSame(['email' => 0, 'manual' => 0, 'sms' => 0], $aReport['pending']);
+        self::assertSame([0, 0, 0, 1, 0, 1, 1], array_column($aReport['days'], 'all'));
+        self::assertSame([
+            ['start' => '2024-04-03', 'end' => '2024-04-09', 'all' => 3, 'female' => 0, 'male' => 2, 'couple' => 1],
+            ['start' => '2024-03-27', 'end' => '2024-04-02', 'all' => 2, 'female' => 1, 'male' => 1, 'couple' => 0],
+        ], $aReport['weeks']);
+    }
+
+    public function testPendingStepsFollowTheTwoCompleteSignupWeeksUntilActivation(): void
+    {
+        $oInsert = $this->oDatabase->prepare('INSERT INTO qa_members (username, sex, joinDate, active, ban) VALUES (?, ?, ?, ?, ?)');
+        foreach ([
+            ['outside', 'male', '2024-03-26 23:59:59', 2, 0],
+            ['oldest', 'female', '2024-03-27 00:00:00', 3, 0],
+            ['blocked', 'female', '2024-03-27 00:00:00', 4, 1],
+            ['earlier', 'male', '2024-04-02 23:59:59', 2, 0],
+            ['first', 'female', '2024-04-03 00:00:00', 2, 0],
+            ['again', 'male', '2024-04-09 12:00:00', 2, 0],
+            ['review', 'male', '2024-04-09 12:00:00', 3, 0],
+            ['sms', 'male', '2024-04-09 23:59:59', 4, 0],
+            ['approved', 'male', '2024-04-09 18:00:00', 1, 0],
+            ['declined', 'male', '2024-04-09 18:00:00', 0, 0],
+            ['banned', 'male', '2024-04-09 18:00:00', 2, 1],
+            [PH7_GHOST_USERNAME, 'male', '2024-04-09 18:00:00', 2, 0],
+            ['today', 'male', '2024-04-10 00:00:00', 3, 0],
+            ['undated', 'male', null, 4, 0],
+        ] as $aRow) {
+            $oInsert->execute($aRow);
+        }
+
+        $oReport = new SiteStatisticsModel(new \DateTimeImmutable('2024-04-10 00:15:00 Pacific/Auckland'));
+        $aReport = $oReport->registrationReport();
+        self::assertSame(7, $aReport['weeks'][0]['all']);
+        self::assertSame(6, $aReport['weeks'][0]['male']);
+        self::assertSame(['email' => 2, 'manual' => 1, 'sms' => 1], $aReport['pending']);
+        self::assertSame(['email' => 1, 'manual' => 1, 'sms' => 0], $aReport['previous_pending']);
+
+        $this->oDatabase->exec("UPDATE qa_members SET active = 1 WHERE username IN ('again', 'oldest', 'earlier')");
+        $aUpdated = $oReport->registrationReport();
+        self::assertSame(['email' => 0, 'manual' => 0, 'sms' => 0], $aUpdated['previous_pending']);
+        self::assertSame(['email' => 1, 'manual' => 1, 'sms' => 1], $aUpdated['pending']);
+        self::assertSame($aReport['weeks'], $aUpdated['weeks']);
+    }
+
+    public function testMidnightClockChangeDoesNotShiftPreviousCalendarBoundaries(): void
+    {
+        // Cairo skipped midnight on 26 April. The other periods still start at 00:00.
+        $this->oDatabase->exec("INSERT INTO qa_members (username, sex, joinDate, lastActivity) VALUES
+            ('year', 'male', '2024-01-01 00:00:00', NULL),
+            ('month', 'female', '2024-04-01 00:30:00', NULL),
+            ('week', 'couple', '2024-04-22 00:59:59', NULL),
+            ('today', 'male', '2024-04-26 01:00:00', NULL)");
+        $oReport = new SiteStatisticsModel(new \DateTimeImmutable('2024-04-26 12:00:00 Africa/Cairo'));
+        $aMembers = $oReport->accounts()['joined'][DbTableName::MEMBER];
+
+        self::assertSame([1, 2, 3, 4, 4], array_values($aMembers['all']));
+        self::assertSame(1, $aMembers['female']['month']);
+        self::assertSame(2, $aMembers['male']['year']);
+        self::assertSame($aMembers['all']['today'], $oReport->registrationReport()['days']['2024-04-26']['all']);
     }
 
     public function testWeekCanCrossNewYearWithoutResettingAtTheStartOfTheMonth(): void
@@ -83,7 +163,7 @@ final class SiteStatisticsModelTest extends TestCase
         $aJoined = $oReport->accounts()['joined'];
         self::assertSame([0, 1, 0, 0, 1], array_values($aJoined[DbTableName::ADMIN]['male']));
         self::assertSame([1, 1, 1, 1, 1], array_values($aJoined[DbTableName::AFFILIATE]['female']));
-        self::assertSame(array_fill(0, 7, 0), array_column($oReport->dailyRegistrations(), 'all'));
+        self::assertSame(array_fill(0, 7, 0), array_column($oReport->registrationReport()['days'], 'all'));
     }
 
     public function testPostsMessagesAndCommentsUseIndependentCalendarCounts(): void
