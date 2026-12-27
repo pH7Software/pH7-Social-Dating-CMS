@@ -52,6 +52,46 @@ test('a phone without cache access can still display an offline retry page', asy
     assert.match(await page.text(), /Retry/);
 });
 
+const manifest = { method: 'GET', destination: 'manifest', url: origin + '/pwa/main/manifest' };
+
+test('a published design replaces the old app identity, including for the next offline visit', async () => {
+    const saved = new Map([[manifest, new Response('{"name":"Old community"}')]]);
+    const caches = {
+        match: async request => saved.get(request),
+        open: async () => ({ put: async (request, response) => saved.set(request, response) })
+    };
+    const design = { name: 'Sunday walks', theme_color: '#38125d', icons: [{ src: '/new.png' }] };
+    const { response, pending } = dispatch(manifest, { caches, fetch: async () => Response.json(design) });
+    assert.deepEqual(await (await response).json(), design);
+    await Promise.all(pending);
+
+    const offline = dispatch(manifest, { caches, fetch: unavailable });
+    assert.deepEqual(await (await offline.response).json(), design);
+});
+
+test('an offline manifest request without a cached copy keeps the network failure', async () => {
+    const caches = { match: async () => undefined };
+    const { response } = dispatch(manifest, { caches, fetch: unavailable });
+    await assert.rejects(response, TypeError);
+});
+
+test('a full cache does not hide a newly published manifest', async () => {
+    const previous = new Response('Previous design');
+    const caches = { match: async () => previous, open: async () => ({ put: unavailable }) };
+    const current = new Response('New design');
+    const { response, pending } = dispatch(manifest, { caches, fetch: async () => current });
+    assert.equal(await response, current);
+    await Promise.all(pending);
+});
+
+test('a missing manifest stays missing even when an old copy exists', async () => {
+    const caches = { match: async () => new Response('Previous design') };
+    const missing = new Response(null, { status: 404 });
+    const failed = dispatch(manifest, { caches, fetch: async () => missing });
+    assert.equal(await failed.response, missing);
+    assert.equal(failed.pending.length, 0);
+});
+
 test('a cached image is still available offline', async () => {
     const image = new Response('Cached photo');
     const { response } = dispatch(photo, { fetch: unavailable, caches: { match: async () => image } });
