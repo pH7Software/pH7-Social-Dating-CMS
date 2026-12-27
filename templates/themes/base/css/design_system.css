@@ -547,3 +547,135 @@ div.apprise .apprise-input input {
         scroll-behavior: auto !important;
     }
 }
+
+/* Reserve the footer's real height, including translated links and wrapping. */
+body:has(> #content > :is(.splash_signup_block, .page-not-found)) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+body:has(> #content > :is(.splash_signup_block, .page-not-found)) > footer {
+    margin: auto 0 0;
+    padding: 0;
+}
+
+body:has(> #content > :is(.splash_signup_block, .page-not-found)) > footer + .clear {
+    display: none;
+}
+
+@media (min-width: 992px) {
+    body:has(> #content > :is(.splash_signup_block, .page-not-found)) > footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 100;
+    }
+}
+
+body:has(.page-not-found) > footer {
+    background: var(--ph7-bg);
+    border-color: var(--ph7-border);
+}
+
+footer [role="contentinfo"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    padding: 10px clamp(16px, 4vw, 72px);
+    overflow-wrap: anywhere;
+}
+
+footer .ft_copy {
+    float: none;
+    margin: 0;
+    min-width: 0;
+}
+
+footer .ft_copy p {
+    margin: 0;
+}
+
+footer .bottom_nav {
+    float: none;
+    min-width: 0;
+    margin-inline-start: auto;
+}
+
+@media (max-width: 767.98px) {
+    footer [role="contentinfo"] {
+        justify-content: center;
+    }
+
+    footer .bottom_nav {
+        flex-basis: 100%;
+    }
+}
+
+#content:has(> .page-not-found) {
+    display: grid;
+    flex: 1 0 auto;
+    align-content: center;
+    padding-block: clamp(72px, 10vh, 110px) 40px;
+}
+
+.page-not-found {
+    max-width: 42em;
+    margin-inline: auto;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.page-not-found > strong {
+    display: block;
+    font-size: clamp(76px, 10vw, 128px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -.06em;
+    color: var(--ph7-primary, #d32c68);
+    background: var(--ph7-gradient);
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+@media (forced-colors: active) {
+    .page-not-found > strong {
+        -webkit-text-fill-color: currentColor;
+    }
+}
+
+.page-not-found h1 {
+    margin: 16px 0;
+    font-size: clamp(24px, 4vw, 36px);
+}
+
+.page-not-found p {
+    max-width: 46ch;
+    font-size: 16px;
+    margin: 0 auto 24px;
+    line-height: 1.6;
+}
+
+.recovery-actions, .recovery-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .75rem;
+}
+
+.recovery-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: normal;
+    min-height: 44px;
+    font-size: 16px;
+}
+
+.recovery-links a {
+    padding: 14px 8px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}

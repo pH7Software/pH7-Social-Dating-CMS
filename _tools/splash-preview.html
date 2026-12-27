@@ -15,6 +15,10 @@
 <link rel="stylesheet" href="/templates/themes/base/css/design_system.css">
 <link rel="stylesheet" href="/templates/themes/base/css/video_splash.css">
 <link rel="stylesheet" href="/templates/themes/base/css/splash.css">
+<style>
+/* Measure final positions without waiting for entrance animations. */
+.animated { animation: none !important; }
+</style>
 </head>
 <body>
 <header>
@@ -130,10 +134,12 @@ window.addEventListener('load', () => {
     if (innerWidth >= 992) {
         const login = loginBlock.getBoundingClientRect();
         const signup = signupBlock.getBoundingClientRect();
+        const loginForm = document.querySelector('#form_login_user').getBoundingClientRect();
         const promo = document.querySelector('.pull-left').getBoundingClientRect();
-        assert(login.right < signup.left && Math.abs(login.top - signup.top) < 1,
-            'Sign-in must sit alongside signup at the top left.');
-        assert(promo.top >= login.bottom && promo.right < signup.left, 'The introduction belongs below sign-in.');
+        assert(Math.abs(login.left - signup.left) < 1 && Math.abs(login.right - signup.right) < 1,
+            'Sign-in and signup must share both edges of the right column.');
+        assert(loginForm.bottom < signup.top && login.bottom <= signup.top && promo.right < login.left && Math.abs(promo.top - login.top) < 1,
+            'Sign-in belongs above signup with the introduction to their left.');
         assert(login.height < 160, 'Sign-in should stay compact.');
         assert(document.querySelectorAll('#form_join_user input:not([type=checkbox])').length === 4,
             'Preview the four first-step registration fields.');
@@ -144,6 +150,14 @@ window.addEventListener('load', () => {
         'Footer content must stay inside its edges.'
     );
 
+    const banner = document.querySelector('footer [role="contentinfo"]').getBoundingClientRect();
+    assert(banner.left === 0 && Math.abs(banner.right - document.documentElement.clientWidth) < 1,
+        'The footer banner must reach both screen edges.');
+    if (innerWidth >= 992) {
+        assert(Math.abs(banner.bottom - innerHeight) < 1, 'The desktop footer must stay at the bottom.');
+        assert(credit.left < innerWidth / 3 && navigation.right > innerWidth * 2 / 3,
+            'Keep the credit on the left and the links on the right.');
+    }
     assert(credit.height >= 36, 'The project link must have a comfortable click target.');
     if (innerWidth < 768) {
         assert(navigation.top >= credit.bottom, 'Mobile navigation must sit below the credit.');
