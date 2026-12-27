@@ -94,11 +94,16 @@ you serve.
 - [ ] SPF, DKIM, and DMARC pass for the production domain.
 - [ ] Registration activation, password reset, moderation, billing, and admin
       notifications arrive at major mailbox providers and render correctly.
-- [ ] After launch, check **Member registrations** in the admin dashboard.
-      **Pending account activation** shows how many accounts created in the
-      previous seven complete days still need confirmation or approval. It
-      excludes banned accounts. Test the flagged step with a test account
-      before drawing conclusions about email or SMS delivery.
+- [ ] Open **Member registrations** in the admin dashboard. The daily chart
+      includes today. The weekly rows cover the last 14 complete days, ending
+      yesterday. Check the date ranges in your site’s time zone.
+- [ ] Check **Pending account activation** for each signup week. A week appears
+      only if members still need to confirm their email, verify their phone or
+      receive admin approval. Banned accounts are excluded. Someone approved on
+      day nine disappears from the count, so you cannot use it to measure how
+      many people activated within seven days.
+- [ ] Test a missing code or link with an account you control. For manual
+      approvals, open **Review members** and check the registration dates.
 - [ ] Bounces and abuse complaints go to monitored mailboxes.
 - [ ] Unsubscribe behavior is tested for promotional/newsletter messages.
 

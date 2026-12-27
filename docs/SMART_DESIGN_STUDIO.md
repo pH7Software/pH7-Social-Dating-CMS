@@ -15,6 +15,17 @@ in the language you want to change. The Studio has a shortcut to those fields.
 A Studio display name or tagline overrides the public name or translated slogan.
 Leave these fields empty to retain the existing text for each language.
 
+### Check the signed-out homepage
+
+Open the homepage in a private window after saving. On the classic splash
+layout, sign-in sits at the top left and signup starts on the right from
+768 pixels wide. On narrower screens, look for **Sign in** above the signup
+form. The centred and signup-first Studio layouts have their own order.
+
+Try your longest translated heading. Check that the password field has room
+for the visibility button. Scroll until the whole signup button is above the
+footer. Check both buttons with a mouse and keyboard.
+
 ## Publish a design
 
 1. Open **Settings → Smart Design Studio** as the site owner. The original theme
