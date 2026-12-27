@@ -355,8 +355,11 @@
             const image = new Image();
             const url = URL.createObjectURL(file);
             try {
-                image.src = url;
-                await image.decode();
+                await new Promise((resolve, reject) => {
+                    image.onload = resolve;
+                    image.onerror = reject;
+                    image.src = url;
+                });
             } catch (error) {
                 URL.revokeObjectURL(url);
                 throw error;
