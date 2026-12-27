@@ -184,11 +184,15 @@ try {
     // Use the installed site's local calendar even when MySQL runs in UTC.
     $oToday = new DateTimeImmutable('today', $oZone);
     $oJoin = $oDatabase->prepare(
-        "UPDATE {$sDatabasePrefix}members SET joinDate = :joined, sex = :gender, active = :activation, ban = 0 WHERE profileId = :id"
+        "UPDATE {$sDatabasePrefix}members
+         SET joinDate = :joined, lastActivity = :seen, sex = :gender, active = :activation, ban = 0
+         WHERE profileId = :id"
     );
+    // Of the two older signups, only the 11-day-old account was active again in the next week.
     foreach ($aRegistrations as $iMember => [$iDays, $sGender]) {
         $oJoin->execute([
             'joined' => $oToday->modify("-$iDays days")->format('Y-m-d H:i:s'),
+            'seen' => $oToday->modify($iDays === 11 ? '-7 days' : "-$iDays days")->format('Y-m-d H:i:s'),
             'gender' => $sGender,
             'activation' => $aRegistrations[$iMember][2] ?? 1,
             'id' => $aMemberIds[$iMember]
