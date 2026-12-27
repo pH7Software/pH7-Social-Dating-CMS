@@ -4,7 +4,7 @@
 {/if}
 
 {if !$is_admin_auth AND !$is_aff_auth}
-    <div class="col-md-8 login_block animated fadeInDown">
+    <div class="col-md-8 login_block">
         {if !empty($studio_sample)}
             <form id="form_login_user" autocomplete="off">
                 <div class="pfbc-element">
@@ -24,7 +24,7 @@
 {/if}
 
 {if !$is_mobile}
-    <div class="pull-left col-lg-7 col-md-8 col-sm-7 col-xs-11 animated fadeInLeft">
+    <div class="pull-left col-lg-7 col-md-8 col-sm-7 col-xs-11">
         {if !empty($studio_sample)}
             {{ $this->display('main/user_promo_block.inc.tpl', $sample_path) }}
         {else}
@@ -33,7 +33,7 @@
     </div>
 {/if}
 
-<div class="{if $is_admin_auth OR $is_aff_auth}pull-left{else}right splash_signup_block{/if} col-lg-4 col-md-4 col-sm-5 col-xs-11 animated fadeInRight">
+<div class="{if $is_admin_auth OR $is_aff_auth}pull-left{else}right splash_signup_block{/if} col-lg-4 col-md-4 col-sm-5 col-xs-11">
     <h1 class="red3 italic underline">{headline}</h1>
 
     {if $is_admin_auth OR $is_aff_auth}

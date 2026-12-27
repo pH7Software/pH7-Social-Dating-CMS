@@ -97,6 +97,17 @@ function auditPage(
     $aResponse = request($sBaseUrl . $aJourney['path'], $sCookiePath);
     assertJourneyResponse($sName, $aResponse, $aJourney, $bRequiresAuthentication);
 
+    if ($sName === 'homepage') {
+        $oHome = htmlXPath($aResponse['body']);
+        foreach (['form_login_user', 'form_join_user'] as $sFormId) {
+            $sForm = '//form[@id="' . $sFormId . '"]';
+            $sAnimated = '/ancestor-or-self::*[contains(concat(" ", normalize-space(@class), " "), " animated ")]';
+            if ($oHome->query($sForm)->length !== 1 || $oHome->query($sForm . $sAnimated)->length > 0) {
+                fail('The homepage must show ' . $sFormId . ' without waiting for an entrance animation.');
+            }
+        }
+    }
+
     $aMetrics = null;
     if (is_int($aJourney['max_queries'])) {
         $aMetrics = performanceMetrics($aResponse['body']);

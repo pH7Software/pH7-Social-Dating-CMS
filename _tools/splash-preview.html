@@ -15,10 +15,6 @@
 <link rel="stylesheet" href="/templates/themes/base/css/design_system.css">
 <link rel="stylesheet" href="/templates/themes/base/css/video_splash.css">
 <link rel="stylesheet" href="/templates/themes/base/css/splash.css">
-<style>
-/* Measure final positions without waiting for entrance animations. */
-.animated { animation: none !important; }
-</style>
 </head>
 <body>
 <header>
@@ -29,10 +25,10 @@
     </div>
 </header>
 <main role="main" class="container" id="content">
-    <div class="col-md-8 login_block animated fadeInDown">
+    <div class="col-md-8 login_block">
         <form id="form_login_user">
-            <div class="pfbc-element"><input class="pfbc-textbox" type="email" placeholder="Your Email"></div>
-            <div class="pfbc-element"><input class="pfbc-textbox" type="password" placeholder="Your Password"></div>
+            <div class="pfbc-element"><input class="pfbc-textbox" type="email" placeholder="Email" aria-label="Your Email"></div>
+            <div class="pfbc-element"><input class="pfbc-textbox" type="password" placeholder="Password" aria-label="Your Password"></div>
             <div class="pfbc-element"><button class="ui-button" type="submit">Login</button></div>
             <div class="bt_login_remember">
                 <div class="pfbc-element">
