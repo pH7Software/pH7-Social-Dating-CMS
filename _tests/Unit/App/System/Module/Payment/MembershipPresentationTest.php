@@ -204,11 +204,13 @@ final class MembershipPresentationTest extends TestCase
     {
         $aView = [
             'launch_checks' => [], 'launch_signup_url' => 'https://example.test/signup',
+            'launch_signup_help' => 'Activate <test>',
             'is_mail_enabled' => true, 'str' => new Str(),
             'is_payment_enabled' => false
         ];
         $sTemplate = 'admin123/views/base/tpl/info/launchreadiness.tpl';
         $sHtml = $this->renderTemplate($sTemplate, $aView);
+        self::assertStringContainsString('Activate &lt;test&gt;', $sHtml);
         self::assertStringNotContainsString('payment/admin/', $sHtml);
         self::assertStringContainsString('data-launch-readiness="admin123/main/index/', $sHtml);
 
