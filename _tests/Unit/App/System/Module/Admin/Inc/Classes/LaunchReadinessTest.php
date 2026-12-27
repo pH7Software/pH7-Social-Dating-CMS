@@ -53,11 +53,18 @@ final class LaunchReadinessTest extends TestCase
         yield 'unconfirmed job' => [false, '96h/Database <script>alert(2)</script>', 'Review scheduled jobs'];
         yield 'error and missing start' => [true, '24h/Birthday', 'Server checks need attention'];
         yield 'recent starts' => [false, '', 'Server checks passed'];
+        yield 'mail warning with recent starts' => [false, '', 'Check email setup', true];
+        yield 'mail and cron' => [false, '96h/Database', 'Review scheduled jobs', true];
+        yield 'mail and basic error' => [true, '', 'Server checks need attention', true];
     }
 
     #[DataProvider('dashboardStatusProvider')]
-    public function testDashboardReadinessReportsTheNextAction(bool $bServerError, string $sJobs, string $sStatus): void
-    {
+    public function testDashboardReadinessReportsTheNextAction(
+        bool $bServerError,
+        string $sJobs,
+        string $sStatus,
+        bool $bMailReview = false
+    ): void {
         $oSyntax = new Curly();
         $oSyntax->setCode(file_get_contents(
             PH7_PATH_SYS_MOD . 'admin123/views/base/tpl/main/launch_readiness.inc.tpl'
@@ -74,6 +81,7 @@ final class LaunchReadinessTest extends TestCase
         $launch_readiness_total = 1;
         $launch_needs_attention = $bServerError;
         $cron_starts_to_review = $sJobs;
+        $email_needs_review = $bMailReview;
         $launch_readiness_checks = [[
             'is_complete' => false,
             'label' => 'Review <script>alert(1)</script>',
@@ -95,7 +103,8 @@ final class LaunchReadinessTest extends TestCase
         $oDocument->loadHTML('<meta charset="UTF-8">' . $sHtml, LIBXML_NOERROR | LIBXML_NOWARNING);
 
         $this->assertSame(0, $oDocument->getElementsByTagName('script')->length);
-        $this->assertSame($sJobs === '' ? 3 : 4, $oDocument->getElementsByTagName('a')->length);
+        $iExpectedLinks = 3 + (int)($sJobs !== '') + (int)$bMailReview;
+        $this->assertSame($iExpectedLinks, $oDocument->getElementsByTagName('a')->length);
         $this->assertSame(
             'admin123/info/launchreadiness',
             $oDocument->getElementsByTagName('a')->item(0)->getAttribute('href')
@@ -112,6 +121,14 @@ final class LaunchReadinessTest extends TestCase
             $this->assertStringNotContainsString('Server checks passed', $oDocument->textContent);
         } else {
             $this->assertStringNotContainsString('No recent start recorded', $oDocument->textContent);
+        }
+        if ($bMailReview) {
+            $this->assertStringNotContainsString('Server checks passed', $oDocument->textContent);
+            $oLinks = (new \DOMXPath($oDocument))->query('//a[normalize-space(.)="Check email setup"]');
+            $this->assertSame(1, $oLinks->length);
+            $this->assertSame('admin123/info/launchreadiness', $oLinks->item(0)->getAttribute('href'));
+        } else {
+            $this->assertStringNotContainsString('Check email setup', $oDocument->textContent);
         }
         $this->assertFalse($oDocument->getElementsByTagName('a')->item(1)->hasAttribute('onmouseover'));
         $this->assertSame(
