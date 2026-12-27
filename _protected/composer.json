@@ -1,0 +1,5 @@
+{
+    "name": "ph7software/faker-manifest",
+    "description": "Xefi Faker checks this file beside vendor when refreshing its cached locale providers. Manage all dependencies from the project root.",
+    "license": "MIT"
+}
