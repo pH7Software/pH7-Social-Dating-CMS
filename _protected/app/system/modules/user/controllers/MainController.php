@@ -56,7 +56,7 @@ class MainController extends Controller
                  * Background video is only available on the guest splash page.
                  */
                 // Enable the Splash Video Background if enabled
-                $bIsBgVideo = (bool)DbConfig::getSetting('bgSplashVideo');
+                $bIsBgVideo = (bool)DbConfig::getSetting('bgSplashVideo') && empty(DesignStudioCore::visitor()['cover']);
 
                 // Assign the background video option (this tpl var is only available in index.guest_splash.tpl)
                 $this->view->is_bg_video = $bIsBgVideo;
@@ -75,6 +75,7 @@ class MainController extends Controller
                 DbConfig::getMetaMain(PH7_LANG_NAME)->promoText
             );
 
+            $this->view->home_design = DesignStudioCore::visitor();
             $this->manualTplInclude($this->getGuestTplPage() . '.inc.tpl');
         } else {
             $this->addUserAssetFiles();
