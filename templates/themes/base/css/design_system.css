@@ -547,3 +547,215 @@ div.apprise .apprise-input input {
         scroll-behavior: auto !important;
     }
 }
+
+/* A viewport-height layout keeps the footer fixed without covering the last
+   form field. The content pane scrolls and the banner owns its wrapped height. */
+body:has(> #content > :is(.splash_signup_block, .page-not-found)) {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+}
+
+#content:has(> :is(.splash_signup_block, .page-not-found)) {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding-bottom: 24px;
+    scroll-padding-block: 16px;
+}
+
+body:has(> #content > :is(.splash_signup_block, .page-not-found)) > footer {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+body:has(> #content > :is(.splash_signup_block, .page-not-found)) > footer + .clear {
+    display: none;
+}
+
+/* Keep ads and development diagnostics above the final credit and links. */
+body:has(> #content > :is(.splash_signup_block, .page-not-found)) > footer [role="contentinfo"] {
+    order: 1;
+    width: 100%;
+    --ph7-surface: #000;
+    --ph7-text: #fff;
+    --ph7-link: #fff;
+    --ph7-link-hover: #fff;
+    background: #000 !important;
+    color: #fff !important;
+    border-radius: 0;
+    padding: 10px clamp(16px, 4vw, 72px);
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+}
+
+/* Let the site owner's footer links, hover colours and button palette take precedence. */
+:where(body:has(> #content > :is(.splash_signup_block, .page-not-found))) > footer :where([role="contentinfo"]) :is(.ft_copy p, .bottom_nav, a):not(:where(.show_dropdown *)),
+:where(body:has(> #content > :is(.splash_signup_block, .page-not-found))) > footer .ft_dm > :where(.dropdown_item_css) > a.dropdown_item {
+    color: #fff !important;
+}
+
+body:has(> #content > :is(.splash_signup_block, .page-not-found)) > footer .ft {
+    margin: 0;
+}
+
+footer [role="contentinfo"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    padding: 10px clamp(16px, 4vw, 72px);
+    overflow-wrap: anywhere;
+}
+
+footer .ft_copy {
+    float: none;
+    margin: 0;
+    min-width: 0;
+}
+
+footer .ft_copy p {
+    margin: 0;
+}
+
+footer .ft_copy p a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+}
+
+footer [role="contentinfo"] .bottom_nav > a,
+footer [role="contentinfo"] .ft_dm > .dropdown_item_css > a {
+    display: inline-block;
+    padding: 8px 5px;
+    text-decoration: none;
+}
+
+footer [role="contentinfo"] .bottom_nav a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+footer .bottom_nav {
+    float: none;
+    min-width: 0;
+    margin-inline-start: auto;
+    text-align: end;
+}
+
+@media (max-width: 767.98px) {
+    footer [role="contentinfo"] {
+        justify-content: center;
+    }
+
+    footer .bottom_nav {
+        text-align: center;
+        flex-basis: 100%;
+    }
+}
+
+#content:has(> .page-not-found) {
+    display: grid;
+    align-content: safe center;
+    justify-items: center;
+    padding-block: clamp(64px, 9vh, 96px) 40px;
+}
+
+.page-not-found {
+    width: min(100%, 58em);
+    min-width: 0;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.page-not-found > strong {
+    display: block;
+    font-size: clamp(80px, 13vw, 140px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -.06em;
+    color: var(--ph7-primary, #d32c68);
+    background: var(--ph7-gradient);
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+@media (forced-colors: active) {
+    .page-not-found > strong {
+        -webkit-text-fill-color: currentColor;
+    }
+}
+
+.page-not-found h1 {
+    margin: 16px 0;
+    font-size: clamp(24px, 4vw, 36px);
+}
+
+.page-not-found p {
+    max-width: 46ch;
+    font-size: 16px;
+    margin: 0 auto 24px;
+    line-height: 1.6;
+}
+
+.recovery-actions, .recovery-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+}
+
+.page-not-found .recovery-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    white-space: normal;
+    min-height: 46px;
+    font-size: 16px;
+}
+
+.recovery-links a {
+    padding: 14px 8px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+@media (min-width: 992px) {
+    .page-not-found {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        column-gap: clamp(32px, 4vw, 64px);
+        text-align: start;
+    }
+
+    .page-not-found > strong {
+        grid-row: 1 / span 4;
+        align-self: center;
+    }
+
+    .page-not-found > :not(strong) {
+        grid-column: 2;
+    }
+
+    .page-not-found h1 {
+        margin-top: 0;
+    }
+
+    .page-not-found p {
+        margin-inline: 0;
+    }
+
+    .page-not-found :is(.recovery-actions, .recovery-links) {
+        justify-content: flex-start;
+    }
+
+    .recovery-links a:first-child {
+        padding-inline-start: 0;
+    }
+}

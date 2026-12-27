@@ -10,6 +10,7 @@ namespace PH7;
 
 use PH7\Framework\Error\CException\PH7InvalidArgumentException;
 use PH7\Framework\Geo\Map\Map;
+use PH7\Framework\Http\Http;
 use PH7\Framework\Layout\Html\Meta;
 use PH7\Framework\Module\Various as SysMod;
 use PH7\Framework\Mvc\Model\DbConfig;
@@ -19,6 +20,7 @@ use PH7\Framework\Security\Ban\Ban;
 use PH7\Framework\Security\CSRF\Token;
 use PH7\Framework\Security\Validate\Filter;
 use PH7\Framework\Url\Url;
+use PH7\JustHttp\StatusCode;
 use stdClass;
 
 abstract class ProfileBaseController extends Controller
@@ -100,33 +102,59 @@ abstract class ProfileBaseController extends Controller
     }
 
     /**
-     * Privacy Profile.
+     * Check visibility before assigning profile data or recording a visit.
      *
      * @throws Framework\File\IOException
      */
-    protected function initPrivacy(stdClass $oUser): void
+    protected function checkProfilePrivacy(stdClass $oUser): bool
     {
+        if (AdminCore::auth() && !UserCore::isAdminLoggedAs()) {
+            return true;
+        }
+
         $oUserPrivacyViews = $this->oUserModel->getPrivacySetting($this->iProfileId);
+        $sVisibility = $oUserPrivacyViews->privacyProfile ?? null;
+
+        $bAllowed = match ($sVisibility) {
+            PrivacyCore::ALL => true,
+            PrivacyCore::ONLY_USERS => $this->bUserAuth,
+            PrivacyCore::ONLY_ME => $this->bUserAuth && $this->isOwnProfile(),
+            default => false,
+        };
+
+        if (!$bAllowed) {
+            Http::setHeadersByCode(StatusCode::FORBIDDEN);
+            $this->view->page_title = t('Access Denied!');
+            $this->view->error_desc = $this->getProfilePrivacyMessage($oUser->username, $sVisibility);
+            $this->view->pOH_not_found = 1;
+
+            return false;
+        }
 
         if ($oUserPrivacyViews->searchProfile === PrivacyCore::NO) {
             $this->excludeProfileFromSearchEngines();
         }
 
-        if (!$this->bUserAuth && $oUserPrivacyViews->privacyProfile === PrivacyCore::ONLY_USERS) {
-            $this->view->error = t(
-                'Whoops! "%0%" profile is only visible to members. Please <a href="%1%">login</a> or <a href="%2%">register</a> to see this profile.',
-                $oUser->username,
-                Uri::get('user', 'main', 'login'),
-                Uri::get('user', 'signup', 'step1')
-            );
-        } elseif ($oUserPrivacyViews->privacyProfile === PrivacyCore::ONLY_ME && !$this->isOwnProfile()) {
-            $this->view->error = t('Whoops! "%0%" profile is not available to you.', $oUser->username);
-        }
-
         if ($this->bUserAuth) {
             $this->updateProfileViews($oUserPrivacyViews);
         }
-        unset($oUserPrivacyViews);
+
+        return true;
+    }
+
+    private function getProfilePrivacyMessage(string $sUsername, ?string $sVisibility): string
+    {
+        $sUsername = $this->str->escape($sUsername);
+        if ($sVisibility === PrivacyCore::ONLY_USERS) {
+            return t(
+                'Whoops! "%0%" profile is only visible to members. Please <a href="%1%">login</a> or <a href="%2%">register</a> to see this profile.',
+                $sUsername,
+                Uri::get('user', 'main', 'login'),
+                Uri::get('user', 'signup', 'step1')
+            );
+        }
+
+        return t('Whoops! "%0%" profile is not available to you.', $sUsername);
     }
 
     protected function setMenuBar(string $sFirstName, stdClass $oUser): void

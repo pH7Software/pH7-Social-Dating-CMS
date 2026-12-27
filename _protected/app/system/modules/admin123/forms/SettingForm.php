@@ -493,17 +493,17 @@ class SettingForm
             'custom' => t('Use custom colors')
         ], [
             'value' => $sBackground === '' ? 'theme' : 'custom',
-            'description' => t('Applies to sign-in, signup and other primary buttons. Choose contrasting colors for the text and both backgrounds.')
+            'description' => t('Changes sign-in, signup and other primary buttons without changing the layout. Text and hover colors adjust for readability.')
         ]));
         $aAttributes = ['onchange' => "this.form.elements.button_style.value = 'custom'"];
         $oForm->addElement(new Color(t('Button background:'), 'button_color', $aAttributes + [
             'value' => $sBackground ?: '#c92e63'
         ]));
         $oForm->addElement(new Color(t('Button text:'), 'button_text_color', $aAttributes + [
-            'value' => DbConfig::getSetting('buttonTextColor', '#ffffff')
+            'value' => DbConfig::getSetting('buttonTextColor', '') ?: '#ffffff'
         ]));
         $oForm->addElement(new Color(t('Button background on hover:'), 'button_hover_color', $aAttributes + [
-            'value' => DbConfig::getSetting('buttonHoverColor', '#a51d4d')
+            'value' => DbConfig::getSetting('buttonHoverColor', '') ?: '#a51d4d'
         ]));
     }
 
