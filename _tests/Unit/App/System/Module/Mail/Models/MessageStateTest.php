@@ -20,9 +20,15 @@ final class MessageStateTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->oDatabase = new \PDO('sqlite::memory:');
+        $this->oDatabase = PHP_VERSION_ID >= 80400 ? new \Pdo\Sqlite('sqlite::memory:') : new \PDO('sqlite::memory:');
         $this->oDatabase->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
-        $this->oDatabase->sqliteCreateFunction('FIND_IN_SET', static fn ($sValue, $sSet) => (int)in_array($sValue, explode(',', $sSet), true), 2);
+        $fnFindInSet = static fn ($sValue, $sSet) => (int)in_array($sValue, explode(',', $sSet), true);
+        if ($this->oDatabase instanceof \Pdo\Sqlite) {
+            $this->oDatabase->createFunction('FIND_IN_SET', $fnFindInSet, 2);
+        } else {
+            // PHP 8.3 predates the driver-specific PDO subclasses.
+            $this->oDatabase->sqliteCreateFunction('FIND_IN_SET', $fnFindInSet, 2);
+        }
         $this->oDatabase->exec("CREATE TABLE ph7_messages (messageId INTEGER PRIMARY KEY, sender INTEGER, recipient INTEGER, status INTEGER DEFAULT 1, trash TEXT DEFAULT '', toDelete TEXT DEFAULT '')");
         $this->oDatabase->exec('CREATE TABLE ph7_members (profileId INTEGER, username TEXT, firstName TEXT)');
         $this->oDatabase->exec('INSERT INTO ph7_messages (messageId, sender, recipient) VALUES (1, 10, 20)');

@@ -9,8 +9,29 @@ html, body {
     background: transparent;
 }
 
+html {
+    background-color: #262432;
+}
+
+/* Keep the copy readable over light frames as well as the video poster. */
+body:not(.ph7-studio):has(.splash_signup_block)::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(105deg, rgba(15, 12, 26, .78) 12%, rgba(15, 12, 26, .52) 66%, rgba(15, 12, 26, .3));
+}
+
+body:not(.ph7-studio) #content:has(> .splash_signup_block) h1.red3 {
+    color: #fff;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+}
+
 /** Change the color text to a more visible one (darker/whiter) when the background video on the splash homepage is enabled. **/
 body {
+    isolation: isolate;
     color: #333 !important;
 }
 
@@ -27,42 +48,18 @@ body {
 }
 
 #promo_text h2, #promo_text h2 a {
-    color: #F55959 !important;
+    color: inherit !important;
 }
 
 #promo_text {
     max-width: 500px;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, .8);
 }
 
 footer {
     clear: both;
-    margin: 16px clamp(12px, 3vw, 32px);
+    margin: 0;
     padding: 0;
     border: 0;
-}
-
-footer [role="contentinfo"] {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 8px 20px;
-    width: fit-content;
-    max-width: 100%;
-    margin-inline: auto;
-    padding: 10px 20px;
-    color: #fff;
-    background: rgba(24, 21, 34, .84);
-    border: 1px solid rgba(255, 255, 255, .18);
-    border-radius: var(--ph7-radius, 12px);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-}
-
-footer .ft_copy {
-    float: none;
-    margin: 0;
 }
 
 /* The project credit can be switched off independently of social links. */
@@ -71,7 +68,6 @@ footer .ft_copy:not(:has(a)) {
 }
 
 footer .ft_copy p {
-    margin: 0;
     color: #dedbe6;
 }
 
@@ -105,37 +101,6 @@ footer .ft_copy p a:focus-visible {
 footer a:focus-visible {
     outline: 2px solid #fff;
     outline-offset: 3px;
-}
-
-footer .bottom_nav {
-    float: none;
-    color: rgba(255, 255, 255, .4);
-}
-
-footer .bottom_nav > a,
-footer .ft_dm > .dropdown_item_css > a.dropdown_item {
-    display: inline-block;
-    padding: 8px 5px;
-    color: #fff !important; /* The base dropdown sets its own important link colour. */
-    text-decoration: none;
-}
-
-footer .bottom_nav > a:hover,
-footer .ft_dm > .dropdown_item_css > a.dropdown_item:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-}
-
-@media (max-width: 767px) {
-    footer [role="contentinfo"] {
-        gap: 4px 8px;
-        padding: 12px;
-    }
-
-    footer .bottom_nav {
-        flex-basis: 100%;
-        overflow-wrap: anywhere;
-    }
 }
 
 .show_dropdown li a {

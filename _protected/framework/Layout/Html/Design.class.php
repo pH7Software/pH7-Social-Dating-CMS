@@ -13,6 +13,7 @@ defined('PH7') or exit('Restricted access');
 use PH7\AdminCore;
 use PH7\AffiliateCore;
 use PH7\DbTableName;
+use PH7\DesignStudioCore;
 use PH7\Framework\Benchmark\Benchmark;
 use PH7\Framework\Cache\Cache;
 use PH7\Framework\Core\Kernel;
@@ -44,6 +45,8 @@ use PH7\UserCoreModel;
 
 class Design
 {
+    private const GRAVATAR_BUDGET_MS = 250;
+
     private const JAVASCRIPT_JSON_FLAGS = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP |
         JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR;
 
@@ -106,6 +109,9 @@ class Design
 
     /** @var array */
     protected $aErrors = [];
+
+    // Profile lists can use several Design objects to render a single page.
+    private static int $iGravatarTimeNs = 0;
 
     public function __construct()
     {
@@ -660,7 +666,7 @@ class Design
                             ? GravatarImage::get($sEmail, ['size' => $iSize, 'display' => '404', 'rating' => 'g'])
                             : '';
 
-                        if (!(new Validate)->url($sUrl, true)) {
+                        if (!self::hasGravatar($sUrl)) {
                             // If no Gravatar set, it returns 404, and we then set the default pH7Builder's avatar
                             $sUrl = PH7_URL_TPL . $sUrlTplName . PH7_SH . PH7_IMG . 'icon/' . $sIcon . '_no_picture' . $sSize . self::AVATAR_IMG_EXT;
                         }
@@ -682,7 +688,9 @@ class Design
              */
             $sUrl = Url::clean($sUrl);
 
-            $oCache->put($sUrl);
+            if (is_file($sPath) || self::remainingGravatarMs() > 0) {
+                $oCache->put($sUrl);
+            }
         }
         unset($oCache);
 
@@ -691,6 +699,28 @@ class Design
         }
 
         echo $sUrl;
+    }
+
+    /**
+     * Share the wait across the page. A slow image service should cost at most one timeout.
+     */
+    private static function hasGravatar(string $sUrl): bool
+    {
+        $iRemainingMs = self::remainingGravatarMs();
+        if ($sUrl === '' || $iRemainingMs < 1) {
+            return false;
+        }
+
+        $iStart = hrtime(true);
+        $bFound = (new Validate())->url($sUrl, true, $iRemainingMs);
+        self::$iGravatarTimeNs += hrtime(true) - $iStart;
+
+        return $bFound;
+    }
+
+    private static function remainingGravatarMs(): int
+    {
+        return max(0, (int)floor(self::GRAVATAR_BUDGET_MS - self::$iGravatarTimeNs / 1_000_000));
     }
 
     /**
@@ -1036,6 +1066,10 @@ HTML;
      */
     public function externalCssFile($sFile, $sCssMedia = null)
     {
+        // Custom layouts copied before Studio still call this helper with the original URL.
+        if (defined('PH7_RELATIVE') && $sFile === PH7_RELATIVE . 'asset/css/color.css') {
+            $sFile .= '?v=' . DesignStudioCore::colourVersion();
+        }
         $sCssMedia = $sCssMedia !== null ? ' media="' . $sCssMedia . '"' : '';
 
         echo '<link rel="stylesheet" href="', $sFile, '"', $sCssMedia, ' />';
