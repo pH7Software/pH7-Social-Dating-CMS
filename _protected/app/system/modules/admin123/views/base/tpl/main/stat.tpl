@@ -59,7 +59,7 @@
                     {if !empty($aPendingWeek['manual'])}
                         <p class="s_bMarg">
                             <strong>{lang 'Awaiting admin approval: %0%', $aPendingWeek['manual']}</strong><br />
-                            <a href="{{ $design->url(PH7_ADMIN_MOD, 'user', 'browse') }}">{lang 'Review members'}</a>
+                            <a href="{{ $design->url(PH7_ADMIN_MOD, 'user', 'browse') }}?approval_week={% $aPendingWeek['start'] %}">{lang 'Review members'}</a>
                         </p>
                     {/if}
                     {if !empty($aPendingWeek['sms'])}

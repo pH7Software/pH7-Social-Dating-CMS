@@ -11,7 +11,9 @@ declare(strict_types=1);
 namespace PH7\Test\Unit\App\System\Module\Admin123\Models;
 
 require_once PH7_PATH_SYS_MOD . 'admin123/models/SiteStatisticsModel.php';
+require_once PH7_PATH_SYS_MOD . 'admin123/models/ApprovalWeekModel.php';
 
+use PH7\ApprovalWeekModel;
 use PH7\DbTableName;
 use PH7\Framework\Mvc\Model\Engine\Db;
 use PH7\SiteStatisticsModel;
@@ -100,6 +102,38 @@ final class SiteStatisticsModelTest extends TestCase
             ['start' => '2024-04-03', 'end' => '2024-04-09', 'all' => 3, 'female' => 0, 'male' => 2, 'couple' => 1],
             ['start' => '2024-03-27', 'end' => '2024-04-02', 'all' => 2, 'female' => 1, 'male' => 1, 'couple' => 0],
         ], $aReport['weeks']);
+    }
+
+    public function testReviewWeekMatchesTheManualCountAcrossPagesAndAfterApproval(): void
+    {
+        $this->oDatabase->exec('ALTER TABLE qa_members ADD profileId INTEGER');
+        $this->oDatabase->exec('ALTER TABLE qa_members ADD groupId INTEGER DEFAULT 2');
+        $this->oDatabase->exec('CREATE TABLE qa_memberships (groupId INTEGER, name TEXT)');
+        $this->oDatabase->exec("INSERT INTO qa_memberships VALUES (2, 'Free')");
+        $this->oDatabase->exec("INSERT INTO qa_members (profileId, username, joinDate, active, ban, sex) VALUES
+            (1, 'before', '2024-02-25 23:59:59', 3, 0, 'female'),
+            (2, 'first', '2024-02-26 00:00:00', 3, 0, 'female'),
+            (3, 'second', '2024-02-26 00:00:00', 3, 0, 'female'),
+            (4, 'last', '2024-03-03 23:59:59', 3, 0, 'female'),
+            (5, 'today', '2024-03-04 00:00:00', 3, 0, 'female'),
+            (6, 'banned', '2024-02-29 12:00:00', 3, 1, 'female'),
+            (7, 'ghost', '2024-02-29 12:00:00', 3, 0, 'female'),
+            (8, 'email', '2024-02-29 12:00:00', 2, 0, 'female'),
+            (9, 'sms', '2024-02-29 12:00:00', 4, 0, 'female')");
+
+        $oReport = new SiteStatisticsModel(new \DateTimeImmutable('2024-03-04 10:00:00'));
+        $aReport = $oReport->registrationReport();
+        $oWeek = ApprovalWeekModel::fromStart($aReport['weeks'][0]['start']);
+        self::assertNotNull($oWeek);
+        self::assertSame($aReport['weeks'][0]['end'], $oWeek->end());
+        self::assertSame($aReport['pending']['manual'], $oWeek->total());
+        self::assertSame(['first', 'second'], array_column($oWeek->members(0, 2), 'username'));
+        self::assertSame(['last'], array_column($oWeek->members(2, 2), 'username'));
+        $this->oDatabase->exec('UPDATE qa_members SET active = 1 WHERE profileId IN (2, 3, 4)');
+        self::assertSame(0, $oWeek->total());
+        self::assertSame([], $oWeek->members(0, 2));
+        self::assertNull(ApprovalWeekModel::fromStart('2024-02-30'));
+        self::assertNull(ApprovalWeekModel::fromStart('today'));
     }
 
     public function testPendingStepsFollowTheTwoCompleteSignupWeeksUntilActivation(): void

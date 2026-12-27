@@ -106,7 +106,9 @@ you serve.
       day nine disappears from the count, so you cannot use it to measure how
       many people activated within seven days.
 - [ ] Test a missing code or link with an account you control. For manual
-      approvals, open **Review members** and check the registration dates.
+      approvals, open **Review members** for each week. The list should include
+      only members from that week who still need your approval. Return to the
+      report after approval and check that the count dropped by one.
 - [ ] Bounces and abuse complaints go to monitored mailboxes.
 - [ ] Unsubscribe behavior is tested for promotional/newsletter messages.
 

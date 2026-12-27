@@ -462,7 +462,11 @@ function auditAdminJourneys(string $sBaseUrl): void
         foreach (['index', 'stat'] as $sAction) {
             $aReport = request($sBaseUrl . '/admin123/main/' . $sAction, $sAdminCookie);
             assertJourneyResponse('admin ' . $sAction, $aReport, ['marker' => 'site-statistics-title'], false);
-            assertRegistrationCounts(htmlXPath($aReport['body']), $sAction);
+            $oReport = htmlXPath($aReport['body']);
+            $oToday = assertRegistrationCounts($oReport, $sAction);
+            if ($sAction === 'stat') {
+                assertApprovalWeeks($oReport, $oToday, $sBaseUrl, $sAdminCookie);
+            }
         }
         fwrite(STDOUT, "PASS: both admin reports match installed member counts by day, week, month, year and gender.\n");
 
@@ -537,8 +541,40 @@ function auditAdminJourneys(string $sBaseUrl): void
     fwrite(STDOUT, "PASS: the moderator queue shows the single report and its message.\n");
 }
 
+function assertApprovalWeeks(DOMXPath $oReport, DateTimeImmutable $oToday, string $sBaseUrl, string $sAdminCookie): void
+{
+    $sBrowse = $sBaseUrl . '/admin123/user/browse';
+    $aProfiles = [];
+    foreach ([7, 14] as $iDays) {
+        $sStart = $oToday->modify("-$iDays days")->format('Y-m-d');
+        $sUrl = $sBrowse . '?approval_week=' . $sStart;
+        if ($oReport->query("//div[@id='pending-activations']//a[@href='$sUrl']")->length !== 1) {
+            fail("Missing approval link for the week of $sStart.");
+        }
+        $aPage = request($sUrl, $sAdminCookie);
+        assertJourneyResponse('weekly approvals', $aPage, ['marker' => 'Awaiting admin approval: 1'], false);
+        $oMembers = htmlXPath($aPage['body'])->query('//tbody//input[@name="action[]"]/@value');
+        if ($oMembers->length !== 1 || in_array($oMembers->item(0)->nodeValue, $aProfiles, true)) {
+            fail("Expected one distinct member for the week of $sStart.");
+        }
+        $aProfiles[] = $oMembers->item(0)->nodeValue;
+    }
+    $sEmptyWeek = $oToday->modify('-21 days')->format('Y-m-d');
+    $aEmpty = request($sBrowse . '?approval_week=' . $sEmptyWeek, $sAdminCookie);
+    assertJourneyResponse('empty approval week', $aEmpty, ['marker' => 'No members to review on this page.'], false);
+    if (str_contains($aEmpty['body'], 'name="action[]"')) {
+        fail('An empty approval week displayed unrelated members.');
+    }
+    $aAll = request($sBrowse, $sAdminCookie);
+    assertJourneyResponse('all members', $aAll, ['marker' => 'Browse Users'], false);
+    if (htmlXPath($aAll['body'])->query('//tbody//input[@name="action[]"]')->length < 2) {
+        fail('The approval filter persisted when browsing all members.');
+    }
+    fwrite(STDOUT, "PASS: each approval link opens its own pending members and the full list remains available.\n");
+}
+
 /** Verify the rendered cells, including their order, against the installer smoke profiles. */
-function assertRegistrationCounts(DOMXPath $oReport, string $sAction): void
+function assertRegistrationCounts(DOMXPath $oReport, string $sAction): DateTimeImmutable
 {
     $sSection = '//section[@aria-labelledby="site-statistics-title"]';
     $aDays = $oReport->query($sSection . '//tr[th/time]');
@@ -613,6 +649,8 @@ function assertRegistrationCounts(DOMXPath $oReport, string $sAction): void
         assertReportCells($oReport, $oRow, $aCounts, "$sAction $sLabel");
     }
     assertReportCells($oReport, $aAccounts->item(0), $aTotals, "$sAction members");
+
+    return $oToday;
 }
 
 /** @param list<int> $aExpected */
