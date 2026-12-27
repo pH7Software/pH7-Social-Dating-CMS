@@ -4,7 +4,7 @@
             <a href="{{ $design->url(PH7_ADMIN_MOD, 'info', 'launchreadiness') }}">{lang 'Launch readiness'}</a>
             {if $launch_needs_attention}
                 <span class="label label-danger">{lang 'Server checks need attention'}</span>
-            {elseif !$cron_starts_to_review && !$email_needs_review}
+            {elseif !$cron_runs_to_review && !$email_needs_review}
                 <span class="label label-success">{lang 'Server checks passed'}</span>
             {/if}
         </h2>
@@ -36,11 +36,11 @@
             {/each}
         </ul>
 
-        {if $cron_starts_to_review}
+        {if $cron_runs_to_review}
             <p class="alert alert-warning">
                 <strong>{lang 'Review scheduled jobs'}</strong><br />
-                {lang 'No recent start recorded for %0%.', escape($cron_starts_to_review)}
-                <a href="{{ $design->url(PH7_ADMIN_MOD, 'info', 'launchreadiness') }}">{lang 'Review start times'}</a>
+                {lang 'Check the latest run for %0%.', escape($cron_runs_to_review)}
+                <a href="{{ $design->url(PH7_ADMIN_MOD, 'info', 'launchreadiness') }}">{lang 'Check start and finish records'}</a>
             </p>
         {/if}
 

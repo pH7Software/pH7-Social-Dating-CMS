@@ -216,7 +216,7 @@ final class HealthReportTest extends TestCase
 
         self::assertSame(
             ['24h/Birthday', '96h/BannedIp', '96h/Database', '96h/General'],
-            $oReport->cronStartsToReview()
+            $oReport->cronRunsToReview()
         );
         $aFirstRun = $oReport->collect();
         self::assertFalse(HealthReport::hasFailures($aFirstRun));
@@ -236,7 +236,7 @@ final class HealthReportTest extends TestCase
         self::assertFalse(HealthReport::hasFailures($aChecks));
         self::assertStringContainsString(gmdate('Y-m-d H:i:s', (int)$sTime), json_encode($aChecks, JSON_THROW_ON_ERROR));
 
-        self::assertSame(['96h/Database', '96h/General'], $oReport->cronStartsToReview());
+        self::assertSame(['24h/Birthday', '96h/BannedIp', '96h/Database', '96h/General'], $oReport->cronRunsToReview());
 
         $aStrict = $oReport->collect(true);
         self::assertTrue(HealthReport::hasFailures($aStrict));
@@ -246,7 +246,6 @@ final class HealthReportTest extends TestCase
 
         file_put_contents($sDir . 'general.txt', (string)$iNow);
         file_put_contents($sDir . 'database.txt', (string)$iNow);
-        self::assertSame([], $oReport->cronStartsToReview());
         self::assertFalse(HealthReport::hasFailures($oReport->collect(true)));
     }
 
@@ -263,19 +262,22 @@ final class HealthReportTest extends TestCase
         }
         $sBirthday = $sDir . 'birthday.txt';
         $sDone = $sBirthday . '.done';
+        self::assertSame([], $oReport->cronRunsToReview());
         self::assertSame('pass', $this->checkStatus($oReport->collect(bRequireCompletedCron: true), '24h/Birthday'));
 
         file_put_contents($sBirthday, (string)$iNow);
         self::assertSame('pass', $this->checkStatus($oReport->collect(true), '24h/Birthday'));
-        self::assertSame([], $oReport->cronStartsToReview());
+        self::assertSame(['24h/Birthday'], $oReport->cronRunsToReview());
         self::assertSame('fail', $this->checkStatus($oReport->collect(bRequireCompletedCron: true), '24h/Birthday'));
 
         unlink($sDone);
+        self::assertSame(['24h/Birthday'], $oReport->cronRunsToReview());
         self::assertSame('fail', $this->checkStatus($oReport->collect(bRequireCompletedCron: true), '24h/Birthday'));
         self::assertTrue(symlink($sBirthday, $sDone));
         self::assertSame('fail', $this->checkStatus($oReport->collect(bRequireCompletedCron: true), '24h/Birthday'));
         unlink($sDone);
         file_put_contents($sDone, (string)$iNow);
+        self::assertSame([], $oReport->cronRunsToReview());
         self::assertSame('pass', $this->checkStatus($oReport->collect(bRequireCompletedCron: true), '24h/Birthday'));
 
         $sOld = (string)($iNow - 50 * 3600);

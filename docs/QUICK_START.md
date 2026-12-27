@@ -335,10 +335,12 @@ below with your real HTTPS domain and URL-encoded secret:
 35 2 */4 * * curl --fail --silent --show-error 'https://example.com/asset/cron/96h/General/?secret_word=REPLACE_WITH_CRON_SECRET'
 ```
 
-After the first scheduled runs, check **Admin → Launch readiness** for each
-job’s last recorded start. You can also [monitor recent starts from the command
-line](../_tools/cli/README.md#detect-missed-scheduled-jobs). Review the logs to
-verify completion. If you enabled scheduled local database backups with
+After installation or upgrade, let each job run once. Open **Admin → Launch
+readiness** to check when each job started and whether it reached the end.
+If a finish is missing, check whether the job is still running and review the
+logs before retrying. You can also [monitor completion from the command
+line](../_tools/cli/README.md#check-that-jobs-reached-the-end). If you enabled
+scheduled local database backups with
 `option=backup`, [verify the resulting archive](../_tools/cli/README.md#verify-the-scheduled-database-archive)
 after the job finishes.
 
