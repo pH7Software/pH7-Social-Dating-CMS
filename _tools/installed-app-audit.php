@@ -633,6 +633,15 @@ function assertRegistrationCounts(DOMXPath $oReport, string $sAction): DateTimeI
     $sEarlier = $sPending . '[2]';
     $sRange = $oToday->modify('-7 days')->format('Y-m-d') . ' to ' . $oToday->modify('-1 day')->format('Y-m-d');
     $sEarlierRange = $oToday->modify('-14 days')->format('Y-m-d') . ' to ' . $oToday->modify('-8 days')->format('Y-m-d');
+    $sActivity = $sSection . '//div[@id="signup-activity"]';
+    $sActivityText = $oReport->evaluate("normalize-space($sActivity/p[1])");
+    if (!str_contains($sActivityText, $sEarlierRange)
+        || !str_contains($sActivityText, 'Activity since ' . $oToday->modify('-7 days')->format('Y-m-d'))
+        || $oReport->evaluate("normalize-space($sActivity//strong)") !== '1 of 2'
+    ) {
+        fail("Expected later activity for one of the two earlier signups on admin $sAction.");
+    }
+
     if ($oReport->query($sPending)->length !== 2
         || !str_contains($oReport->evaluate("normalize-space($sLatest/p[1])"), $sRange)
         || $oReport->evaluate("normalize-space(($sLatest//strong)[1])") !== 'Awaiting email confirmation: 2'

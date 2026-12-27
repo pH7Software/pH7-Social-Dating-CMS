@@ -86,11 +86,12 @@ final class SiteStatisticsModel
      *
      * Pending counts reflect current account status. The activation date is unknown.
      *
-     * @return array{days: array<string,array<string,int>>, weeks: list<array<string,int|string>>, pending: array<string,int>, previous_pending: array<string,int>}
+     * @return array{days: array<string,array<string,int>>, weeks: list<array<string,int|string>>, pending: array<string,int>, previous_pending: array<string,int>, previous_week_active: int}
      */
     public function registrationReport(): array
     {
-        ['days' => $aDays, 'pending' => $aPending, 'previous_pending' => $aPreviousPending] = $this->registrationHistory();
+        $aHistory = $this->registrationHistory();
+        $aDays = $aHistory['days'];
         $aWeeks = [];
         $aCompleteDays = array_slice($aDays, 0, -1, true);
         foreach (array_chunk($aCompleteDays, 7, true) as $aWeek) {
@@ -101,15 +102,13 @@ final class SiteStatisticsModel
             $aWeeks[] = $aTotals;
         }
 
-        return [
-            'days' => array_slice($aDays, -7, null, true),
-            'weeks' => array_reverse($aWeeks),
-            'pending' => $aPending,
-            'previous_pending' => $aPreviousPending
-        ];
+        $aHistory['days'] = array_slice($aDays, -7, null, true);
+        $aHistory['weeks'] = array_reverse($aWeeks);
+
+        return $aHistory;
     }
 
-    /** @return array{days: array<string,array<string,int>>, pending: array<string,int>, previous_pending: array<string,int>} */
+    /** @return array{days: array<string,array<string,int>>, pending: array<string,int>, previous_pending: array<string,int>, previous_week_active: int} */
     private function registrationHistory(): array
     {
         $aDays = [];
@@ -128,18 +127,30 @@ final class SiteStatisticsModel
         // Both signup weeks use current status. Skip today, which is still in progress.
         $sToday = array_key_last($aDays);
         $aLatestWeek = array_slice($aDays, -8, 7, true);
+        $sActivityStart = array_key_first($aLatestWeek);
 
+        // Include today because a newer lastActivity overwrites evidence from the last complete week.
+        $iPreviousWeekActive = 0;
         $oQuery = Db::getInstance()->prepare(
-            'SELECT DATE(joinDate) AS joined, sex, active, ban, COUNT(*) AS registrations FROM' . Db::prefix(DbTableName::MEMBER) .
+            'SELECT DATE(joinDate) AS joined, sex, active, ban, COUNT(*) AS registrations,
+                    COUNT(CASE WHEN lastActivity BETWEEN ? AND ? THEN 1 END) AS recent
+             FROM' . Db::prefix(DbTableName::MEMBER) .
             'WHERE joinDate BETWEEN ? AND ? AND username <> ? GROUP BY DATE(joinDate), sex, active, ban'
         );
-        $oQuery->execute([array_key_first($aDays) . ' 00:00:00', $this->sNow, PH7_GHOST_USERNAME]);
+        $oQuery->execute([
+            $sActivityStart . ' 00:00:00', $this->sNow,
+            array_key_first($aDays) . ' 00:00:00', $this->sNow, PH7_GHOST_USERNAME
+        ]);
         while ($aRow = $oQuery->fetch(\PDO::FETCH_ASSOC)) {
             $sDate = $aRow['joined'];
             $iCount = (int)$aRow['registrations'];
             $aDays[$sDate]['all'] += $iCount;
             if (isset(GenderTypeUserCore::GENDERS[$aRow['sex']])) {
                 $aDays[$sDate][$aRow['sex']] += $iCount;
+            }
+
+            if ($sDate < $sActivityStart) {
+                $iPreviousWeekActive += (int)$aRow['recent'];
             }
 
             $sStep = $aSteps[$aRow['active']] ?? null;
@@ -153,7 +164,12 @@ final class SiteStatisticsModel
             }
         }
 
-        return ['days' => $aDays, 'pending' => $aPending, 'previous_pending' => $aPreviousPending];
+        return [
+            'days' => $aDays,
+            'pending' => $aPending,
+            'previous_pending' => $aPreviousPending,
+            'previous_week_active' => $iPreviousWeekActive
+        ];
     }
 
     /**

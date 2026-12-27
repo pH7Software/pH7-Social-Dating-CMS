@@ -145,6 +145,10 @@ class MainController extends Controller
 
         $aRegistrations = $oReport->registrationReport();
         $this->view->registration_weeks = $aRegistrations['weeks'];
+        $this->view->signup_activity = $aRegistrations['weeks'][1] + [
+            'since' => $aRegistrations['weeks'][0]['start'],
+            'recent' => $aRegistrations['previous_week_active']
+        ];
         $aPendingWeeks = [];
         foreach (['pending', 'previous_pending'] as $iWeek => $sKey) {
             if (array_filter($aRegistrations[$sKey])) {

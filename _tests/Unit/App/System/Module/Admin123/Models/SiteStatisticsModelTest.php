@@ -172,6 +172,30 @@ final class SiteStatisticsModelTest extends TestCase
         self::assertSame($aReport['weeks'], $aUpdated['weeks']);
     }
 
+    public function testLaterActivityUsesOnlyTheEarlierSignupWeekAndStopsAtReportTime(): void
+    {
+        $oReport = new SiteStatisticsModel(new \DateTimeImmutable('2024-04-10 12:00:00 Pacific/Auckland'));
+        self::assertSame(0, $oReport->registrationReport()['previous_week_active']);
+
+        $oInsert = $this->oDatabase->prepare('INSERT INTO qa_members (username, sex, joinDate, lastActivity) VALUES (?, ?, ?, ?)');
+        foreach ([
+            ['before', 'male', '2024-03-26 23:59:59', '2024-04-05 10:00:00'],
+            ['first', 'female', '2024-03-27 00:00:00', '2024-04-03 00:00:00'],
+            ['last', 'female', '2024-04-02 23:59:59', '2024-04-10 12:00:00'],
+            ['early', 'female', '2024-04-02 12:00:00', '2024-04-02 23:59:59'],
+            ['future', 'female', '2024-04-02 12:00:00', '2024-04-10 12:00:01'],
+            ['unknown', 'female', '2024-04-02 12:00:00', null],
+            ['newer', 'male', '2024-04-03 00:00:00', '2024-04-08 12:00:00'],
+            [PH7_GHOST_USERNAME, 'male', '2024-04-01 09:00:00', '2024-04-09 12:00:00'],
+        ] as $aRow) {
+            $oInsert->execute($aRow);
+        }
+
+        $aReport = $oReport->registrationReport();
+        self::assertSame([1, 5], array_column($aReport['weeks'], 'all'));
+        self::assertSame(2, $aReport['previous_week_active']);
+    }
+
     public function testMidnightClockChangeDoesNotShiftPreviousCalendarBoundaries(): void
     {
         // Cairo skipped midnight on 26 April. The other periods still start at 00:00.

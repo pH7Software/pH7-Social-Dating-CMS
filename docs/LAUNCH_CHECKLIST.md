@@ -101,6 +101,12 @@ you serve.
 - [ ] Open **Member registrations** in the admin dashboard. The daily chart
       includes today. The weekly rows cover the last 14 complete days, ending
       yesterday. Check the date ranges in your site’s time zone.
+- [ ] Check **Activity after signup** against the earlier signup week. On
+      15 May, the report counts accounts created from 1 to 7 May whose latest
+      activity falls between midnight on 8 May and the report time on 15 May.
+      An open tab can update that timestamp. A low count is a reason to check
+      pending approvals and test a first message and reply. Imports, test
+      accounts, deleted profiles and missing activity dates affect the count.
 - [ ] On a fresh install, check **Registrations → Administrators** before
       adding another admin. The first account should count once on its signup
       date, even when the server and site use different time zones.
