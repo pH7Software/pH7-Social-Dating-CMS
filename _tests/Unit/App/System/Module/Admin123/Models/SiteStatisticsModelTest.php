@@ -99,6 +99,23 @@ final class SiteStatisticsModelTest extends TestCase
         ], $aReport['weeks']);
     }
 
+    public function testMidnightClockChangeDoesNotShiftPreviousCalendarBoundaries(): void
+    {
+        // Cairo skipped midnight on 26 April. The other periods still start at 00:00.
+        $this->oDatabase->exec("INSERT INTO qa_members VALUES
+            ('year', 'male', '2024-01-01 00:00:00', NULL),
+            ('month', 'female', '2024-04-01 00:30:00', NULL),
+            ('week', 'couple', '2024-04-22 00:59:59', NULL),
+            ('today', 'male', '2024-04-26 01:00:00', NULL)");
+        $oReport = new SiteStatisticsModel(new \DateTimeImmutable('2024-04-26 12:00:00 Africa/Cairo'));
+        $aMembers = $oReport->accounts()['joined'][DbTableName::MEMBER];
+
+        self::assertSame([1, 2, 3, 4, 4], array_values($aMembers['all']));
+        self::assertSame(1, $aMembers['female']['month']);
+        self::assertSame(2, $aMembers['male']['year']);
+        self::assertSame($aMembers['all']['today'], $oReport->registrationReport()['days']['2024-04-26']['all']);
+    }
+
     public function testWeekCanCrossNewYearWithoutResettingAtTheStartOfTheMonth(): void
     {
         $this->oDatabase->exec("INSERT INTO qa_admins VALUES ('first', 'male', '2024-12-30 00:00:00', null)");

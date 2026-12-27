@@ -23,13 +23,13 @@ final class SiteStatisticsModel
 
     public function __construct(private readonly \DateTimeImmutable $oNow)
     {
-        $oToday = $oNow->setTime(0, 0);
         $this->sNow = $oNow->format(self::DATE_FORMAT);
+        // A midnight DST jump can move setTime(0, 0) to 01:00. Build each local SQL boundary independently.
         $this->aStarts = [
-            'today' => $oToday->format(self::DATE_FORMAT),
-            'week' => $oToday->modify('monday this week')->format(self::DATE_FORMAT),
-            'month' => $oToday->modify('first day of this month')->format(self::DATE_FORMAT),
-            'year' => $oToday->setDate((int)$oToday->format('Y'), 1, 1)->format(self::DATE_FORMAT),
+            'today' => $oNow->format('Y-m-d 00:00:00'),
+            'week' => $oNow->modify('monday this week')->format('Y-m-d 00:00:00'),
+            'month' => $oNow->format('Y-m-01 00:00:00'),
+            'year' => $oNow->format('Y-01-01 00:00:00'),
         ];
     }
 
