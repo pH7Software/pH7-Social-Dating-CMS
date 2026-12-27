@@ -37,12 +37,14 @@ class LoginSplashForm
         $oForm->addElement(new Token('login'));
         $oForm->addElement(new Email('', 'mail', [
             'autocomplete' => 'username',
-            'placeholder' => t('Your Email'),
+            'placeholder' => t('Email'),
+            'aria-label' => t('Your Email'),
             'required' => 1
         ], false));
         $oForm->addElement(new Password('', 'password', [
             'autocomplete' => 'current-password',
-            'placeholder' => t('Your Password'),
+            'placeholder' => t('Password'),
+            'aria-label' => t('Your Password'),
             'required' => 1
         ]));
         $oForm->addElement(new Button(t('Login'), 'submit', ['icon' => 'key']));
