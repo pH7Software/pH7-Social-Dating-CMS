@@ -30,12 +30,17 @@ until this release is published.
   lead to the correct member or affiliate flow.
 - Health checks flag mail settings that discard registration messages.
   Module Manager protects saved data when a duplicate module is staged.
+- A site with an unreadable configuration now directs the owner to check
+  their files and permissions. Keep the installer offline during recovery.
 
 ## Compatibility and upgrade
 
 The supported runtime on this staging branch is PHP 8.3–8.5. PHP 8.6 is a
 mandatory release check. The current stable HTML Purifier lock excludes it.
 Never force a platform check or remove the sanitiser. The release is on hold.
+Bootstrap 3.4.1 also needs a maintained replacement or supported fixes for
+its [published advisories](https://github.com/advisories/GHSA-q58r-hwc8-rm9j).
+Retest the installer and custom themes before approving any migration.
 The database target is MySQL 8.4 LTS. The matrix also exercises MySQL 8.0.46
 for legacy deployments and 9.7 LTS. See the [release process](RELEASE_PROCESS.md)
 for the exact publication requirements.
