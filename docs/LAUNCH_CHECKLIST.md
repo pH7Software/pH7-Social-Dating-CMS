@@ -169,8 +169,14 @@ Use sandbox accounts on staging. A live checkout can charge real money.
 
 - [ ] Copy the public signup link from **Launch readiness**. Open it in a
       private browser window and create a member with a real external mailbox.
-- [ ] Activate the account, complete the profile, upload media, search, send a
-      message, block/report another test account, and reset the password.
+- [ ] Check the member activation step shown beside the link. For email, open
+      the activation link from the test inbox. For manual review, approve the
+      test account in Admin. For SMS, sign in and enter the code on your test
+      phone. With immediate activation, try signing in directly. If the step
+      differs from your plan, open **Registration** under the signup link and
+      check **Account activation type for Members**.
+- [ ] Complete the profile, upload media, search, send a message, block/report
+      another test account, and reset the password.
 - [ ] If the PWA module is enabled, open **Account → Edit Profile** on HTTPS
       as a member. When the browser offers **Install this app**, dismiss it and
       check that the page still works. In Safari on iPhone, expand **Add to

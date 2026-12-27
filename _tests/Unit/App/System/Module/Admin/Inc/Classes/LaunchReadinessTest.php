@@ -17,6 +17,7 @@ use PH7\Framework\Mvc\Model\DbConfig;
 use PH7\Framework\Server\Environment;
 use PH7\Framework\Str\Str;
 use PH7\LaunchReadiness;
+use PH7\RegistrationCore;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -45,6 +46,16 @@ final class LaunchReadinessTest extends TestCase
         $this->assertSame(5, $oReadiness->completedCount());
         $this->assertSame(5, $oReadiness->totalCount());
         $this->assertTrue($oReadiness->isComplete());
+    }
+
+    public function testSignupCheckFollowsTheMemberActivationSetting(): void
+    {
+        self::assertStringContainsString('without an activation link', LaunchReadiness::signupHelp(RegistrationCore::NO_ACTIVATION));
+        self::assertStringContainsString('email link', LaunchReadiness::signupHelp(RegistrationCore::EMAIL_ACTIVATION));
+        self::assertStringContainsString('approve the test account', LaunchReadiness::signupHelp(RegistrationCore::MANUAL_ACTIVATION));
+        self::assertStringContainsString('SMS code', LaunchReadiness::signupHelp(RegistrationCore::SMS_ACTIVATION, true));
+        self::assertStringContainsString('SMS verification is disabled', LaunchReadiness::signupHelp(RegistrationCore::SMS_ACTIVATION));
+        self::assertStringContainsString('Registration settings', LaunchReadiness::signupHelp(0));
     }
 
     public static function dashboardStatusProvider(): iterable

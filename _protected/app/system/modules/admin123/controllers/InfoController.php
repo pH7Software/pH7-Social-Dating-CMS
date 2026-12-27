@@ -56,6 +56,11 @@ class InfoController extends Controller
         $this->view->launch_signup_url = DbConfig::getSetting('siteStatus') === DbConfig::MAINTENANCE_SITE
             ? ''
             : Uri::get('user', 'signup', 'step1');
+        $iActivationType = (int)DbConfig::getSetting('userActivationType');
+        $this->view->launch_signup_help = LaunchReadiness::signupHelp(
+            $iActivationType,
+            $iActivationType === RegistrationCore::SMS_ACTIVATION && SysMod::isEnabled('sms-verification')
+        );
         $this->view->is_mail_enabled = SysMod::isEnabled('mail');
         $this->view->is_payment_enabled = SysMod::isEnabled('payment');
         $this->view->payment_readiness = RevenueReadiness::check((bool)$this->view->is_payment_enabled);

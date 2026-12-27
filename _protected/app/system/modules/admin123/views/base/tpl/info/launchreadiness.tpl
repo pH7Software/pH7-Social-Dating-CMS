@@ -41,7 +41,10 @@
                 {if $launch_signup_url}
                     <div class="form-group">
                         <label for="launch-signup-url">{lang 'Public signup link'}</label>
-                        <p id="launch-signup-help">{lang 'Test this link in a private browser window before sharing it with new members.'}</p>
+                        <p id="launch-signup-help">
+                            {lang 'Open this link in a private browser window and create a test account.'}
+                            {% escape($launch_signup_help) %}
+                        </p>
                         <div class="input-group">
                             <input type="text" id="launch-signup-url" class="form-control" value="{% $str->escapeAttribute($launch_signup_url) %}" aria-describedby="launch-signup-help" dir="ltr" readonly />
                             <span class="input-group-btn hidden" id="launch-copy-signup">
