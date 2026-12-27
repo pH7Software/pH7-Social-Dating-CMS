@@ -51,16 +51,19 @@
     {else}
         {{ JoinForm::step1() }}
     {/if}
+</div>
 
-    {if $is_mobile}
-        <div class="s_tMarg"></div>
+{* Put signup first on phones. The classic grid can still place the introduction below login in landscape. *}
+{if $is_mobile}
+    <div class="pull-left s_tMarg col-lg-7 col-md-8 col-sm-7 col-xs-11">
         {if !empty($studio_sample)}
             {{ $this->display('main/user_promo_block.inc.tpl', $sample_path) }}
         {else}
             {manual_include 'user_promo_block.inc.tpl'}
         {/if}
-    {/if}
-</div>
+    </div>
+{/if}
+
 {if !empty($home_design)}
     {{ DesignStudioCore::sections($home_design, $is_payment_enabled) }}
 {/if}

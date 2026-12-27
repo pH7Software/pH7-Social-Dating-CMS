@@ -41,6 +41,22 @@ final class CompressCssTest extends TestCase
         $this->assertStringContainsString('content:"Your name"', $sMinified);
     }
 
+    public function testDescendantSelectorsRemainDistinctFromStatesOnTheParent(): void
+    {
+        $sCss = <<<'CSS'
+        #content :is(#form_login_user, #form_join_user) button[type=submit] { color : white; }
+        .ph7-studio
+            :where(input, button):focus { border-color: blue; }
+        .panel :hover, .panel:hover { opacity: 1; }
+        CSS;
+
+        $sMinified = $this->compressCss($sCss);
+        self::assertStringContainsString('#content :is(#form_login_user,#form_join_user)', $sMinified);
+        self::assertStringContainsString('.ph7-studio :where(input,button):focus', $sMinified);
+        self::assertStringContainsString('.panel :hover,.panel:hover', $sMinified);
+        self::assertStringContainsString('color:white', $sMinified);
+    }
+
     public function testProductionDesignSystemRetainsPfbcRules(): void
     {
         $sCss = file_get_contents(dirname(PH7_PATH_PROTECTED) . '/templates/themes/base/css/design_system.css');
