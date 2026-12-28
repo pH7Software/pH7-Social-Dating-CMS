@@ -172,15 +172,23 @@ class UserCoreModel extends Model
         $this->cache->start(self::CACHE_GROUP, 'readProfile' . $iProfileId . $sTable, static::CACHE_TIME);
 
         if (!$oData = $this->cache->get()) {
-            Various::checkModelTable($sTable);
-
-            $rStmt = Db::getInstance()->prepare('SELECT * FROM' . Db::prefix($sTable) . 'WHERE profileId = :profileId LIMIT 1');
-            $rStmt->bindValue(':profileId', $iProfileId, \PDO::PARAM_INT);
-            $rStmt->execute();
-            $oData = $rStmt->fetch(\PDO::FETCH_OBJ);
-            Db::free($rStmt);
+            $oData = $this->readCurrentProfile((int)$iProfileId, $sTable);
             $this->cache->put($oData);
         }
+
+        return $oData;
+    }
+
+    /** Authentication needs current credentials and account status, even on a profile cache hit. */
+    public function readCurrentProfile(int $iProfileId, string $sTable = DbTableName::MEMBER): \stdClass|false
+    {
+        Various::checkModelTable($sTable);
+
+        $rStmt = Db::getInstance()->prepare('SELECT * FROM' . Db::prefix($sTable) . 'WHERE profileId = :profileId LIMIT 1');
+        $rStmt->bindValue(':profileId', $iProfileId, \PDO::PARAM_INT);
+        $rStmt->execute();
+        $oData = $rStmt->fetch(\PDO::FETCH_OBJ);
+        Db::free($rStmt);
 
         return $oData;
     }

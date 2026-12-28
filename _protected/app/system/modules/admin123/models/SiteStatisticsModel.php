@@ -108,6 +108,41 @@ final class SiteStatisticsModel
         return $aHistory;
     }
 
+    /**
+     * Count each earlier signup once. A later message from the same person can be on a different subject.
+     *
+     * @return array{sent: int, answered: int}
+     */
+    public function firstWeekMessages(): array
+    {
+        $sMessages = Db::prefix(DbTableName::MESSAGE);
+        $sMembers = Db::prefix(DbTableName::MEMBER);
+        $oQuery = Db::getInstance()->prepare(
+            "SELECT COUNT(DISTINCT sent.sender) AS writers,
+                    COUNT(DISTINCT CASE WHEN EXISTS (
+                        SELECT 1 FROM{$sMessages}AS received
+                        WHERE received.recipient = sent.sender AND received.sender = sent.recipient
+                            AND received.sendDate > sent.sendDate AND received.sendDate < ADDDATE(m.joinDate, 7)
+                            AND received.toDelete = ''
+                    ) THEN sent.sender END) AS answered
+             FROM{$sMembers}AS m
+             JOIN{$sMessages}AS sent ON sent.sender = m.profileId
+             WHERE m.joinDate >= ? AND m.joinDate < ? AND m.username <> ?
+                AND sent.recipient > ? AND sent.recipient <> sent.sender AND sent.toDelete = ''
+                AND sent.sendDate >= m.joinDate AND sent.sendDate < ADDDATE(m.joinDate, 7)"
+        );
+        $oQuery->execute([
+            $this->oNow->modify('-14 days')->format('Y-m-d'),
+            $this->oNow->modify('-7 days')->format('Y-m-d'),
+            PH7_GHOST_USERNAME,
+            PH7_GHOST_ID
+        ]);
+        $aCounts = $oQuery->fetch(\PDO::FETCH_ASSOC);
+        Db::free($oQuery);
+
+        return ['sent' => (int)$aCounts['writers'], 'answered' => (int)$aCounts['answered']];
+    }
+
     /** @return array{days: array<string,array<string,int>>, pending: array<string,int>, previous_pending: array<string,int>, previous_week_active: int} */
     private function registrationHistory(): array
     {

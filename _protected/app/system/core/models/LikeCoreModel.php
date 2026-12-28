@@ -15,26 +15,14 @@ use PH7\Framework\Mvc\Model\Engine\Model;
 // Abstract Class
 class LikeCoreModel extends Model
 {
-    const CACHE_GROUP = 'db/sys/core/like';
-
-    /**
-     * @param string $sKey
-     *
-     * @return array
-     */
-    public function select($sKey)
+    public function select(string $sKey): array
     {
-        $this->cache->start(self::CACHE_GROUP, 'select' . $sKey, 3600 * 168);
-
-        if (!$aData = $this->cache->get()) {
-            $sSqlQuery = 'SELECT * FROM' . Db::prefix(DbTableName::LIKE) . 'WHERE keyId =:key LIMIT 1';
-            $rStmt = Db::getInstance()->prepare($sSqlQuery);
-            $rStmt->bindValue(':key', $sKey, PDO::PARAM_STR);
-            $rStmt->execute();
-            $aData = $rStmt->fetchAll(PDO::FETCH_OBJ);
-            Db::free($rStmt);
-            $this->cache->put($aData);
-        }
+        $sSqlQuery = 'SELECT votes, lastIp FROM' . Db::prefix(DbTableName::LIKE) . 'WHERE keyId =:key LIMIT 1';
+        $rStmt = Db::getInstance()->prepare($sSqlQuery);
+        $rStmt->bindValue(':key', $sKey, PDO::PARAM_STR);
+        $rStmt->execute();
+        $aData = $rStmt->fetchAll(PDO::FETCH_OBJ);
+        Db::free($rStmt);
 
         return $aData;
     }

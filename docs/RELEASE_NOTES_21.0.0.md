@@ -44,6 +44,11 @@ until this release is published.
   delivery and exchange a message between two eligible test accounts.
   Review pending approvals by signup week and see how many accounts from
   the earlier week showed later activity. An open tab can count as activity.
+  In [the first-week report](LAUNCH_CHECKLIST.md), compare how many new
+  members sent a message with how many heard back from someone they contacted.
+  The report counts senders once and leaves message content private.
+- Members with two-factor authentication use the interactive sign-in page.
+  After upgrading, test a fresh sign-in and a return visit with Remember Me.
 - Module Manager protects saved data when a duplicate module is staged.
 - A site with an unreadable configuration now directs the owner to check
   their files and permissions. Keep the installer offline during recovery.
