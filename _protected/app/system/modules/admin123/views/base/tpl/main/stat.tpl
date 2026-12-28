@@ -50,7 +50,24 @@
                 {lang 'Activity since %0%', $signup_activity['since']} ·
                 <strong>{lang '%0% of %1%', $signup_activity['recent'], $signup_activity['all']}</strong>
             </p>
-            <p>{lang 'An open tab can count as activity. Use two test accounts to check that a new member can send a message and get a reply.'}</p>
+            <p>{lang 'An open tab can count as activity.'}</p>
+            {if $first_week_mail}
+                <h4>{lang 'Did new members hear back in their first seven days?'}</h4>
+                <p id="first-week-mail">
+                    {lang '%0% of %1% new accounts sent a message.', $first_week_mail['sent'], $signup_activity['all']}
+                    {if $first_week_mail['sent']}
+                        {lang 'Of those senders, %0% heard back from someone they contacted.', $first_week_mail['answered']}
+                    {/if}
+                </p>
+                <p>{lang 'We count a later message from the same person within those seven days. It can be about another topic. Deleted messages can lower both counts.'}</p>
+                {if !$first_week_mail['sent']}
+                    <p>{lang 'Check whether a test member on the starting plan can find someone and send a message.'}</p>
+                {elseif $first_week_mail['answered'] < $first_week_mail['sent']}
+                    <p>{lang 'Use two test accounts to check the inbox and send a reply.'}</p>
+                {/if}
+            {elseif $show_member_mail}
+                <a href="{{ $design->url(PH7_ADMIN_MOD, 'main', 'stat') }}#signup-activity">{lang 'Check first-week messages and replies'}</a>
+            {/if}
         </div>
     {/if}
 

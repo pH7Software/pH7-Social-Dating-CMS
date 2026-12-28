@@ -13,15 +13,15 @@
 {if !empty($admin_login_email) && !empty($admin_username)}
     <ul>
         <li>{$LANG.admin_url}: <strong>{$smarty.const.PH7_URL_ROOT|escape}{$smarty.const.PH7_ADMIN_MOD|escape}</strong></li>
-        <li>{$LANG.admin_login_email}: <strong class="text-info">{$admin_login_email|escape}</strong></li>
-        <li>{$LANG.admin_username}: <strong class="text-info">{$admin_username|escape}</strong></li>
+        <li>{$LANG.admin_login_email}: <strong>{$admin_login_email|escape}</strong></li>
+        <li>{$LANG.admin_username}: <strong>{$admin_username|escape}</strong></li>
     </ul>
 {/if}
 
 <form action="{$smarty.const.PH7_URL_SLUG_INSTALL}finish" method="post">
     <input type="hidden" name="action_token" value="{$action_token|escape}" />
     <p>
-        <button class="btn btn-primary btn-lg" type="submit" name="confirm_remove_install" value="1" data-confirm="{$LANG.confirm_remove_install_folder_auto|escape}" onclick="return confirm(this.dataset.confirm)">{$LANG.remove_install_folder_auto}</button><br /><br />
+        <button class="action" type="submit" name="confirm_remove_install" value="1" data-confirm="{$LANG.confirm_remove_install_folder_auto|escape}" onclick="return confirm(this.dataset.confirm)">{$LANG.remove_install_folder_auto}</button><br /><br />
         <span class="italic">{$LANG.remove_install_folder}</span>
     </p>
 </form>
