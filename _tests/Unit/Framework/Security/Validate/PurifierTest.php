@@ -62,6 +62,23 @@ final class PurifierTest extends TestCase
         self::assertSame($sHtml, $this->oPurifier->xssClean($sHtml));
     }
 
+    public function testEditingAnExistingPostKeepsLinkDestinationsAndLocalPhotos(): void
+    {
+        $sPost = '<p><a href="/events/4?day=1&amp;hour=2">Meet</a> <a href="mailto:meet@example.org">RSVP</a>'
+            . '<img src="/media/cover.jpg" alt="Our walk" /></p>';
+        $sEdited = $this->oPurifier->xssClean($sPost);
+
+        // Editors can re-encode attribute values without changing their meaning.
+        $oDocument = new \DOMDocument();
+        $oDocument->loadHTML($sEdited);
+        $oLinks = $oDocument->getElementsByTagName('a');
+
+        self::assertSame('/events/4?day=1&hour=2', $oLinks->item(0)?->getAttribute('href'));
+        self::assertSame('mailto:meet@example.org', $oLinks->item(1)?->getAttribute('href'));
+        self::assertSame('/media/cover.jpg', $oDocument->getElementsByTagName('img')->item(0)?->getAttribute('src'));
+        self::assertSame($sEdited, $this->oPurifier->xssClean($sEdited));
+    }
+
     public function testRetainsMemberFormattingWithoutIdsOrEmbeddedFrames(): void
     {
         self::assertSame(

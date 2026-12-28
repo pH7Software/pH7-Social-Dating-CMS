@@ -2,7 +2,7 @@
 
 ##
 # Title:           pH7Builder Release Database Check
-# Description:     Proves fresh schema loading, the 20.2 baseline and 19.4-to-20.0 migration, idempotency, and backup restoration.
+# Description:     Proves fresh schema loading, the 20.2 and 20.3 baselines and 19.4-to-20.0 migration, idempotency, and backup restoration.
 #
 # Author:          Pierre-Henry Soria <hello@ph7builder.com>
 # Copyright:       (c) 2026, Pierre-Henry Soria and pH7Builder contributors.
@@ -87,13 +87,15 @@ assert_query() {
     fi
 }
 
-# A 20.2.0 upgrade is file-only. Stop if a schema change would leave an
-# existing site behind a fresh installation without a versioned migration.
-git -C "$PROJECT_ROOT" show "v20.2.0:_install/data/sql/MySQL/pH7_Core.sql" > "$TEMP_DIRECTORY/schema-20.2.0.sql"
-if ! cmp -s "$TEMP_DIRECTORY/schema-20.2.0.sql" "$PROJECT_ROOT/_install/data/sql/MySQL/pH7_Core.sql"; then
-    echo 'The schema differs from 20.2.0. Add and rehearse the upgrade path before release.' >&2
-    exit 1
-fi
+# Both supported 20.x upgrades are file-only. Check each release tag before
+# using one shared restore fixture for the identical schemas.
+for baseline in 20.2.0 20.3.0; do
+    git -C "$PROJECT_ROOT" show "v$baseline:_install/data/sql/MySQL/pH7_Core.sql" > "$TEMP_DIRECTORY/baseline.sql"
+    if ! cmp -s "$TEMP_DIRECTORY/baseline.sql" "$PROJECT_ROOT/_install/data/sql/MySQL/pH7_Core.sql"; then
+        echo "The schema differs from $baseline. Add and rehearse the upgrade path before release." >&2
+        exit 1
+    fi
+done
 
 git -C "$PROJECT_ROOT" show "v19.4.0:_install/data/sql/MySQL/pH7_Core.sql" > "$PREVIOUS_SCHEMA"
 # MySQL 9.6 removed SHA1(). Adapt only the inactive Ghost profile's random
@@ -133,7 +135,7 @@ assert_query "$RESTORE_DATABASE" "$SCHEMA_VERSION_QUERY" "1.6.6"
 assert_query "$RESTORE_DATABASE" "SELECT enabled FROM ph7_sys_mods_enabled WHERE folderName = 'blog' LIMIT 1;" "0"
 assert_query "$RESTORE_DATABASE" "SELECT COUNT(*) FROM ph7_sys_mods_enabled WHERE folderName IN ('milestone-celebration', 'profile-faker');" "0"
 
-# Restore a 20.2.0 site before exercising the file-only upgrade.
+# Restore the shared 20.x fixture before exercising the file-only upgrade.
 mysql_command "$FRESH_DATABASE" <<'SQL'
 UPDATE ph7_settings SET settingValue = 'custom-theme' WHERE settingName = 'defaultTemplate';
 UPDATE ph7_sys_mods_enabled SET enabled = '0' WHERE folderName = 'blog';
@@ -162,17 +164,17 @@ VALUES (1, 2, 'Example', '1-thumb.jpg');
 INSERT INTO ph7_pictures (profileId, albumId, title, file, file_cdn_url)
 VALUES (2, 1, 'Example', 'fixture.jpg', '');
 SQL
-dump_database "$FRESH_DATABASE" "$TEMP_DIRECTORY/20.2.0.sql"
+dump_database "$FRESH_DATABASE" "$TEMP_DIRECTORY/baseline-dump.sql"
 mysql_command --execute="DROP DATABASE \`$RESTORE_DATABASE\`;"
 mysql_command --execute="CREATE DATABASE \`$RESTORE_DATABASE\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-mysql_command "$RESTORE_DATABASE" < "$TEMP_DIRECTORY/20.2.0.sql"
+mysql_command "$RESTORE_DATABASE" < "$TEMP_DIRECTORY/baseline-dump.sql"
 assert_query "$RESTORE_DATABASE" "$SCHEMA_VERSION_QUERY" "1.6.7"
 # Stable row order and no dump timestamps allow a full comparison, including
 # membership, sandbox checkout state, private messages and photo references.
 dump_database "$RESTORE_DATABASE" "$TEMP_DIRECTORY/restored.sql"
-if ! cmp -s "$TEMP_DIRECTORY/20.2.0.sql" "$TEMP_DIRECTORY/restored.sql"; then
-    echo 'Restoring the 20.2.0 fixture changed its schema or data.' >&2
+if ! cmp -s "$TEMP_DIRECTORY/baseline-dump.sql" "$TEMP_DIRECTORY/restored.sql"; then
+    echo 'Restoring the 20.x fixture changed its schema or data.' >&2
     exit 1
 fi
 
-echo "Fresh schema, 19.4 migration, 20.2 upgrade rehearsal and backup restoration passed."
+echo "Fresh schema, 19.4 migration, 20.2 and 20.3 schema checks and backup restoration passed."

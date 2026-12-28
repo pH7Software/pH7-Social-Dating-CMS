@@ -23,12 +23,12 @@ and template caches. Test an existing member’s saved data and a new action.
 For example, check that a booked event keeps its attendees and seat limit.
 Rehearse rollback before repeating the procedure in production.
 
-## 21.0.0 from 20.2.0
+## 21.0.0 from 20.3.0 or 20.2.0
 
-Stage this upgrade on an isolated copy. Keep the entire 20.2.0 deployment
+Stage this upgrade on an isolated copy. Keep the entire current deployment
 and its database dump together. Verify that you can restore both before
 replacing any files. The SQL schema stays at `1.6.7`. Do not replay the
-19.4.0 migration on a 20.2.0 database. Follow the intermediate instructions
+19.4.0 migration on either 20.x database. Follow the intermediate instructions
 below first for older sites.
 
 1. Record active modules, profile and message totals, paid access end dates,
@@ -56,9 +56,15 @@ changes and release blockers.
 
 Choose PHP 8.3, 8.4 or 8.5 for both the site and scheduled tasks. If your host
 defaults to PHP 8.6, select 8.5 before running the installer or upgrading.
-Test the candidate sanitiser only in staging. Compare formatted articles,
-profile text, long posts, images and internal links before saving edits.
-Verify custom modules that call HTML Purifier directly. Keep platform checks enabled.
+On staging, save copies of formatted profiles and articles twice. Check long
+posts, photos and internal links after each save. Link addresses can use
+different HTML entities while pointing to the same destination. Check themes
+that rely on CSS classes in saved posts. The sanitiser can remove those
+classes. Keep the originals until you have compared the previews.
+
+Review custom modules that call HTML Purifier directly. For rich text, use
+`(new \PH7\Framework\Security\Validate\Purifier())->xssClean($sHtml)`.
+Keep platform checks enabled.
 
 For a source installation, run `composer check-platform-reqs --lock --no-dev`
 from the project root using the same PHP version as your web server. Check the
