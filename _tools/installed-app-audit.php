@@ -647,6 +647,15 @@ function assertRegistrationCounts(DOMXPath $oReport, string $sAction): DateTimeI
         fail("Expected later activity for one of the two earlier signups on admin $sAction.");
     }
 
+    $sMail = $oReport->evaluate("normalize-space($sActivity/p[@id='first-week-mail'])");
+    if ($sAction === 'stat') {
+        if ($sMail !== '1 of 2 new accounts sent a message. Of those senders, 1 heard back from someone they contacted.') {
+            fail('Expected one of two new accounts to send messages and hear back from the recipient.');
+        }
+    } elseif ($sMail !== '' || $oReport->evaluate("count($sActivity//a[contains(@href, '#signup-activity')])") !== 1.0) {
+        fail('The dashboard should link to the first-week report without showing the counts.');
+    }
+
     if ($oReport->query($sPending)->length !== 2
         || !str_contains($oReport->evaluate("normalize-space($sLatest/p[1])"), $sRange)
         || $oReport->evaluate("normalize-space(($sLatest//strong)[1])") !== 'Awaiting email confirmation: 2'

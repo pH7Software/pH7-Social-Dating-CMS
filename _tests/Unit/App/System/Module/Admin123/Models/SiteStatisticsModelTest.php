@@ -32,7 +32,7 @@ final class SiteStatisticsModelTest extends TestCase
         if (!defined('PH7_GHOST_USERNAME')) {
             define('PH7_GHOST_USERNAME', 'ghost');
         }
-        $this->oDatabase = new \PDO('sqlite::memory:');
+        $this->oDatabase = PHP_VERSION_ID >= 80400 ? new \Pdo\Sqlite('sqlite::memory:') : new \PDO('sqlite::memory:');
         $this->oDatabase->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
         (new \ReflectionProperty(Db::class, 'oInstance'))->setValue(null, (new \ReflectionClass(Db::class))->newInstanceWithoutConstructor());
         (new \ReflectionProperty(Db::class, 'oDb'))->setValue(null, $this->oDatabase);
@@ -194,6 +194,48 @@ final class SiteStatisticsModelTest extends TestCase
         $aReport = $oReport->registrationReport();
         self::assertSame([1, 5], array_column($aReport['weeks'], 'all'));
         self::assertSame(2, $aReport['previous_week_active']);
+    }
+
+    public function testFirstWeekMailCountsMembersOnceAndRequiresALaterMessageFromTheSameRecipient(): void
+    {
+        if (!defined('PH7_GHOST_ID')) {
+            define('PH7_GHOST_ID', 1);
+        }
+        $fnAddDays = static fn (?string $sDate, int $iDays): ?string => $sDate === null
+            ? null : (new \DateTimeImmutable($sDate))->modify("+$iDays days")->format('Y-m-d H:i:s');
+        if ($this->oDatabase instanceof \Pdo\Sqlite) {
+            $this->oDatabase->createFunction('ADDDATE', $fnAddDays, 2);
+        } else {
+            $this->oDatabase->sqliteCreateFunction('ADDDATE', $fnAddDays, 2);
+        }
+        $this->oDatabase->exec('ALTER TABLE qa_members ADD profileId INTEGER');
+        $this->oDatabase->exec("INSERT INTO qa_members (profileId, username, joinDate) VALUES
+            (1, 'ghost', '2024-12-27 00:00:00'), (2, 'both', '2024-12-23 00:00:00'),
+            (3, 'outgoing', '2024-12-29 23:59:59'), (4, 'too-new', '2024-12-30 00:00:00'),
+            (5, 'older', '2024-12-22 23:59:59'), (6, 'ignored', '2024-12-25 12:00:00'),
+            (7, 'other', '2024-11-02 13:00:00'), (8, 'another', '2024-11-06 08:00:00')");
+        // The report must work without subjects, message bodies or profile details.
+        $this->oDatabase->exec("CREATE TABLE qa_messages (sender INTEGER, recipient INTEGER, sendDate TEXT, toDelete TEXT DEFAULT '')");
+        $oReport = new SiteStatisticsModel(new \DateTimeImmutable('2025-01-06 14:55:05'));
+
+        self::assertSame(['sent' => 0, 'answered' => 0], $oReport->firstWeekMessages());
+        $this->oDatabase->exec("INSERT INTO qa_messages (sender, recipient, sendDate) VALUES
+            (2, 7, '2024-12-23 00:00:00'), (2, 7, '2024-12-24 04:00:00'),
+            (2, 8, '2024-12-24 05:00:00'), (7, 2, '2024-12-29 23:59:59'),
+            (3, 7, '2024-12-30 00:00:00'), (7, 3, '2024-12-30 00:00:00'),
+            (7, 3, '2024-12-29 23:59:59'), (8, 3, '2024-12-31 01:00:00'),
+            (7, 3, '2025-01-05 23:59:59'),
+            (6, 0, '2024-12-26 14:00:00'), (6, 1, '2024-12-26 14:00:00'),
+            (6, 6, '2024-12-26 14:00:00'), (6, 7, '2024-12-25 11:59:59'),
+            (6, 7, '2025-01-01 12:00:00'), (6, 7, NULL),
+            (4, 7, '2024-12-30 00:00:00'), (5, 7, '2024-12-23 00:00:00'),
+            (1, 2, '2024-12-28 00:00:00')");
+        self::assertSame(['sent' => 2, 'answered' => 1], $oReport->firstWeekMessages());
+
+        $this->oDatabase->exec("UPDATE qa_messages SET toDelete = 'sender' WHERE sender = 7 AND recipient = 2");
+        self::assertSame(['sent' => 2, 'answered' => 0], $oReport->firstWeekMessages());
+        $this->oDatabase->exec("UPDATE qa_messages SET toDelete = 'recipient' WHERE sender = 3");
+        self::assertSame(['sent' => 1, 'answered' => 0], $oReport->firstWeekMessages());
     }
 
     public function testMidnightClockChangeDoesNotShiftPreviousCalendarBoundaries(): void
