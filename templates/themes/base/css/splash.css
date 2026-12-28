@@ -515,9 +515,17 @@ h1.red3 {
     font-style: normal;
     text-decoration: none;
     letter-spacing: -.02em;
-    background: linear-gradient(135deg, var(--ph7-primary, #e8467c) 0%, var(--ph7-accent, #7c5cff) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: var(--ph7-primary, #e8467c); /* Fallback for browsers without background-clip: text */
+    text-wrap: balance;
+    color: var(--ph7-primary, #e8467c);
+}
+
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+    @media screen and (forced-colors: none) {
+        h1.red3 {
+            background: linear-gradient(135deg, var(--ph7-primary, #e8467c) 0%, var(--ph7-accent, #7c5cff) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    }
 }

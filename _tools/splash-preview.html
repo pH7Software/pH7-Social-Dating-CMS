@@ -215,6 +215,15 @@ window.addEventListener('load', () => {
         'The signup button must scroll completely above the banner.');
     content.scrollTop = initialScroll;
 
+    for (const column of [introBlock, signupBlock]) {
+        const heading = column.querySelector('h1');
+        const original = heading.textContent;
+        heading.textContent = 'OurInternationalPhotographyCommunity'.repeat(3);
+        assert(heading.scrollWidth <= heading.clientWidth + 1 && content.scrollWidth <= content.clientWidth + 1,
+            'A long custom heading must wrap inside its own column.');
+        heading.textContent = original;
+    }
+
     document.documentElement.dataset.auditStatus = failures.length ? 'failed' : 'passed';
     document.documentElement.dataset.auditFailures = failures.join(' ');
 });
