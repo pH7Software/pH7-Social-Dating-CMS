@@ -52,6 +52,15 @@ below first for older sites.
 See the [21.0.0 release notes](RELEASE_NOTES_21.0.0.md) for dependency
 changes and release blockers.
 
+### Theme navigation
+
+Compare custom overrides with the bundled `top_menu.inc.tpl` before switching.
+Use `data-bs-toggle` for first-level dropdowns and `data-bs-target` for
+collapse buttons. Use `data-submenu` for nested toggles. Use `.show` for an
+expanded navigation panel. Check opening, closing, keyboard access and
+long lists on both a phone and a desktop. Add `data-bs-no-jquery` to the body so jQuery UI
+keeps control of form buttons. Review scripts that rely on retired plugins.
+
 ## Check PHP before changing hosts
 
 Choose PHP 8.3, 8.4 or 8.5 for both the site and scheduled tasks. If your host

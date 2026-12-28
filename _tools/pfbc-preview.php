@@ -76,7 +76,7 @@ $sScheme = ($_GET['scheme'] ?? '') === 'dark' ? 'dark' : 'light';
     </style>
     <script src="/static/js/jquery/jquery.js"></script>
 </head>
-<body>
+<body data-bs-no-jquery>
 <main class="container" style="padding: 24px 15px; max-width: 760px">
     <h1>PFBC form preview</h1>
     <p>Actual PFBC output with the bundled Bootstrap, jQuery and jQuery UI. Submissions stay in this local fixture.</p>

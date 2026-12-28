@@ -4,8 +4,18 @@
  * License:       MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
  */
 
-// Bootstrap 3 closes all dropdowns when a nested toggle reaches its document handler.
+// Bootstrap manages the top level. Nested menus stay inside the open parent.
 $(function () {
+    // The bundled sample adverts use Holder. Real creative needs no placeholder library.
+    if (document.querySelector('img[data-src^="holder.js/"]')) {
+        $.getScript(pH7Url.stic + 'js/holder.js');
+    }
+
+    document.addEventListener('hidden.bs.dropdown', function (oEvent) {
+        $(oEvent.target).closest('.dropdown').find('.dropdown-submenu.open').removeClass('open')
+            .children('.dropdown-toggle').attr('aria-expanded', 'false');
+    });
+
     $('.navbar').on('click', '.dropdown-submenu > .dropdown-toggle', function (oEvent) {
         oEvent.preventDefault();
         oEvent.stopPropagation();

@@ -11,6 +11,15 @@ installation, upgrades, recovery, packaging, security, compatibility,
 documentation, or a confirmed regression. Defer unrelated features to the
 next development cycle. Restart the complete gate after every accepted change.
 
+## Theme assets
+
+When updating Bootstrap, install the locked dependencies and run
+`_tools/build-bootstrap.sh` in the source checkout with Node and npm.
+This compiles the selected components from the installed Sass sources.
+Composer copies the JavaScript bundle with Popper. Commit both generated
+assets with the lock. Site owners use the compiled files directly.
+Test phone menus and form widgets with `_tools/browser-audit.sh`.
+
 ## Automated release gate
 
 The reference package job uses PHP 8.3, Composer 2, MySQL 8.4 LTS, Chrome, Git,
