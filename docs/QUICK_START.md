@@ -9,14 +9,18 @@ issuance, and mail-provider approval can take longer.
 For a local evaluation instead, use the Docker procedure in the
 [README](../README.md#local-evaluation-with-docker).
 
-This guide covers pH7Builder 20.3.0. Read the
-[release notes](RELEASE_NOTES_20.3.0.md) and [upgrade guide](UPGRADING.md)
+**Unpublished candidate.** The commands below are for the final 21.0.0
+release once its tag, checksum and package are verified. Until then, use the
+[latest stable release](https://github.com/pH7Software/pH7-Social-Dating-CMS/releases/latest)
+and the guide included with that version.
+
+This guide covers pH7Builder 21.0.0. Read the
+[release notes](RELEASE_NOTES_21.0.0.md) and [upgrade guide](UPGRADING.md)
 before updating an existing installation.
 
 ## 1. Confirm the requirements
 
-- PHP 8.3, 8.4, or 8.5. PHP 8.6 support awaits a compatible HTML Purifier release
-  and verification of the complete application.
+- PHP 8.3, 8.4, or 8.5. PHP 8.6 is undergoing staging checks.
 - MySQL 8.4 LTS is recommended for new installations. The release gate also
   exercises MySQL 9.7 LTS and the final MySQL 8.0.46 release for compatibility.
   [MySQL 8.0 reached end of life in April 2026](https://dev.mysql.com/doc/relnotes/mysql/8.0/en/);
@@ -54,22 +58,22 @@ the archive and its checksum from the same GitHub release:
 sudo mkdir -p /var/www/ph7builder
 sudo chown deploy:www-data /var/www/ph7builder
 cd /tmp
-curl -LO https://github.com/pH7Software/pH7-Social-Dating-CMS/releases/download/v20.3.0/pH7Builder-v20.3.0.zip
-curl -LO https://github.com/pH7Software/pH7-Social-Dating-CMS/releases/download/v20.3.0/pH7Builder-v20.3.0.zip.sha256
-sha256sum -c pH7Builder-v20.3.0.zip.sha256
-unzip pH7Builder-v20.3.0.zip
-cp -a pH7Builder-v20.3.0/. /var/www/ph7builder/
+curl -LO https://github.com/pH7Software/pH7-Social-Dating-CMS/releases/download/v21.0.0/pH7Builder-v21.0.0.zip
+curl -LO https://github.com/pH7Software/pH7-Social-Dating-CMS/releases/download/v21.0.0/pH7Builder-v21.0.0.zip.sha256
+sha256sum -c pH7Builder-v21.0.0.zip.sha256
+unzip pH7Builder-v21.0.0.zip
+cp -a pH7Builder-v21.0.0/. /var/www/ph7builder/
 ```
 
 Run these commands as the `deploy` account, or replace that example account
 with your normal non-root deployment user.
 
-For a source checkout instead, clone the release tag, `v20.3.0`, and
+For a source checkout instead, clone the release tag, `v21.0.0`, and
 run:
 
 ```console
-git clone --branch v20.3.0 --depth 1 https://github.com/pH7Software/pH7-Social-Dating-CMS.git pH7Builder-v20.3.0
-cd pH7Builder-v20.3.0
+git clone --branch v21.0.0 --depth 1 https://github.com/pH7Software/pH7-Social-Dating-CMS.git pH7Builder-v21.0.0
+cd pH7Builder-v21.0.0
 composer install --no-dev --prefer-dist --optimize-autoloader
 ```
 
@@ -78,7 +82,7 @@ tagged Packagist release. Run this from the parent of the intended deployment
 directory:
 
 ```console
-composer create-project ph7software/ph7builder:20.3.0 ph7builder --no-dev --prefer-dist
+composer create-project ph7software/ph7builder:21.0.0 ph7builder --no-dev --prefer-dist
 ```
 
 Softaculous and SourceForge also list pH7Builder, but their available archive

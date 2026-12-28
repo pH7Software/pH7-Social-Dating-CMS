@@ -25,6 +25,19 @@ final class ThemeAssetTest extends TestCase
         'menu_inverse.css'
     ];
 
+    public function testThemeAssetsMatchTheInstalledBootstrapVersion(): void
+    {
+        $sRoot = dirname(PH7_PATH_PROTECTED);
+        $sVersion = \Composer\InstalledVersions::getPrettyVersion('twbs/bootstrap');
+        self::assertNotNull($sVersion);
+
+        foreach (['css/bootstrap.css', 'js/bootstrap.js'] as $sPath) {
+            $sHeader = file_get_contents($sRoot . '/static/' . $sPath, false, null, 0, 200);
+            self::assertIsString($sHeader);
+            self::assertStringContainsString('v' . ltrim($sVersion, 'v') . ' ', $sHeader, $sPath);
+        }
+    }
+
     public function testDropdownPanelsDoNotClipNestedNavigation(): void
     {
         $sCss = file_get_contents(dirname(PH7_PATH_PROTECTED) . '/templates/themes/base/css/design_system.css');
@@ -37,7 +50,7 @@ final class ThemeAssetTest extends TestCase
         self::assertStringContainsString('dropdown-submenu open', $sPreview);
     }
 
-    public function testNestedDropdownTogglesDoNotReachBootstrapsDocumentHandler(): void
+    public function testOnlyTopLevelNavigationUsesBootstrapDropdowns(): void
     {
         $sScript = file_get_contents(dirname(PH7_PATH_PROTECTED) . '/static/js/common.js');
         self::assertIsString($sScript);
@@ -49,8 +62,11 @@ final class ThemeAssetTest extends TestCase
         foreach (['base', 'premium'] as $sTheme) {
             $sTemplate = file_get_contents(dirname(PH7_PATH_PROTECTED) . '/templates/themes/' . $sTheme . '/tpl/top_menu.inc.tpl');
             self::assertIsString($sTemplate);
+            self::assertStringContainsString('data-bs-toggle="collapse" data-bs-target="#navbar"', $sTemplate);
+            self::assertStringContainsString('data-bs-toggle="dropdown"', $sTemplate);
+            self::assertStringNotContainsString('data-toggle=', $sTemplate);
             self::assertStringContainsString(
-                'title="{lang \'Admin Blog\'}" class="dropdown-toggle" role="button" aria-expanded="false" data-toggle="dropdown"',
+                'title="{lang \'Admin Blog\'}" class="dropdown-toggle" role="button" aria-expanded="false" data-submenu',
                 $sTemplate
             );
         }

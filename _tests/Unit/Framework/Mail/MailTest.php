@@ -87,6 +87,7 @@ final class MailTest extends TestCase
 
     public function testNativeFallbackKeepsVisitorAddressOutOfFromHeader(): void
     {
+        putenv('PH7_MAILER_DSN');
         $oMail = new FallbackMail();
 
         $this->assertTrue(

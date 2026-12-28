@@ -63,6 +63,8 @@ final class ProfilePrivacyTest extends TestCase
             ->disableOriginalConstructor()
             ->onlyMethods(['addCssFiles', 'addAdditionalAssetFiles'])
             ->getMock();
+        $oController->expects($this->exactly($bAllowed ? 0 : 1))->method('addCssFiles');
+        $oController->expects($this->exactly($bAllowed ? 0 : 1))->method('addAdditionalAssetFiles');
         $oView = $this->getMockBuilder(PH7Tpl::class)->disableOriginalConstructor()->onlyMethods(['display'])->getMock();
         $oModel = $this->createMock(UserCoreModel::class);
         $oPrivacy = (object)['privacyProfile' => $sVisibility, 'searchProfile' => PrivacyCore::YES, 'userSaveViews' => PrivacyCore::NO];
@@ -83,6 +85,7 @@ final class ProfilePrivacyTest extends TestCase
 
         $oUser = (object)['username' => 'alex'];
         if ($bAllowed) {
+            $oView->expects($this->never())->method('display');
             $this->assertTrue((new ReflectionMethod(ProfileBaseController::class, 'checkProfilePrivacy'))
                 ->invoke($oController, $oUser));
             $this->assertEmpty($oView->pOH_not_found);

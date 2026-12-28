@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @title            HTML Purifier Class
+ * @title            Rich text sanitiser
  *
  * @author           Pierre-Henry Soria <hello@ph7builder.com>
  * @copyright        (c) 2013-2019, Pierre-Henry Soria. All Rights Reserved.
@@ -10,36 +10,33 @@
 
 namespace PH7\Framework\Security\Validate;
 
+use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
+
 defined('PH7') or exit('Restricted access');
 
 class Purifier extends Xss
 {
-    private static ?\HTMLPurifier $oSharedPurifier = null;
+    private const MAX_INPUT_BYTES = 1_048_576;
 
-    private \HTMLPurifier $oPurifier;
+    private static ?HtmlSanitizer $oSharedPurifier = null;
+
+    private readonly HtmlSanitizer $oPurifier;
 
     public function __construct()
     {
-        if (self::$oSharedPurifier === null) {
-            $oConfig = \HTMLPurifier_Config::createDefault();
-            $oConfig->set('Core.Encoding', PH7_ENCODING);
-            $oConfig->set('Cache.DefinitionImpl', null);
-            $oConfig->set('Attr.EnableID', false);
-            $oConfig->set('HTML.ForbiddenAttributes', ['style']);
-            $oConfig->set('HTML.SafeIframe', false);
-            $oConfig->set(
-                'URI.AllowedSchemes',
-                [
-                    'http' => true,
-                    'https' => true,
-                    'mailto' => true
-                ]
-            );
-
-            self::$oSharedPurifier = new \HTMLPurifier($oConfig);
-        }
-
-        $this->oPurifier = self::$oSharedPurifier;
+        $this->oPurifier = self::$oSharedPurifier ??= new HtmlSanitizer(
+            (new HtmlSanitizerConfig())
+                ->withMaxInputLength(self::MAX_INPUT_BYTES)
+                ->allowSafeElements()
+                ->allowLinkSchemes(['http', 'https', 'mailto'])
+                ->allowMediaSchemes(['http', 'https'])
+                ->allowRelativeLinks()
+                ->allowRelativeMedias()
+                ->dropAttribute('style', '*')
+                ->dropAttribute('id', '*')
+                ->dropElement('iframe')
+        );
     }
 
     /**
@@ -56,6 +53,13 @@ class Purifier extends Xss
 
     protected function clean($sValue)
     {
-        return $this->oPurifier->purify((string)$sValue);
+        $sHtml = (string)$sValue;
+
+        // The parser silently truncates at its limit. Never save part of an article.
+        if (strlen($sHtml) > self::MAX_INPUT_BYTES) {
+            throw new \LengthException('Rich text cannot exceed 1 MiB.');
+        }
+
+        return $this->oPurifier->sanitize($sHtml);
     }
 }

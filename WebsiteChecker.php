@@ -21,11 +21,11 @@ use RuntimeException;
 class WebsiteChecker
 {
     private const REQUIRED_SERVER_VERSION = '8.3.0';
-    private const MAX_SERVER_VERSION = '8.6.0';
+    private const MAX_SERVER_VERSION = '8.7.0';
     private const REQUIRED_CONFIG_FILE_NAME = '_constants.php';
     private const INSTALL_FOLDER_NAME = '_install/';
 
-    private const PHP_VERSION_ERROR_MESSAGE = 'ERROR: Your current PHP version is %s. pH7Builder requires PHP %s through 8.5.x.<br /> Please ask your Web host to use a supported PHP version below %s.';
+    private const PHP_VERSION_ERROR_MESSAGE = 'ERROR: Your current PHP version is %s. pH7Builder requires PHP %s through 8.6.x.<br /> Please ask your Web host to use a supported PHP version below %s.';
     private const NO_CONFIG_FOUND_ERROR_MESSAGE =
         'pH7Builder cannot find _constants.php.<br />' .
         'For an existing site, restore this file from the site backup and keep the database intact.<br />' .

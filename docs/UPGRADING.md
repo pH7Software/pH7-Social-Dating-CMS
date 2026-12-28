@@ -23,12 +23,57 @@ and template caches. Test an existing member’s saved data and a new action.
 For example, check that a booked event keeps its attendees and seat limit.
 Rehearse rollback before repeating the procedure in production.
 
+## 21.0.0 from 20.3.0 or 20.2.0
+
+Stage this upgrade on an isolated copy. Keep the entire current deployment
+and its database dump together. Verify that you can restore both before
+replacing any files. The SQL schema stays at `1.6.7`. Do not replay the
+19.4.0 migration on either 20.x database. Follow the intermediate instructions
+below first for older sites.
+
+1. Record active modules, profile and message totals, paid access end dates,
+   transaction counts by currency, current theme, Studio selection, and cron
+   configuration. Disable outbound mail, scheduled sends and live payment
+   processing on staging. Use synthetic or anonymised records for tests.
+2. Install the dependency-inclusive build in a separate directory. Restore
+   the site's configuration, persistent data, uploads, locale overrides,
+   custom modules and themes. Reapply local core changes selectively. Keep
+   private directories inaccessible and remove the installer before traffic.
+3. Clear compiled templates and application caches. Compare the recorded
+   values and check registration, sign-in, mail, media, private messages,
+   profile visibility, moderation, member access and permission boundaries.
+   Check extensions against their exact supported releases. Use only sandbox
+   provider accounts for checkout and duplicate notification checks.
+4. Rehearse restoring the old tree, member files and database into a second
+   empty target. For the real cutover, pause writes, take a new matched
+   backup and repeat verification before reopening. If a check fails, keep
+   writes paused and restore that complete snapshot together.
+
+See the [21.0.0 release notes](RELEASE_NOTES_21.0.0.md) for dependency
+changes and release blockers.
+
+### Theme navigation
+
+Compare custom overrides with the bundled `top_menu.inc.tpl` before switching.
+Use `data-bs-toggle` for first-level dropdowns and `data-bs-target` for
+collapse buttons. Use `data-submenu` for nested toggles. Use `.show` for an
+expanded navigation panel. Check opening, closing, keyboard access and
+long lists on both a phone and a desktop. Add `data-bs-no-jquery` to the body so jQuery UI
+keeps control of form buttons. Review scripts that rely on retired plugins.
+
 ## Check PHP before changing hosts
 
 Choose PHP 8.3, 8.4 or 8.5 for both the site and scheduled tasks. If your host
 defaults to PHP 8.6, select 8.5 before running the installer or upgrading.
-[HTML Purifier 4.19.1](https://packagist.org/packages/ezyang/htmlpurifier#v4.19.1)
-still limits support to PHP 8.5. Keep the platform checks enabled.
+On staging, save copies of formatted profiles and articles twice. Check long
+posts, photos and internal links after each save. Link addresses can use
+different HTML entities while pointing to the same destination. Check themes
+that rely on CSS classes in saved posts. The sanitiser can remove those
+classes. Keep the originals until you have compared the previews.
+
+Review custom modules that call HTML Purifier directly. For rich text, use
+`(new \PH7\Framework\Security\Validate\Purifier())->xssClean($sHtml)`.
+Keep platform checks enabled.
 
 For a source installation, run `composer check-platform-reqs --lock --no-dev`
 from the project root using the same PHP version as your web server. Check the

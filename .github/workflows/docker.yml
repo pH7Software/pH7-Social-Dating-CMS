@@ -3,10 +3,12 @@ name: Validate Docker
 on:
   push:
     branches:
+      - 21.x
       - 20.x
       - 18.x
   pull_request:
     branches:
+      - 21.x
       - 20.x
       - 18.x
 

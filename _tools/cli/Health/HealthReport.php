@@ -17,8 +17,8 @@ final class HealthReport
     public const CURRENT_SCHEMA_VERSION = '1.6.7';
 
     private const MINIMUM_PHP_VERSION_ID = 80300;
-    private const EXCLUDED_PHP_VERSION_ID = 80600;
-    private const SUPPORTED_PHP_SERIES = '8.3–8.5';
+    private const EXCLUDED_PHP_VERSION_ID = 80700;
+    private const SUPPORTED_PHP_SERIES = '8.3–8.6';
     private const REQUIRED_MYSQL_VERSION = '8.0.0';
     private const DEFAULT_CRON_SECRET = 'change_this_secret_cron_word_by_yours';
     private const STALE_CACHE_SECONDS = 30 * 86400;

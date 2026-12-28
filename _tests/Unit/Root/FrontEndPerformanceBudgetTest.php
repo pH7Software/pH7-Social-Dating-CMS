@@ -44,7 +44,6 @@ final class FrontEndPerformanceBudgetTest extends TestCase
         'static/js/bootstrap.js',
         'static/js/common.js',
         'static/js/str.js',
-        'static/js/holder.js',
         'static/js/password_toggle.js',
         'templates/themes/base/js/global.js',
         'static/js/jquery/jquery-ui.js'

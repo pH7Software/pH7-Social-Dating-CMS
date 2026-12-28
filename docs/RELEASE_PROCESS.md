@@ -11,14 +11,29 @@ installation, upgrades, recovery, packaging, security, compatibility,
 documentation, or a confirmed regression. Defer unrelated features to the
 next development cycle. Restart the complete gate after every accepted change.
 
+## Theme assets
+
+When updating Bootstrap, install the locked dependencies and run
+`_tools/build-bootstrap.sh` in the source checkout with Node and npm.
+This compiles the selected components from the installed Sass sources.
+Composer copies the JavaScript bundle with Popper. Commit both generated
+assets with the lock. Site owners use the compiled files directly.
+Test phone menus and form widgets with `_tools/browser-audit.sh`.
+
 ## Automated release gate
 
-The reference gate requires PHP 8.3, Composer 2, MySQL 8.4 LTS, Chrome, Git, Zip,
-and the MySQL client tools. Continuous integration also runs the complete gate
-on PHP 8.3 with MySQL 8.0.46 (legacy installations), PHP 8.4 with MySQL 8.4 LTS,
-and PHP 8.5 with MySQL 9.7 LTS. All four environments must pass. Only the
-reference job uploads the release candidate artefacts.
-Run the gate from a clean checkout with the v19.4.0 tag available:
+The reference package job uses PHP 8.3, Composer 2, MySQL 8.4 LTS, Chrome, Git,
+Zip and the MySQL client tools. The candidate matrix also pairs PHP 8.3 with
+MySQL 8.0.46, PHP 8.4 with MySQL 8.4, PHP 8.5 with MySQL 9.7 and PHP 8.6
+with MySQL 8.4. A matrix entry is a requirement to test that runtime.
+The support range in the installer and both production locks remains binding.
+Every job must succeed on the final commit. Never substitute a development
+dependency, a simulated platform or an ignored requirement for that proof.
+
+Only the PHP 8.3 / MySQL 8.4 reference job uploads candidate artefacts.
+All five jobs must pass on the final commit before promotion.
+
+Run the gate from a clean checkout with both the v19.4.0 and v20.2.0 tags available:
 
 ```console
 PH7_RELEASE_DB_ADMIN_USER=root \
@@ -55,7 +70,16 @@ successful candidate artefacts for 14 days.
 
 ## Automated stable publication
 
-Once the selected `20.x` commit contains the final version metadata, dated
+Use the matching maintenance branch, for example `21.x` for 21.0.0.
+Only publish a commit whose latest push run of Validate Release Candidate
+on that branch was successful. The publication workflow checks the major
+version against the branch and checks the push result for the exact commit.
+A successful pull request run alone does not qualify. Review all five matrix
+results and the deployment checklist before dispatch. Confirm that the release notes and installer
+match the date of actual publication. Mark the release available only then.
+The feed workflow is dispatched from that same branch after publication.
+
+Once the selected maintenance branch commit contains the final version metadata, dated
 release notes, download references, and reviewed update feed, run the
 `Publish Stable Release` workflow with that exact semantic version. The workflow
 refuses a mismatched, existing, or undocumented version before it performs any
@@ -69,7 +93,7 @@ explicit dispatch is required because GitHub does not start another workflow
 from most events created with a repository's `GITHUB_TOKEN`.
 
 The workflow dispatch is the deliberate release decision. Do not automate that
-decision from every merge to `20.x`; routine pushes already build a candidate,
+decision from every merge to the maintenance branch; routine pushes already build a candidate,
 while a stable public release is irreversible for package consumers.
 
 ## Published artefacts
@@ -107,6 +131,13 @@ GitHub provisions the certificate. Keep the existing endpoint and filename so
 released installations do not need a compatibility redirect.
 
 ## Restore rehearsal
+
+For 21.0.0, fetch the v20.2.0 and v19.4.0 tags. The gate compares the
+20.2.0 schema with the current installer. It restores a separate database with
+a custom theme, a disabled module, member profiles, a private message, a photo
+record and completed and pending sandbox payments. The restored dump must match
+the original with rows ordered by primary key and timestamps in dump headers
+excluded. The rehearsal uses synthetic data and does not contact a provider.
 
 The automated gate proves that the stock 19.4.0 database dump can be restored.
 Every real upgrade must also rehearse the operator's complete backup because

@@ -106,6 +106,10 @@ configuration.
 
 ## Requirements
 
+This branch prepares [21.0.0](docs/RELEASE_NOTES_21.0.0.md). For a production
+installation use the [latest published stable release](https://github.com/pH7Software/pH7-Social-Dating-CMS/releases/latest)
+and its matching installation guide.
+
 - PHP 8.3 through 8.5 with `curl`, `dom`, `exif`, `fileinfo`, GD with FreeType and
   WebP, `hash`, `iconv`, `json`, `mbstring`, `openssl`, `pdo_mysql`, `simplexml`,
   `xmlwriter`, `xml`, `zip`, and `zlib`.

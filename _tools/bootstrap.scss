@@ -1,0 +1,62 @@
+@import "mixins/banner";
+@include bsBanner("");
+@import "functions";
+// Keep the widths and media boundaries expected by installed pH7Builder themes.
+$grid-breakpoints: (xs: 0, sm: 768px, md: 992px, lg: 1200px, xl: 1600px, xxl: 1920px, xxxl: 2560px);
+$container-max-widths: (sm: 750px, md: 970px, lg: 1170px, xl: 1530px, xxl: 1830px, xxxl: 2470px);
+$grid-gutter-width: 30px;
+$enable-dark-mode: false;
+// Keep 1rem at the legacy 10px scale while respecting browser zoom.
+$font-size-root: 62.5%;
+$font-size-base: 1.4rem;
+$navbar-padding-y: 0;
+$navbar-brand-padding-y: 0;
+$input-btn-padding-y: 6px;
+$input-btn-padding-x: 12px;
+$input-btn-font-size: $font-size-base;
+$dropdown-font-size: $font-size-base;
+$dropdown-padding-y: .5rem;
+$nav-link-padding-x: 1rem;
+$nav-link-padding-y: 1rem;
+@import "variables";
+@import "variables-dark";
+@import "maps";
+@import "mixins";
+@import "root";
+@import "reboot";
+@import "type";
+@import "images";
+@import "containers";
+@import "grid";
+@import "tables";
+@import "forms";
+@import "buttons";
+@import "transitions";
+@import "dropdown";
+@import "button-group";
+@import "nav";
+@import "navbar";
+@import "breadcrumb";
+@import "pagination";
+@import "badge";
+@import "alert";
+@import "progress";
+@import "list-group";
+@import "close";
+@import "modal";
+@import "helpers/clearfix";
+@import "helpers/visually-hidden";
+
+// The theme API predates the grid's offset and extra-small class renames.
+@for $column from 1 through $grid-columns {
+    .col-xs-#{$column} {
+        @extend .col-#{$column};
+    }
+}
+@each $size in sm, md, lg, xl, xxl, xxxl {
+    @for $column from 1 through 11 {
+        .col-#{$size}-offset-#{$column} {
+            @extend .offset-#{$size}-#{$column};
+        }
+    }
+}

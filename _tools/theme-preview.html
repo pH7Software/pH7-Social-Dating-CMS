@@ -6,7 +6,7 @@
 <title>pH7Builder — Theme Style Guide</title>
 <!--
   Developer tool: previews each theme CSS chain (same order as layout.tpl)
-  against representative Bootstrap 3 markup, without needing a full install.
+  against representative theme markup, without needing a full install.
   Serve the repo root over HTTP, e.g.:  python3 -m http.server -d . 8642
   then open http://localhost:8642/_tools/theme-preview.html?theme=datelove
 -->
@@ -90,6 +90,9 @@ const menuTheme = selectedTheme === 'premium' && !previewParameters.has('inverse
 menu.href = '/templates/themes/' + menuTheme + '/css/' + (previewParameters.has('inverse') ? 'menu_inverse.css' : 'menu.css');
 document.head.appendChild(menu);
 </script>
+<script src="/static/js/jquery/jquery.js"></script>
+<script src="/static/js/bootstrap.js"></script>
+<script src="/static/js/common.js"></script>
 </head>
 <body style="padding: 24px 0;">
 <div class="container">
@@ -207,27 +210,27 @@ window.addEventListener('load', () => {
         return;
     }
 
-    setTimeout(() => {
+    setTimeout(async () => {
         const failures = [];
         const assert = (condition, message) => {
             if (!condition) failures.push(message);
         };
         if (innerWidth < 768) {
             const navigation = document.createElement('nav');
-            navigation.className = 'navbar navbar-fixed-top ' + (previewParameters.has('inverse') ? 'navbar-inverse' : 'navbar-default');
+            navigation.className = 'navbar navbar-expand-sm fixed-top navbar-fixed-top ' + (previewParameters.has('inverse') ? 'navbar-inverse' : 'navbar-default');
             navigation.style.visibility = 'hidden';
             navigation.innerHTML = `
                 <div class="container">
                     <div class="navbar-header">
-                        <button class="navbar-toggle" aria-label="Menu">
+                        <button class="navbar-toggle navbar-toggler" data-bs-toggle="collapse" data-bs-target="#audit-navigation" aria-expanded="false" aria-label="Menu">
                             <span class="icon-bar"></span><span class="icon-bar"></span><span class="icon-bar"></span>
                         </button>
                     </div>
-                    <div class="navbar-collapse collapse in">
+                    <div id="audit-navigation" class="navbar-collapse collapse">
                         <ul class="nav navbar-nav">
                             <li><a href="#first">Profile</a></li>
-                            <li class="dropdown open">
-                                <a href="#account">Account</a>
+                            <li class="dropdown">
+                                <a href="#account" class="dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Account</a>
                                 <ul class="dropdown-menu">${'<li><a href="#item">Members</a></li>'.repeat(24)}</ul>
                             </li>
                             <li><a href="#last">Sign out</a></li>
@@ -236,7 +239,20 @@ window.addEventListener('load', () => {
                 </div>`;
             document.body.appendChild(navigation);
             const panel = navigation.querySelector('.navbar-collapse');
+            const button = navigation.querySelector('button');
+            const toggle = async (state) => {
+                const changed = new Promise(resolve => panel.addEventListener(state + '.bs.collapse', resolve, {once: true}));
+                button.click();
+                await changed;
+            };
+            await toggle('shown');
+            assert(button.getAttribute('aria-expanded') === 'true' && panel.offsetHeight > 0,
+                'The mobile menu must open on tap.');
             const links = panel.querySelectorAll('a');
+            const account = panel.querySelector('[data-bs-toggle="dropdown"]');
+            account.click();
+            assert(account.getAttribute('aria-expanded') === 'true' && panel.querySelector('.dropdown-menu.show'),
+                'Tapping the account control must open the menu.');
             panel.scrollTop = panel.scrollHeight;
             assert(panel.scrollTop > 0 && navigation.getBoundingClientRect().bottom <= innerHeight,
                 'An expanded phone menu must scroll inside the screen: ' + panel.scrollTop + ', bottom ' + navigation.getBoundingClientRect().bottom + ', height ' + innerHeight);
@@ -245,6 +261,12 @@ window.addEventListener('load', () => {
             assert(navigation.querySelector('button').offsetHeight >= 44 && links[0].offsetHeight >= 44 &&
                 panel.querySelector('.dropdown-menu a').offsetHeight >= 44,
                 'The toggle and both menu levels must be easy to tap.');
+            account.click();
+            assert(account.getAttribute('aria-expanded') === 'false' && !panel.querySelector('.dropdown-menu.show'),
+                'Tapping the account control again must close the menu.');
+            await toggle('hidden');
+            assert(button.getAttribute('aria-expanded') === 'false' && panel.offsetHeight === 0,
+                'The header must collapse again on tap.');
             navigation.remove();
         }
         const visibleControls = document.querySelectorAll('a.btn, button, input, select, textarea');
