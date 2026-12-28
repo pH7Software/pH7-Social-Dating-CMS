@@ -29,6 +29,7 @@ use PH7\Framework\Security\CSRF\Token as SecurityToken;
 use PH7\Framework\Security\Spam\Captcha\Captcha;
 use PH7\Framework\Translate\Lang;
 use PH7\Framework\Url\Header;
+use PH7\OwnerReview;
 
 class SettingForm
 {
@@ -241,6 +242,19 @@ class SettingForm
                 ]
             )
         );
+
+        $aReminders = [];
+        foreach (OwnerReview::THRESHOLDS as $sLimit) {
+            $aReminders[$sLimit] = match ($sLimit) {
+                'off' => t('Hide this reminder'),
+                '1' => t('From the first pending application'),
+                default => t('From %0% pending applications', $sLimit)
+            };
+        }
+        $oForm->addElement(new Select(t('Dashboard approval reminder:'), 'owner_approval_threshold', $aReminders, [
+            'value' => DbConfig::getSetting('ownerApprovalThreshold', '1'),
+            'description' => t('Count members who joined in the last two complete weeks and still need manual approval. The full list stays in Site statistics.')
+        ]));
 
         if ($bIsAffiliateEnabled) {
             $oForm->addElement(

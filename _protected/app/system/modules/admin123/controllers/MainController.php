@@ -61,6 +61,13 @@ class MainController extends Controller
         $this->view->payment_readiness = RevenueReadiness::check((bool)$this->view->is_payment_enabled);
         $this->checkUpdates();
         $this->addStats();
+        $this->view->owner_review = OwnerReview::findings(
+            (int)DbConfig::getSetting('ownerApprovalThreshold', 1),
+            $this->view->pending_activations,
+            $this->view->payment_readiness,
+            (bool)$this->view->email_needs_review,
+            $this->view->cron_runs_to_review
+        );
 
         $this->output();
     }

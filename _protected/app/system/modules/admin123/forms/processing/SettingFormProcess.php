@@ -14,6 +14,7 @@ use PH7\Framework\Image\FileStorage as FileStorageImage;
 use PH7\Framework\Layout\Gzip\Gzip;
 use PH7\Framework\Mvc\Model\DbConfig;
 use PH7\Framework\Navigation\Browser;
+use PH7\OwnerReview;
 
 class SettingFormProcess extends Form
 {
@@ -155,6 +156,12 @@ class SettingFormProcess extends Form
         if ($this->noErrors()) {
             $this->updateVisitorHeadings();
             $this->updateButtonColors();
+            $sThreshold = $this->httpRequest->post('owner_approval_threshold');
+            if (in_array($sThreshold, OwnerReview::THRESHOLDS, true)
+                && $sThreshold !== DbConfig::getSetting('ownerApprovalThreshold', '1')
+            ) {
+                DbConfig::setOptionalSetting('ownerApprovalThreshold', $sThreshold, 'general');
+            }
         }
 
         DbConfig::clearCache();

@@ -2,6 +2,8 @@
   {manual_include 'get_started_intro.inc.tpl'}
 {/if}
 
+{manual_include 'owner_review.inc.tpl'}
+
 {manual_include 'launch_readiness.inc.tpl'}
 
 {if $show_marketplace_discovery}

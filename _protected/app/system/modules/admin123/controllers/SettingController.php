@@ -127,7 +127,6 @@ class SettingController extends Controller
         }
 
         $this->view->setCaching(false);
-        $aDesign = DesignStudioCore::withButtons($aDesign);
         $sTemplate = $aDesign['theme'] === 'current' ? DbConfig::getSetting('defaultTemplate') : $aDesign['theme'];
         if (!in_array($sTemplate, DesignStudioCore::THEMES, true)) {
             http_response_code(422);
@@ -155,8 +154,9 @@ class SettingController extends Controller
         $this->view->is_admin_auth = $this->view->is_aff_auth = $this->view->is_user_auth = false;
         $this->view->is_users_block = $this->view->is_newsletter_enabled = false;
         $aScores = [];
+        $aButtons = DesignStudioCore::siteButtonTokens();
         foreach (['light', 'dark'] as $sMode) {
-            $aPalette = DesignPaletteCore::tokens($aDesign, $sMode === 'dark');
+            $aPalette = $aButtons + DesignPaletteCore::tokens($aDesign, $sMode === 'dark');
             $aScores[$sMode] = array_intersect_key($aPalette, array_flip([
                 'primary', 'on-primary', 'primary-dark', 'link', 'surface', 'text', 'focus', 'border', 'bg'
             ]));

@@ -73,33 +73,6 @@ footer .ft_copy p {
     color: #dedbe6;
 }
 
-footer .ft_copy p a {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 36px;
-    margin-inline-start: 4px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, .1);
-    border: 1px solid rgba(255, 255, 255, .32);
-    color: #fff;
-    font-weight: 600;
-    text-decoration: none;
-}
-
-footer .ft_copy p a::after {
-    content: "↗" / "";
-    font-size: 1.1em;
-    line-height: 1;
-}
-
-footer .ft_copy p a:hover,
-footer .ft_copy p a:focus-visible {
-    background: rgba(255, 255, 255, .2);
-    border-color: currentColor;
-}
-
 footer a:focus-visible {
     outline: 2px solid #fff;
     outline-offset: 3px;
