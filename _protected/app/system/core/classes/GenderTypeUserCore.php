@@ -39,4 +39,18 @@ final class GenderTypeUserCore
 
         return in_array($sGender, $aGenders, true);
     }
+
+    public static function filterMatchSex(string $sPreferences): string
+    {
+        $aGenders = array_filter(explode(',', $sPreferences), self::isGenderValid(...));
+
+        return implode(',', array_unique($aGenders));
+    }
+
+    public static function getMatchSearch(string $sMatchSex): string
+    {
+        $sFiltered = self::filterMatchSex($sMatchSex);
+
+        return $sFiltered === '' ? '' : '&amp;sex[]=' . str_replace(',', '&amp;sex[]=', $sFiltered);
+    }
 }
