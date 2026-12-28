@@ -15,12 +15,7 @@
         <meta name="designer" content="pH7Builder (Pierre-Henry Soria)" />
         <meta name="generator" content="{$software_name} {$software_version}" />
         <!-- End Title and Meta -->
-        <!-------- Sheet Css -------->
-        <!-- Bootstrap -->
-        <link rel="stylesheet" href="{$smarty.const.PH7_URL_ROOT}static/css/bootstrap.css" />
-        <!-- pH7Builder CSS -->
         <link rel="stylesheet" media="all" href="{$smarty.const.PH7_URL_INSTALL}themes/{$tpl_name}/css/common.css" />
-        <!-------- End Css -------->
     </head>
     <body>
         <main class="installer{if !empty($sept_number) && $sept_number === 6} wide{/if}">

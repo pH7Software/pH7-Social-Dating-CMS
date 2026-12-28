@@ -56,7 +56,8 @@ output before saving. Custom modules calling HTML Purifier directly need review.
 Rich text over 1 MiB raises a length exception before saving. Check large posts.
 PHP 8.6 remains a candidate pending the full application and installer matrix.
 Keep production on the supported PHP 8.3–8.5 range during evaluation.
-Bootstrap 3.4.1 also needs a maintained replacement or supported fixes for
+Setup now loads its own stylesheet. Shared themes still use Bootstrap.
+Bootstrap 3.4.1 needs a maintained replacement or supported fixes for
 its [published advisories](https://github.com/advisories/GHSA-q58r-hwc8-rm9j).
 Retest the installer and custom themes before approving any migration.
 The database target is MySQL 8.4 LTS. The matrix also exercises MySQL 8.0.46
