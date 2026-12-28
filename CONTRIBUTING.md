@@ -23,13 +23,13 @@ testing changes, stop it and start another project with a different
 disposable project. It deletes that project's application and database volumes.
 
 Without Docker: install dependencies with `composer install`, then use PHP
-8.3 through 8.5 with the extensions listed in `composer.json`, MySQL 8.0+, and
+8.3 through 8.6 with the extensions in `composer.json`, MySQL 8.4 LTS, and
 Apache/nginx (see `nginx.conf` / `sample.htaccess`). Composer verifies that all
 locked dependencies support the selected PHP runtime.
 
 ## Before you open a pull request
 
-Open pull requests against `20.x`, the current active default branch. The
+Target `21.x` for this candidate and `20.x` for stable maintenance fixes. The
 software version is defined by release tags and the version constants, not by
 the branch name. Develop each change on a focused, short-lived branch; once its
 pull request is merged, that working branch can be deleted.

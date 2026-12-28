@@ -20,10 +20,10 @@ Self-hosting means you’re responsible for updates, backups, email delivery
 and moderation. [Try the member experience](#try-both-sides-of-your-community)
 before you decide.
 
-[![Tests](https://github.com/pH7Software/pH7-Social-Dating-CMS/actions/workflows/test.yml/badge.svg?branch=20.x)](https://github.com/pH7Software/pH7-Social-Dating-CMS/actions/workflows/test.yml)
-[![PHPStan](https://github.com/pH7Software/pH7-Social-Dating-CMS/actions/workflows/phpstan.yml/badge.svg?branch=20.x)](https://github.com/pH7Software/pH7-Social-Dating-CMS/actions/workflows/phpstan.yml)
-[![Composer](https://github.com/pH7Software/pH7-Social-Dating-CMS/actions/workflows/composer.yml/badge.svg?branch=20.x)](https://github.com/pH7Software/pH7-Social-Dating-CMS/actions/workflows/composer.yml)
-[![PHP 8.3–8.5](https://img.shields.io/badge/PHP-8.3--8.5-777BB4?logo=php&logoColor=white)](composer.json)
+[![Tests](https://github.com/pH7Software/pH7-Social-Dating-CMS/actions/workflows/test.yml/badge.svg?branch=21.x)](https://github.com/pH7Software/pH7-Social-Dating-CMS/actions/workflows/test.yml)
+[![PHPStan](https://github.com/pH7Software/pH7-Social-Dating-CMS/actions/workflows/phpstan.yml/badge.svg?branch=21.x)](https://github.com/pH7Software/pH7-Social-Dating-CMS/actions/workflows/phpstan.yml)
+[![Composer](https://github.com/pH7Software/pH7-Social-Dating-CMS/actions/workflows/composer.yml/badge.svg?branch=21.x)](https://github.com/pH7Software/pH7-Social-Dating-CMS/actions/workflows/composer.yml)
+[![PHP 8.3–8.6](https://img.shields.io/badge/PHP-8.3--8.6-777BB4?logo=php&logoColor=white)](composer.json)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
 [![Latest release](https://img.shields.io/github/v/release/pH7Software/pH7-Social-Dating-CMS)](https://github.com/pH7Software/pH7-Social-Dating-CMS/releases)
 
@@ -110,7 +110,7 @@ This branch prepares [21.0.0](docs/RELEASE_NOTES_21.0.0.md). For a production
 installation use the [latest published stable release](https://github.com/pH7Software/pH7-Social-Dating-CMS/releases/latest)
 and its matching installation guide.
 
-- PHP 8.3 through 8.5 with `curl`, `dom`, `exif`, `fileinfo`, GD with FreeType and
+- PHP 8.3 through 8.6 with `curl`, `dom`, `exif`, `fileinfo`, GD with FreeType and
   WebP, `hash`, `iconv`, `json`, `mbstring`, `openssl`, `pdo_mysql`, `simplexml`,
   `xmlwriter`, `xml`, `zip`, and `zlib`.
 - MySQL 8.4 LTS recommended, with `utf8mb4` support. The release gate also covers

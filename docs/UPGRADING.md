@@ -58,13 +58,16 @@ Compare custom overrides with the bundled `top_menu.inc.tpl` before switching.
 Use `data-bs-toggle` for first-level dropdowns and `data-bs-target` for
 collapse buttons. Use `data-submenu` for nested toggles. Use `.show` for an
 expanded navigation panel. Check opening, closing, keyboard access and
-long lists on both a phone and a desktop. Add `data-bs-no-jquery` to the body so jQuery UI
-keeps control of form buttons. Review scripts that rely on retired plugins.
+long lists on both a phone and a desktop.
+Add `data-bs-no-jquery` to the body so jQuery UI keeps control of form buttons.
+Review scripts that rely on retired plugins.
 
 ## Check PHP before changing hosts
 
-Choose PHP 8.3, 8.4 or 8.5 for both the site and scheduled tasks. If your host
-defaults to PHP 8.6, select 8.5 before running the installer or upgrading.
+Use PHP 8.3 through 8.5 while running 20.3.0. For the 21.0.0 staging copy,
+use PHP 8.3 through 8.6 for both web requests and scheduled tasks. If you
+switch to 8.6, restore the earlier PHP runtime before returning to 20.3.0.
+
 On staging, save copies of formatted profiles and articles twice. Check long
 posts, photos and internal links after each save. Link addresses can use
 different HTML entities while pointing to the same destination. Check themes
