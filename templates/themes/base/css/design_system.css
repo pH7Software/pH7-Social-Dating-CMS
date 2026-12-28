@@ -76,6 +76,7 @@ body {
 }
 
 h1, h2, h3, h4 {
+    overflow-wrap: anywhere;
     font-weight: 700;
     letter-spacing: -.015em;
     color: var(--ph7-text);
