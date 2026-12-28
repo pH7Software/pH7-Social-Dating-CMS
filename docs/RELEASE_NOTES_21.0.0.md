@@ -7,8 +7,8 @@ until this release is published.
 ## Changes since 20.3.0
 
 The installer has its own stylesheet. The application moves to Guzzle 8
-and replaces HTML Purifier with Symfony HTML Sanitizer 7.4. PHP 8.6 is
-being evaluated on staging. See the [20.3.0 notes](RELEASE_NOTES_20.3.0.md)
+and replaces HTML Purifier with Symfony HTML Sanitizer 7.4.
+See the [20.3.0 notes](RELEASE_NOTES_20.3.0.md)
 for changes already available on the stable branch.
 
 ## Compatibility and upgrade
@@ -16,8 +16,10 @@ for changes already available on the stable branch.
 Test stored articles, formatting, relative links and media on a private copy. Check the
 output before saving. Custom modules calling HTML Purifier directly need review.
 Rich text over 1 MiB raises a length exception before saving. Check large posts.
-PHP 8.6 remains a candidate pending the full application and installer matrix.
-Keep production on the supported PHP 8.3–8.5 range during evaluation.
+The [release matrix](https://github.com/pH7Software/pH7-Social-Dating-CMS/actions/runs/52407009933)
+passed on PHP 8.3 through 8.6, including installation from the ZIP on PHP 8.6
+and MySQL 8.4. Keep PHP 8.3–8.5 available for a rollback to 20.3.0.
+
 The built-in themes use Bootstrap 5.3. Custom themes must migrate collapse
 and dropdown controls to the Bootstrap 5 data attributes. Check the
 [theme upgrade notes](UPGRADING.md#theme-navigation) before switching.

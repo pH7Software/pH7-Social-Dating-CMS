@@ -3,19 +3,18 @@ pH7Builder installation
 Unreleased 21.0.0 staging instructions. Use the latest published stable release in production.
 =======================
 
-pH7Builder 21.0.0 supports PHP 8.3 through
-8.5 and MySQL 8.0+ with the PHP extensions listed in its composer.json. Older
-MySQL versions and MariaDB are not verified or supported. The versioned release
+For the 21.0.0 candidate, use PHP 8.3 through 8.6 and the extensions
+listed in composer.json. Use MySQL 8.4 LTS for a new site. The versioned
 ZIP includes production dependencies; a source checkout requires Composer 2.
 
-Production Quick Start:
-https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/20.x/docs/QUICK_START.md
+Candidate Quick Start:
+https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/21.x/docs/QUICK_START.md
 
 Launch Checklist:
-https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/20.x/docs/LAUNCH_CHECKLIST.md
+https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/21.x/docs/LAUNCH_CHECKLIST.md
 
 Release guides:
-https://github.com/pH7Software/pH7-Social-Dating-CMS/tree/20.x/docs
+https://github.com/pH7Software/pH7-Social-Dating-CMS/tree/21.x/docs
 
 Composer installation of this release:
 composer create-project ph7software/ph7builder:21.0.0 pH7Builder-v21.0.0 --no-dev --prefer-dist
