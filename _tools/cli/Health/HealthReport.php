@@ -215,15 +215,15 @@ final class HealthReport
     }
 
     /**
-     * Read only the four local delay markers for the admin dashboard.
+     * Check local start and finish markers without running the full health report.
      *
      * @return list<string>
      */
-    public function cronStartsToReview(): array
+    public function cronRunsToReview(): array
     {
         $aJobs = [];
-        foreach ($this->collectCronStarts(false) as $aCheck) {
-            if ($aCheck['status'] === 'warning') {
+        foreach ($this->collectCronStarts(false, bRequireCompletedCron: true) as $aCheck) {
+            if ($aCheck['status'] !== 'pass') {
                 $aJobs[] = $aCheck['name'];
             }
         }

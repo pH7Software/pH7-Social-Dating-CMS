@@ -52,9 +52,15 @@ makes two payments counts once in the signup comparison.
 
 The two signup groups start 21 and 14 days before today, using the site clock.
 Each covers seven dates. The most recent seven days stay out so every account
-has had a full week. Use the two signup totals and the two payer counts to
-compare the same step on both weeks. A missing week means there is no rate to
-compare. A week with signups and zero qualifying payments has a rate of zero.
+has had a full week. Both dates appear even when one group is empty. A week
+with signups and no qualifying payments has a rate of zero. A week without
+signups has no rate.
+
+If the later week is empty, check whether you expected registrations then.
+Follow **Check the public signup link** to Launch readiness. Copy the link and
+open it in a private browser window. Check for maintenance mode or a closed
+registration form before testing checkout. Deleted accounts can also leave
+a week empty.
 
 For example, 30 of 50 paid one week and 35 of 70 the next. Five more members
 paid, yet the rate fell from 60% to 50%. The later group needed 42 payers

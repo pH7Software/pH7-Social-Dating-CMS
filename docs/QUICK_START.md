@@ -29,7 +29,11 @@ before updating an existing installation.
 - A working server/hosting sendmail transport, or SMTP credentials supplied as
   `PH7_MAILER_DSN` to the PHP web process.
 
-Check the important values before downloading the application:
+Before buying hosting, confirm that you can run PHP from a private terminal
+in the site folder. Even with the complete ZIP, you need this access to
+[open the installer](#open-the-installer-for-a-new-site).
+
+Check these values before downloading the application:
 
 ```console
 php -v
@@ -199,13 +203,20 @@ are not supported. Include the external port in `PH7_CANONICAL_HOST` when it is
 non-standard. Direct nginx/Apache deployments normally need neither proxy
 variable.
 
-Create the out-of-band installer access token as the deployment user and keep
-the printed value temporarily in a password manager:
+### Open the installer for a new site
+
+In a private terminal, run the following as the deployment user. Save the
+token in a password manager until setup finishes. The command prints it once.
 
 ```console
 cd /var/www/ph7builder
 php _install/create-install-token.php
 ```
+
+If you see **An installer token already exists**, use your saved token to
+resume. If you lost it during a fresh installation, run
+`php _install/create-install-token.php --rotate` from the same directory.
+This replaces the old token. Reload the installer and enter the new one.
 
 The generator stores only a one-way hash and makes it readable by the web
 server. If an existing v18.6.1 deployment still reports that installer access
@@ -242,8 +253,8 @@ Keep the installer offline on an existing site. A fresh setup needs a separate e
 
 ## 6. Lock the installation down
 
-On the final installer screen, record the admin URL and use **Remove installer
-folder**. Then verify it is gone and remove temporary root write access:
+On the final screen, save the admin URL and choose **Remove the installer**.
+Confirm that the `_install` folder is gone and remove temporary root write access:
 
 ```console
 test ! -d /var/www/ph7builder/_install
@@ -324,10 +335,12 @@ below with your real HTTPS domain and URL-encoded secret:
 35 2 */4 * * curl --fail --silent --show-error 'https://example.com/asset/cron/96h/General/?secret_word=REPLACE_WITH_CRON_SECRET'
 ```
 
-After the first scheduled runs, check **Admin → Launch readiness** for each
-job’s last recorded start. You can also [monitor recent starts from the command
-line](../_tools/cli/README.md#detect-missed-scheduled-jobs). Review the logs to
-verify completion. If you enabled scheduled local database backups with
+After installation or upgrade, let each job run once. Open **Admin → Launch
+readiness** to check when each job started and whether it reached the end.
+If a finish is missing, check whether the job is still running and review the
+logs before retrying. You can also [monitor completion from the command
+line](../_tools/cli/README.md#check-that-jobs-reached-the-end). If you enabled
+scheduled local database backups with
 `option=backup`, [verify the resulting archive](../_tools/cli/README.md#verify-the-scheduled-database-archive)
 after the job finishes.
 

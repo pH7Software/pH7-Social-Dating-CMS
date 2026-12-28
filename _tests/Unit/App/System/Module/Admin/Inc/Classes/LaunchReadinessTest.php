@@ -17,6 +17,7 @@ use PH7\Framework\Mvc\Model\DbConfig;
 use PH7\Framework\Server\Environment;
 use PH7\Framework\Str\Str;
 use PH7\LaunchReadiness;
+use PH7\RegistrationCore;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -47,13 +48,49 @@ final class LaunchReadinessTest extends TestCase
         $this->assertTrue($oReadiness->isComplete());
     }
 
+    public function testSignupCheckFollowsTheMemberActivationSetting(): void
+    {
+        self::assertStringContainsString('without an activation link', LaunchReadiness::signupHelp(RegistrationCore::NO_ACTIVATION));
+        self::assertStringContainsString('email link', LaunchReadiness::signupHelp(RegistrationCore::EMAIL_ACTIVATION));
+        self::assertStringContainsString('approve the test account', LaunchReadiness::signupHelp(RegistrationCore::MANUAL_ACTIVATION));
+        self::assertStringContainsString('SMS code', LaunchReadiness::signupHelp(RegistrationCore::SMS_ACTIVATION, true));
+        self::assertStringContainsString('SMS verification is disabled', LaunchReadiness::signupHelp(RegistrationCore::SMS_ACTIVATION));
+        self::assertStringContainsString('Registration settings', LaunchReadiness::signupHelp(0));
+    }
+
+    public function testMessagingCheckUsesTheStartingPlanPermissions(): void
+    {
+        $oPlan = (object)['name' => 'Starter'];
+        foreach ([
+            ['1', '1', 'compose a message and open the inbox'],
+            ['0', '1', 'open the inbox but cannot compose'],
+            ['1', '0', 'compose a message but cannot open the inbox'],
+            ['0', '0', 'cannot compose a message or open the inbox']
+        ] as [$sSend, $sRead, $sExpected]) {
+            $oPlan->permissions = serialize(['send_mails' => $sSend, 'read_mails' => $sRead]);
+            $sHelp = LaunchReadiness::messageHelp($oPlan);
+            self::assertStringContainsString('Starter', $sHelp);
+            self::assertStringContainsString($sExpected, $sHelp);
+        }
+
+        foreach ([
+            false,
+            (object)['name' => 'Incomplete'],
+            (object)['name' => 'Broken', 'permissions' => 'invalid'],
+            (object)['name' => 'Older', 'permissions' => serialize(['read_mails' => 1])],
+            (object)['name' => 'Unknown', 'permissions' => serialize(['read_mails' => 'no', 'send_mails' => 1])]
+        ] as $mPlan) {
+            self::assertStringContainsString('check', LaunchReadiness::messageHelp($mPlan));
+        }
+    }
+
     public static function dashboardStatusProvider(): iterable
     {
         yield 'basic error' => [true, '', 'Server checks need attention'];
         yield 'unconfirmed job' => [false, '96h/Database <script>alert(2)</script>', 'Review scheduled jobs'];
         yield 'error and missing start' => [true, '24h/Birthday', 'Server checks need attention'];
-        yield 'recent starts' => [false, '', 'Server checks passed'];
-        yield 'mail warning with recent starts' => [false, '', 'Check email setup', true];
+        yield 'completed jobs' => [false, '', 'Server checks passed'];
+        yield 'mail warning with completed jobs' => [false, '', 'Check email setup', true];
         yield 'mail and cron' => [false, '96h/Database', 'Review scheduled jobs', true];
         yield 'mail and basic error' => [true, '', 'Server checks need attention', true];
     }
@@ -80,7 +117,7 @@ final class LaunchReadinessTest extends TestCase
         $launch_readiness_completed = 0;
         $launch_readiness_total = 1;
         $launch_needs_attention = $bServerError;
-        $cron_starts_to_review = $sJobs;
+        $cron_runs_to_review = $sJobs;
         $email_needs_review = $bMailReview;
         $launch_readiness_checks = [[
             'is_complete' => false,
@@ -112,7 +149,7 @@ final class LaunchReadinessTest extends TestCase
         $this->assertStringContainsString($sStatus, $oDocument->textContent);
         $this->assertStringContainsString('0 of 1 setup checks complete.', $oDocument->textContent);
         if ($sJobs !== '') {
-            $this->assertStringContainsString('No recent start recorded for ' . $sJobs, $oDocument->textContent);
+            $this->assertStringContainsString('Check the latest run for ' . $sJobs, $oDocument->textContent);
             $this->assertStringContainsString('Review scheduled jobs', $oDocument->textContent);
             $this->assertSame(
                 'admin123/info/launchreadiness',
@@ -120,7 +157,7 @@ final class LaunchReadinessTest extends TestCase
             );
             $this->assertStringNotContainsString('Server checks passed', $oDocument->textContent);
         } else {
-            $this->assertStringNotContainsString('No recent start recorded', $oDocument->textContent);
+            $this->assertStringNotContainsString('Check the latest run', $oDocument->textContent);
         }
         if ($bMailReview) {
             $this->assertStringNotContainsString('Server checks passed', $oDocument->textContent);

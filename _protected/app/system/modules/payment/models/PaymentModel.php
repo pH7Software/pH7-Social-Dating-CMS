@@ -210,7 +210,7 @@ class PaymentModel extends UserCoreModel
      * Allow every signup seven full days before comparing the two preceding weeks.
      * Only aggregate counts leave the database. A second payment cannot add another member.
      *
-     * @return list<object>
+     * @return array{0: object, 1: object}
      */
     public function getFirstWeekPayPalActivity(\DateTimeImmutable $oToday): array
     {
@@ -227,7 +227,7 @@ class PaymentModel extends UserCoreModel
                 AND p.created_at >= m.joinDate AND p.completed_at >= p.created_at
                 AND p.completed_at < DATE_ADD(m.joinDate, INTERVAL 7 DAY)
             WHERE m.profileId <> :ghost AND m.joinDate >= :start AND m.joinDate < :end
-            GROUP BY week_start ORDER BY week_start"
+            GROUP BY week_start"
         );
         $rStmt->execute([
             'split' => $sLater,
@@ -238,10 +238,16 @@ class PaymentModel extends UserCoreModel
             'start' => $sEarlier,
             'end' => $oToday->modify('-7 days')->format('Y-m-d')
         ]);
-        $aRows = $rStmt->fetchAll(\PDO::FETCH_OBJ);
+        $aByWeek = array_column($rStmt->fetchAll(\PDO::FETCH_OBJ), null, 'week_start');
         Db::free($rStmt);
 
-        return $aRows;
+        // GROUP BY omits weeks without registrations. Keep both dates in chronological order.
+        $aWeeks = [];
+        foreach ([$sEarlier, $sLater] as $sStart) {
+            $aWeeks[] = $aByWeek[$sStart] ?? (object)['week_start' => $sStart, 'signups' => 0, 'payers' => 0];
+        }
+
+        return $aWeeks;
     }
 
     public function getPayPalCheckout(string $sCheckoutReference): ?\stdClass

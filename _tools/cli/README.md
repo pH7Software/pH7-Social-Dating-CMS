@@ -38,21 +38,20 @@ schedulers, backups, and providers still require the launch checklist.
 
 ### Detect missed scheduled jobs
 
-The admin dashboard names jobs without a recent recorded start. Select
-**Review start times** to see the last start in UTC or a suggested check.
-A new installation can show this notice until the first scheduled runs.
+The admin dashboard lists jobs without a recent start or a matching finish.
+Select **Check start and finish records** for each job’s UTC start time and
+next step. A job may still be running. After installation or upgrade, allow
+each job to finish once on the new code. Check the job log before retrying.
 The setup checklist tracks site configuration separately.
 
-Open **Admin → Launch readiness** or run the report on the server that handles
-the cron requests. Check the UTC start times for `24h/Birthday` and the three
-96-hour jobs, `BannedIp`, `Database` and `General`. A start means the request
-passed the delay check. Verify job output separately, especially before relying
-on a backup or email delivery.
+Open **Admin → Launch readiness** on the server that handles the cron requests
+or use the [completion check](#check-that-jobs-reached-the-end) below. Verify
+job output separately, especially backups and email delivery.
 
-On a new site, allow the [documented jobs](../../docs/QUICK_START.md#7-configure-cron)
-to start once. Missing, unreadable, invalid, future or overdue times produce
-warnings by default. To have your monitoring service alert on a non-zero exit
-code after setup, schedule this read-only command independently of the web jobs:
+The [four standard jobs](../../docs/QUICK_START.md#7-configure-cron) run on
+24-hour or 96-hour schedules. The default CLI report warns when start times
+are missing, unreadable, invalid, in the future or overdue. To monitor starts
+alone, schedule this read-only command independently of the web jobs:
 
 ```console
 php _tools/cli/ph7cms health:report --require-recent-cron --json

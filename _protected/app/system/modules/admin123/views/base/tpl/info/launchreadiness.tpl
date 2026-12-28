@@ -25,7 +25,7 @@
             </ul>
             <div class="panel-footer">
                 <p>{lang 'Run the same health report from the installation root to check your command-line PHP environment.'}</p>
-                <p><code>php _tools/cli/ph7cms health:report</code></p>
+                <p><code>php _tools/cli/ph7cms health:report --require-completed-cron</code></p>
                 <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/20.x/_tools/cli/README.md#operator-health-report">{lang 'CLI health report guide'}</a>
             </div>
         </section>
@@ -41,7 +41,10 @@
                 {if $launch_signup_url}
                     <div class="form-group">
                         <label for="launch-signup-url">{lang 'Public signup link'}</label>
-                        <p id="launch-signup-help">{lang 'Test this link in a private browser window before sharing it with new members.'}</p>
+                        <p id="launch-signup-help">
+                            {lang 'Open this link in a private browser window and create a test account.'}
+                            {% escape($launch_signup_help) %}
+                        </p>
                         <div class="input-group">
                             <input type="text" id="launch-signup-url" class="form-control" value="{% $str->escapeAttribute($launch_signup_url) %}" aria-describedby="launch-signup-help" dir="ltr" readonly />
                             <span class="input-group-btn hidden" id="launch-copy-signup">
@@ -67,7 +70,8 @@
                     </li>
                     {if $is_mail_enabled}
                         <li class="checkbox">
-                            <label><input type="checkbox" value="messaging" aria-describedby="launch-manual-help" /> {lang 'I sent a private message and read it from the other account.'}</label>
+                            <label><input type="checkbox" value="messaging" aria-describedby="launch-manual-help launch-message-help" /> {lang 'I sent a private message and read it from the other account.'}</label>
+                            <div id="launch-message-help">{% escape($launch_message_help) %}</div>
                             {if $is_payment_enabled}
                                 <div><a href="{{ $design->url('payment', 'admin', 'membershiplist') }}">{lang 'Memberships List'}</a></div>
                             {/if}
