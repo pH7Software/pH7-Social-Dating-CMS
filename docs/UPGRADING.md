@@ -38,10 +38,21 @@ when preparing a fresh installation.
 ## 20.3.0 from 20.2.x
 
 The database schema stays at `1.6.7`. No SQL migration is required from 20.2.0.
-Restore a complete backup on a private staging site first. Keep your configuration,
-database, uploaded files and separate custom theme together. Install the
-[20.3.0 package](RELEASE_NOTES_20.3.0.md) on that copy, keep the installer blocked
-or removed and clear application and compiled template caches.
+Restore a complete backup on a private staging site first. Install the
+[20.3.0 package](RELEASE_NOTES_20.3.0.md) there with `_install/` removed or blocked.
+
+Before you open the homepage, check both files from the staging installation.
+The ZIP leaves them out because the installer creates them for each site.
+
+- `_constants.php` in the site root tells PHP where to find the protected directory.
+  If you moved the site, check that `PH7_PATH_PROTECTED` points to the staging copy.
+- `_protected/app/configs/config.ini` holds the site configuration. Verify that
+  it uses the staging database before signing in.
+
+Keep the uploaded files, custom theme and local module settings from the same
+backup. Clear application and compiled template caches. If the homepage reports
+a missing `_constants.php`, restore it from that backup and check PHP can read
+it. Keep the installer disabled.
 
 Check the signed-out homepage **before** opening Smart Design Studio. Compare
 your translated headings, sign-in and signup buttons, and footer with the
