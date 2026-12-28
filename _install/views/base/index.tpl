@@ -29,7 +29,7 @@
                 />
             </p>
             <p>
-                <button type="submit" name="install_access_submit" value="1" class="btn btn-primary btn-lg">
+                <button type="submit" name="install_access_submit" value="1" class="action">
                     {$LANG.next}
                 </button>
             </p>
@@ -48,7 +48,7 @@
         <p>{$LANG.requirements2_desc}</p>
     {/if}
 
-    <a href="{$smarty.const.PH7_URL_SLUG_INSTALL}license" class="btn btn-primary btn-lg">{$LANG.next}</a>
+    <a href="{$smarty.const.PH7_URL_SLUG_INSTALL}license" class="action">{$LANG.next}</a>
 {/if}
 
 {include file="inc/footer.tpl"}

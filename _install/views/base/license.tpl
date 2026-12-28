@@ -24,7 +24,7 @@
 
     <p>
         <button type="submit" name="license_agreements_submit" id="next_btn" value="1"
-            class="btn btn-primary btn-lg">{$LANG.next}</button>
+            class="action">{$LANG.next}</button>
     </p>
 </form>
 

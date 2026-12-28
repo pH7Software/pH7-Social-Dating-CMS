@@ -16,7 +16,7 @@
         </p>
         <p class="bold">{$LANG.base_niche_desc}</p>
         <p>
-            <button type="submit" name="niche_submit" value="base" class="btn btn-primary btn-lg">{$LANG.go_social_dating}</button>
+            <button type="submit" name="niche_submit" value="base" class="action">{$LANG.go_social_dating}</button>
         </p>
     </section>
 
@@ -30,7 +30,7 @@
         </p>
         <p class="bold">{$LANG.zendate_niche_desc}</p>
         <p>
-            <button type="submit" name="niche_submit" value="zendate" class="btn btn-primary btn-lg">{$LANG.go_social}</button>
+            <button type="submit" name="niche_submit" value="zendate" class="action">{$LANG.go_social}</button>
         </p>
     </section>
 
@@ -46,7 +46,7 @@
             {$LANG.datelove_niche_desc}
         </p>
         <p>
-            <button type="submit" name="niche_submit" value="datelove" class="btn btn-primary btn-lg">{$LANG.go_dating}</button>
+            <button type="submit" name="niche_submit" value="datelove" class="action">{$LANG.go_dating}</button>
         </p>
     </section>
 
