@@ -58,34 +58,29 @@ if (!empty($sLinkHoverColor)) {
 }
 
 // Keep the theme's gradient and form styles until the owner chooses a complete palette.
-$sButtonColor = DbConfig::getSetting('buttonColor', '');
-if ($sButtonColor !== '') {
-    $sButtonText = DbConfig::getSetting('buttonTextColor', '');
-    $sButtonHover = DbConfig::getSetting('buttonHoverColor', '');
-    if (preg_match('/^#[0-9a-f]{6}$/iD', $sButtonColor)
-        && preg_match('/^#[0-9a-f]{6}$/iD', $sButtonText)
-        && preg_match('/^#[0-9a-f]{6}$/iD', $sButtonHover)
-    ) {
-        $aButtons = DesignPaletteCore::buttonColours($sButtonColor, $sButtonText, $sButtonHover);
-        $sButtons = 'body :is(.btn-primary, .btn-success, form button[type="submit"]:not(.btn), footer .ft_copy p a)';
-        // General Settings works on the original layout even without the Studio stylesheet.
-        echo 'body:not(.ph7-studio) footer .ft_copy p a {display: inline-flex; align-items: center; ' .
-            'min-height: 36px; padding: .3em .8em; margin-inline-start: .25em; border-radius: 999px; ' .
-            'font-weight: 600; text-decoration: none}';
-        printf(
-            '%s {background: %s !important; border-color: %s !important; color: %s !important; text-shadow: none; filter: none !important}',
-            $sButtons,
-            $sButtonColor,
-            $sButtonColor,
-            $aButtons['label']
-        );
-        printf('%s :is(strong, span, i) {color: inherit !important}', $sButtons);
-        printf(
-            '%s:is(:hover, :focus-visible, :active):not(:disabled):not(.disabled) ' .
-            '{background: %s !important; border-color: %s !important; filter: none}',
-            $sButtons,
-            $aButtons['hover'],
-            $aButtons['hover']
-        );
+$aButtons = DesignStudioCore::siteButtonTokens();
+if ($aButtons) {
+    // Studio loads last. Override its button tokens locally, leaving the rest of the theme alone.
+    $sButtons = 'body :is(.btn-primary, .btn-success, form button[type="submit"]:not(.btn), footer .ft_copy p a)';
+    echo $sButtons, ' {';
+    foreach ($aButtons as $sName => $sValue) {
+        printf('--ph7-%s: %s;', $sName, $sValue);
     }
+    echo '}body.ph7-studio footer .ft_copy p a {' .
+        '--ph7-credit-text: var(--ph7-on-primary); --ph7-credit-bg: var(--ph7-primary)}';
+    printf(
+        '%s {background: %s !important; border-color: %s !important; color: %s !important; text-shadow: none; filter: none !important}',
+        $sButtons,
+        $aButtons['primary'],
+        $aButtons['primary'],
+        $aButtons['on-primary']
+    );
+    printf('%s :is(strong, span, i) {color: inherit !important}', $sButtons);
+    printf(
+        '%s:is(:hover, :focus-visible, :active):not(:disabled):not(.disabled) ' .
+        '{background: %s !important; border-color: %s !important; filter: none}',
+        $sButtons,
+        $aButtons['primary-dark'],
+        $aButtons['primary-dark']
+    );
 }

@@ -5,6 +5,8 @@
 Sign in with the original administrator account. Open **Setting → Customisation** (also under
 **General → Customisation**) and choose **Use custom colors** for primary buttons. Pick the background, text
 and hover colours, then save. Check sign-in, signup and the footer credit.
+This works with your existing homepage, including a published Studio design.
+For example, you can use gold for signup and keep your navigation and links blue.
 The stylesheet address changes with the palette, so visitors can see the new
 colours on their next page load. If the label is difficult to read, the
 renderer adjusts its colour and, when needed, the hover shade to maintain
