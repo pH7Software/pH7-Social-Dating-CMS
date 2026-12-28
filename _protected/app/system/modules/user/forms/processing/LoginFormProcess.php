@@ -92,7 +92,10 @@ class LoginFormProcess extends Form implements LoginableForm
 
         $oRememberMe = new RememberMeCore;
         if ($oRememberMe->isEligible($this->session)) {
-            $oRememberMe->enableSession($oUserData);
+            $oCurrentUser = $this->oUserModel->readCurrentProfile((int)$iProfileId);
+            if ($oCurrentUser) {
+                $oRememberMe->enableSession($oCurrentUser);
+            }
         }
         unset($oRememberMe);
 
