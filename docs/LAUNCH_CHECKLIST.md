@@ -132,6 +132,16 @@ you serve.
       approvals, open **Review members** for each week. The list should include
       only members from that week who still need your approval. Return to the
       report after approval and check that the count dropped by one.
+- [ ] Open **Revenue and reliability check** on the admin dashboard. It only
+      appears when there is something to review. Under **Setting → General →
+      Registration**, set **Dashboard approval reminder** to 1, 5, 10 or 25
+      pending applications, or hide the reminder. The default is 1. Only manual
+      approvals from the two reporting weeks count. This changes the reminder
+      alone. Confirm the statistics and checkout warnings still work when paused.
+- [ ] On a paid site, follow **Review upcoming expiries by plan**. Pick a plan
+      and compare the next seven days with confirmed renewals and cancellations.
+      Expiring access can include manual assignments. Record a payment only
+      once its status and amount are confirmed by the provider.
 - [ ] Bounces and abuse complaints go to monitored mailboxes.
 - [ ] Unsubscribe behavior is tested for promotional/newsletter messages.
 

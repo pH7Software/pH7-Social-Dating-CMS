@@ -464,6 +464,10 @@ function auditAdminJourneys(string $sBaseUrl): void
             assertJourneyResponse('admin ' . $sAction, $aReport, ['marker' => 'site-statistics-title'], false);
             $oReport = htmlXPath($aReport['body']);
             $oToday = assertRegistrationCounts($oReport, $sAction);
+            $iReviews = $oReport->evaluate('count(//section[@id="owner-review"]//a[contains(@href, "#pending-activations")])');
+            if ($iReviews !== ($sAction === 'index' ? 1.0 : 0.0)) {
+                fail('The owner check should link to pending applications only on the dashboard.');
+            }
             if ($sAction === 'stat') {
                 assertApprovalWeeks($oReport, $oToday, $sBaseUrl, $sAdminCookie);
             }
@@ -751,7 +755,8 @@ function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $
 {
     $sSettings = $sBaseUrl . '/admin123/setting/general';
     $aRestore = [
-        'button_style' => $oSettings->evaluate('string(//select[@name="button_style"]/option[@selected]/@value)') ?: 'theme'
+        'button_style' => $oSettings->evaluate('string(//select[@name="button_style"]/option[@selected]/@value)') ?: 'theme',
+        'owner_approval_threshold' => $oSettings->evaluate('string(//select[@name="owner_approval_threshold"]/option[@selected]/@value)') ?: '1'
     ];
     foreach (['headline', 'signup_title', 'login_button_label', 'signup_button_label', 'button_color', 'button_text_color', 'button_hover_color'] as $sField) {
         $aRestore[$sField] = $oSettings->evaluate(sprintf('string(//input[@name="%s"]/@value)', $sField));
@@ -762,6 +767,7 @@ function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $
         'login_button_label' => 'Sign in & post',
         'signup_button_label' => 'Join the photo club',
         'button_style' => 'custom',
+        'owner_approval_threshold' => 'off',
         'button_color' => '#185049',
         'button_text_color' => '#ffffff',
         'button_hover_color' => '#153a48'
@@ -803,7 +809,21 @@ function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $
         }
 
         $aFresh = request($sSettings, $sAdminCookie);
-        saveOwnerAppearance($sSettings, $sAdminCookie, htmlXPath($aFresh['body']), $aRestore);
+        $oFresh = htmlXPath($aFresh['body']);
+        $sReminder = 'string(//select[@name="owner_approval_threshold"]/option[@selected]/@value)';
+        if ($oFresh->evaluate($sReminder) !== 'off') {
+            fail('The owner could not pause the dashboard approval reminder.');
+        }
+        $aDashboard = request($sBaseUrl . '/admin123/main/index', $sAdminCookie);
+        assertJourneyResponse('custom dashboard', $aDashboard, ['marker' => 'site-statistics-title'], false);
+        if (str_contains($aDashboard['body'], '#pending-activations')) {
+            fail('The paused approval reminder still appears on the dashboard.');
+        }
+        saveOwnerAppearance($sSettings, $sAdminCookie, $oFresh, $aRestore);
+        if ($aRestore['owner_approval_threshold'] === '1') {
+            $aRestoredDashboard = request($sBaseUrl . '/admin123/main/index', $sAdminCookie);
+            assertJourneyResponse('restored approval reminder', $aRestoredDashboard, ['marker' => '#pending-activations'], false);
+        }
         $aAfter = request($sBaseUrl . '/', $sGuest);
         $aSignup = request($sBaseUrl . '/signup', $sGuest);
         assertJourneyResponse('restored homepage', $aAfter, ['marker' => $sBefore], false);

@@ -65,6 +65,14 @@
                     {/if}
                 </li>
             </ul>
+            {if $payment_readiness['paid_membership']}
+                <p>
+                    <a href="{{ $design->url('payment', 'admin', 'membershiplist') }}#membership-expiries">
+                        {lang 'Review upcoming expiries by plan'}
+                    </a>
+                    {lang 'Check confirmed payments and automatic renewals before contacting anyone.'}
+                </p>
+            {/if}
             {if $payment_readiness['show_signup_report']}
                 <a href="{{ $design->url('payment', 'admin', 'membershiplist') }}?days=30#first-week-payments">
                     {lang 'Compare first-week PayPal payments from new members'}
