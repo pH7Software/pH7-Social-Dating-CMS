@@ -4,7 +4,12 @@
  * License:       MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
  */
 
+* {
+    box-sizing: border-box;
+}
+
 body {
+    margin: 0;
     background: #f3f5fa;
     color: #27344b;
     font: 16px/1.55 system-ui, sans-serif;
@@ -49,6 +54,7 @@ h1 {
 
 h1 img {
     height: 32px;
+    vertical-align: middle;
 }
 
 h2 {
@@ -63,7 +69,7 @@ progress {
 }
 
 p, .languages, .installer-access-commands {
-    margin-bottom: 20px;
+    margin: 0 0 20px;
 }
 
 a {
@@ -78,9 +84,16 @@ a {
     gap: 12px;
 }
 
-.languages a, .btn {
+.languages a, .action {
+    display: inline-block;
+    max-width: 100%;
+    border: 0;
+    font-family: inherit;
+    line-height: 1.5;
+    cursor: pointer;
+    text-align: center;
     border-radius: 8px;
-    padding: 10px 16px;
+    padding: 11px 16px;
     white-space: normal;
     font-size: 16px;
     font-weight: 600;
@@ -91,13 +104,12 @@ a {
     background: #f1effb;
 }
 
-.languages a[aria-current], .btn-primary {
+.languages a[aria-current], .action {
     color: white;
-    border-color: #5639af;
     background: #5639af;
 }
 
-.btn-primary:hover, .btn-primary:focus, .languages a:hover {
+.action:hover, .action:focus, .languages a:hover {
     background: #402588;
     color: white;
 }
@@ -109,6 +121,9 @@ a {
 
 fieldset {
     min-width: 0;
+    border: 0;
+    margin: 0;
+    padding: 0;
 }
 
 label {
@@ -126,7 +141,13 @@ label {
     margin-top: 6px;
 }
 
-input:not([type=checkbox]), iframe {
+input {
+    font: inherit;
+    color: inherit;
+    margin: 0;
+}
+
+input:not([type=checkbox], [type=hidden]), iframe {
     display: block;
     width: 100%;
     margin-top: 6px;
@@ -173,9 +194,7 @@ input[type=checkbox] + label {
 }
 
 .installer-access-commands code {
-    white-space: normal;
-    color: inherit;
-    background: none;
+    font-size: 0.9em;
 }
 
 .error, .mandatory {

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" data-audit-status="pending">
+<meta charset="utf-8">
+<title>Installer access check</title>
+<iframe title="Installer" src="../_install/?a=index"></iframe>
+<script>
+    const frame = document.querySelector('iframe');
+    window.addEventListener('load', () => {
+        const page = frame.contentDocument;
+        const token = page.querySelector('input[name="install_access_token"]');
+        const next = page.querySelector('button[name="install_access_submit"]');
+        const failures = [];
+        if (!token || !next) {
+            failures.push('missing access form');
+        } else {
+            for (const width of [320, 1200]) {
+                frame.width = width;
+                const root = page.documentElement;
+                if (root.scrollWidth > root.clientWidth || token.offsetWidth > token.parentElement.clientWidth) {
+                    failures.push('form overflow at ' + width);
+                }
+                if (token.offsetHeight < 44 || next.offsetHeight < 44 || next.scrollWidth > next.clientWidth) {
+                    failures.push('control size at ' + width);
+                }
+            }
+        }
+        document.documentElement.dataset.auditFailures = failures.join(', ');
+        document.documentElement.dataset.auditStatus = failures.length ? 'failed' : 'passed';
+    });
+</script>
+</html>

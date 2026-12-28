@@ -18,7 +18,7 @@
         </p>
 
         <p>
-            <button type="submit" class="btn btn-primary btn-lg">{$LANG.next}</button>
+            <button type="submit" class="action">{$LANG.next}</button>
         </p>
     </fieldset>
 </form>
