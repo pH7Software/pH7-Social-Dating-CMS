@@ -16,15 +16,41 @@ use PH7\Framework\Session\Session;
 use PH7\UserController;
 use PH7\UserCore;
 use PH7\UserCoreModel;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class UserLoginTest extends TestCase
 {
-    public function testLoginReturnsOnlyTheAuthenticatedMemberIdentity(): void
+    public static function accountCases(): array
     {
+        return [
+            'eligible member' => [true, '0', true, true],
+            'unverified account' => [true, '0', 'Pending activation', false],
+            'banned account' => [true, '0', 'Banned', false],
+            'second factor required' => [true, '1', true, false],
+            'missing second factor status' => [true, null, true, false],
+            'missing profile' => [false, '0', true, false],
+            'incorrect credentials' => [true, '0', true, false, false],
+            'different member' => [true, '0', true, false, true, 'other@example.com']
+        ];
+    }
+
+    #[DataProvider('accountCases')]
+    public function testOnlyEligibleMembersReceiveASession(
+        bool $bHasProfile,
+        ?string $sTwoFactor,
+        bool|string $mStatus,
+        bool $bAllowed,
+        bool $bValidLogin = true,
+        string $sEmail = 'member@example.com'
+    ): void {
         require_once PH7_PATH_SYS_MOD . 'api/controllers/MainController.php';
         require_once PH7_PATH_SYS_MOD . 'api/controllers/UserController.php';
-        $oProfile = (object)['email' => 'member@example.com', 'profileId' => 42];
+        $oProfile = $bHasProfile ? (object)[
+            'email' => $sEmail,
+            'profileId' => 42,
+            'isTwoFactorAuth' => $sTwoFactor
+        ] : false;
         $oRest = $this->createMock(Rest::class);
         $oRest->method('getRequestMethod')->willReturn('POST');
         $oRest->method('getBody')->willReturn(json_encode([
@@ -32,20 +58,29 @@ final class UserLoginTest extends TestCase
             'password' => 'test-password',
             'extra' => 'unrelated field'
         ], JSON_THROW_ON_ERROR));
-        $oRest->expects(self::once())->method('response')->with(self::callback(
-            static fn (string $sBody): bool => json_decode($sBody, true, 512, JSON_THROW_ON_ERROR) === [
-                'status' => 'success',
-                'profile_id' => 42,
-                'email' => 'member@example.com'
-            ]
-        ));
+        $oRest->expects(self::once())->method('response')->willReturnCallback(
+            static function (string $sBody, int $iCode = 200) use ($bAllowed): void {
+                $aResult = json_decode($sBody, true, 512, JSON_THROW_ON_ERROR);
+                if ($bAllowed) {
+                    self::assertSame(200, $iCode);
+                    self::assertSame(['status' => 'success', 'profile_id' => 42, 'email' => 'member@example.com'], $aResult);
+                } else {
+                    self::assertSame(400, $iCode);
+                    self::assertSame('failed', $aResult['status']);
+                    self::assertArrayNotHasKey('profile_id', $aResult);
+                    self::assertArrayNotHasKey('email', $aResult);
+                }
+            }
+        );
 
-        $oModel = $this->createStub(UserCoreModel::class);
-        $oModel->method('login')->willReturn(true);
+        $oModel = $this->createMock(UserCoreModel::class);
+        $oModel->method('login')->willReturn($bValidLogin);
         $oModel->method('getId')->willReturn(42);
-        $oModel->method('readProfile')->willReturn($oProfile);
+        $oModel->expects(self::never())->method('readProfile');
+        $oModel->expects($bValidLogin ? self::once() : self::never())->method('readCurrentProfile')->with(42)->willReturn($oProfile);
         $oUser = $this->createMock(UserCore::class);
-        $oUser->expects(self::once())->method('setAuth')->with($oProfile, $oModel);
+        $oUser->method('checkAccountStatus')->willReturn($mStatus);
+        $oUser->expects($bAllowed ? self::once() : self::never())->method('setAuth')->with($oProfile, $oModel);
 
         $oController = new class($oRest, $oModel, $oUser, $this->createStub(Session::class)) extends UserController {
             public function __construct(Rest $oRest, UserCoreModel $oModel, UserCore $oUser, Session $oSession)

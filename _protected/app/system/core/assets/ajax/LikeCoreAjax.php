@@ -66,8 +66,13 @@ class LikeCoreAjax
      */
     private function initialize(): void
     {
-        $this->oLikeModel = new LikeCoreModel();
-        $this->sKey = $this->oHttpRequest->post('key');
+        $sKey = $this->oHttpRequest->post('key');
+        if (!is_string($sKey) || trim($sKey) === '' || mb_strlen($sKey) > 191) {
+            Http::setHeadersByCode(StatusCode::BAD_REQUEST);
+            exit('-1');
+        }
+
+        $this->sKey = $sKey;
         $this->iVote = (int)$this->oHttpRequest->post('vote');
         $this->sLastIp = Ip::get();
 
@@ -76,6 +81,7 @@ class LikeCoreAjax
             exit('Forbidden');
         }
 
+        $this->oLikeModel = new LikeCoreModel();
         $this->select();
     }
 

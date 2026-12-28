@@ -69,11 +69,12 @@ class ProfileController extends ProfileBaseController
 
             $aData = $this->getFilteredData($oUser, $oFields);
 
+            $sMatchSex = GenderTypeUserCore::filterMatchSex((string)$oUser->matchSex);
             $this->view->page_title = t(
                 'Meet %0%. A %1% looking for %2% - %3% years - %4% - %5% %6%',
                 $aData['first_name'],
                 t($oUser->sex),
-                t($oUser->matchSex),
+                t($sMatchSex),
                 $aData['age'],
                 t($aData['country']),
                 $aData['city'],
@@ -116,8 +117,8 @@ class ProfileController extends ProfileBaseController
             $this->view->last_name = $aData['last_name'];
             $this->view->middle_name = $aData['middle_name'];
             $this->view->sex = $oUser->sex;
-            $this->view->match_sex = $oUser->matchSex;
-            $this->view->match_sex_search = str_replace(['[code]', ','], '&amp;sex[]=', '[code]' . $oUser->matchSex);
+            $this->view->match_sex = $sMatchSex;
+            $this->view->match_sex_search = GenderTypeUserCore::getMatchSearch($sMatchSex);
             $this->view->age = $aData['age'];
             $this->view->country = t($aData['country']);
             $this->view->country_code = $aData['country'];
