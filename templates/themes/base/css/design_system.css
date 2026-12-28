@@ -626,7 +626,30 @@ footer .ft_copy p {
 footer .ft_copy p a {
     display: inline-flex;
     align-items: center;
+    gap: .4em;
     min-height: 36px;
+    margin-inline-start: .25em;
+    padding: .3em .8em;
+    border-radius: var(--ph7-radius-sm, 8px);
+    background: rgba(255, 255, 255, .1);
+    border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+    color: inherit;
+    line-height: 1.35;
+    vertical-align: middle;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+footer .ft_copy p a::after {
+    content: "↗" / "";
+    font-size: 1em;
+    line-height: 1;
+}
+
+footer .ft_copy p a:hover,
+footer .ft_copy p a:focus-visible {
+    background: color-mix(in srgb, currentColor 14%, transparent);
+    border-color: currentColor;
 }
 
 footer [role="contentinfo"] .bottom_nav > a,

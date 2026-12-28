@@ -80,7 +80,7 @@ final class DesignStudioCore
                 $oCache->put($aLive);
             }
             // A persisted cache entry can predate a newly introduced optional control.
-            self::$aLive = $aLive ? self::withButtons($aLive + self::DEFAULTS) : [];
+            self::$aLive = $aLive ? ($aLive + self::DEFAULTS) : [];
         }
 
         return self::$aLive;
@@ -97,10 +97,31 @@ final class DesignStudioCore
         return self::siteButtons() + $aDesign;
     }
 
+    /**
+     * Scope the site colours to buttons. Studio also uses its primary colour for
+     * badges, checkbox accents and other surfaces that should retain the theme.
+     *
+     * @return array<string,string>
+     */
+    public static function siteButtonTokens(): array
+    {
+        $aColors = self::siteButtons();
+        if (!$aColors) {
+            return [];
+        }
+        $aButtons = DesignPaletteCore::buttonColours($aColors['button'], $aColors['label'], $aColors['hover']);
+
+        return [
+            'primary' => $aButtons['button'],
+            'on-primary' => $aButtons['label'],
+            'primary-dark' => $aButtons['hover']
+        ];
+    }
+
     /** Invalidate the browser's CSS cache when any of the three admin colours changes. */
     public static function colourVersion(): string
     {
-        return substr(hash('sha256', implode(',', self::siteButtons())), 0, 12);
+        return substr(hash('sha256', 'buttons-v2,' . implode(',', self::siteButtons())), 0, 12);
     }
 
     public static function theme(string $sDefault): string
