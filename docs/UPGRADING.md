@@ -35,13 +35,26 @@ from the project root using the same PHP version as your web server. Check the
 installer separately with `composer --working-dir=_install check-platform-reqs --lock --no-dev`
 when preparing a fresh installation.
 
-## Moving to a build with Smart Design Studio
+## 20.3.0 from 20.2.x
 
-On installations upgrading from 20.2.0, keep the existing template selection,
-translated headings and custom assets. The optional Studio settings use the
-existing settings table. Follow the [staging design checks](SMART_DESIGN_STUDIO.md#keeping-a-customised-2020-homepage)
-before publishing a new appearance. Review any theme overrides of the shared
-layout, visitor forms, member profiles, mail, discussion and membership views.
+The database schema stays at `1.6.7`. No SQL migration is required from 20.2.0.
+Restore a complete backup on a private staging site first. Keep your configuration,
+database, uploaded files and separate custom theme together. Install the
+[20.3.0 package](RELEASE_NOTES_20.3.0.md) on that copy, keep the installer blocked
+or removed and clear application and compiled template caches.
+
+Check the signed-out homepage **before** opening Smart Design Studio. Compare
+your translated headings, sign-in and signup buttons, and footer with the
+original on a phone and a desktop. You can keep your current layout. Follow
+the [staging design checks](SMART_DESIGN_STUDIO.md#keeping-a-customised-2020-homepage)
+to try a draft and restore the previous design.
+
+Review any overrides of the shared layout, visitor forms, profiles, mail,
+discussion and membership views. Check activation, a first message and reply,
+moderation and plan permissions using separate test accounts. Confirm support
+for 20.3.0 with each optional module author before upgrading a site that depends
+on that module. To roll back the upgrade, restore the matching application,
+database and files together.
 
 ## 20.2.0 from 20.1.x
 
