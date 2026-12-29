@@ -455,8 +455,33 @@ class Gzip
 
         for ($i = 0, $iCountHit = count($aHit[0]); $i < $iCountHit; $i++) {
             $this->sContents = str_replace($aHit[0][$i], '', $this->sContents);
-            $this->sContents .= File::EOL . $this->oFile->getUrlContents($aHit[1][$i] . $aHit[2][$i]);
+            $this->sContents .= File::EOL . $this->readCssImport($aHit[1][$i] . $aHit[2][$i]);
         }
+    }
+
+    /** Load inherited theme CSS locally so a single PHP worker never waits for itself. */
+    private function readCssImport(string $sUrl): string
+    {
+        $sThemeUrl = PH7_URL_ROOT . PH7_LAYOUT . PH7_TPL;
+        if (!str_starts_with($sUrl, $sThemeUrl)) {
+            return (string)$this->oFile->getUrlContents($sUrl);
+        }
+
+        $sRelative = substr($sUrl, strlen($sThemeUrl));
+        if ($this->normalizeRelativePath($sRelative) !== $sRelative || !str_ends_with($sRelative, '.css')) {
+            return '';
+        }
+
+        $sPath = realpath(PH7_PATH_TPL . $sRelative);
+        if ($sPath !== false && File::isPathInsideDirectory($sPath, PH7_PATH_TPL) && is_file($sPath)) {
+            $sCss = $this->oFile->getFile($sPath);
+            if (is_string($sCss)) {
+                return $sCss;
+            }
+        }
+
+        $this->logStaticFileLoadFailure($sUrl);
+        return '';
     }
 
     protected function getSubJsFile(): void

@@ -1133,6 +1133,12 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
         if (!str_contains($aResult['body'], 'sample-login-email')) {
             fail('The mobile homepage did not show the welcome layout for ' . $sTheme);
         }
+        // Exercise the bundled CSS on the same single-worker server as the installer.
+        $sCssUrl = $sBaseUrl . '/asset/gzip/?t=css&d=templates/themes/' . $sTheme . '/css/&f=common.css';
+        $aCss = request($sCssUrl, $sAdminCookie);
+        if ($aCss['status'] !== 200 || !str_contains($aCss['body'], 'font-family') || str_contains($aCss['body'], '@import')) {
+            fail('The shared stylesheet did not load for ' . $sTheme);
+        }
         $aBrowse = request($sSample, $sAdminCookie, ['screen' => 'browse'] + $aSample);
         assertJourneyResponse('member search theme ' . $sTheme, $aBrowse, ['marker' => 'Wellington'], false);
     }
