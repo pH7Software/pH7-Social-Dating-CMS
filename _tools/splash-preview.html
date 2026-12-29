@@ -73,7 +73,10 @@
                 <input id="preview-name" class="pfbc-textbox" type="text" placeholder="First name" autocomplete="given-name" required>
             </div>
             <div class="pfbc-element">
-                <div class="pfbc-label"><label for="preview-nickname"><strong>*</strong> Your nickname</label></div>
+                <div class="pfbc-label">
+                    <label for="preview-nickname"><strong>*</strong> Your nickname</label>
+                    <em>https://example.test/@<strong>your-nickname</strong></em>
+                </div>
                 <input id="preview-nickname" class="pfbc-textbox" type="text" placeholder="Nickname" autocomplete="nickname" required>
             </div>
             <div class="pfbc-element">
@@ -89,7 +92,7 @@
                 <div class="pfbc-checkbox">
                     <table><tr>
                         <td style="vertical-align:top"><input id="preview-terms" type="checkbox" required></td>
-                        <td><label for="preview-terms">I agree to the Terms of Service</label></td>
+                        <td><label for="preview-terms"><em>I have read and agree to the <a href="#terms">Terms of Service</a>.</em></label></td>
                     </tr></table>
                 </div>
             </div>
@@ -172,6 +175,11 @@ window.addEventListener('load', () => {
     assert(document.querySelector('#logo').scrollWidth <= logo.width + 1, 'The site name must fit inside the header.');
     assert(logo.height <= 72, 'The mobile brand header must remain compact.');
     assert(form.top + scrollY < 900, 'The signup form must remain near the opening value proposition.');
+    if (parameters.has('compact')) {
+        const join = signupBlock.querySelector('button[type=submit]').getBoundingClientRect();
+        assert(join.bottom + scrollY + 8 <= footer.top && join.height >= 44,
+            `Keep the full Join action (${join.bottom + scrollY}) clear of the footer (${footer.top}) on compact phones.`);
+    }
     const signupFields = signupBlock.querySelectorAll('#form_join_user input:not([type=checkbox],[type=hidden])');
     assert(signupFields.length === 4 && Array.from(signupFields).every(field => {
         const rect = field.getBoundingClientRect();
