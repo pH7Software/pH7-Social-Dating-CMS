@@ -405,6 +405,11 @@
         form.querySelectorAll('[data-auto]').forEach(button => button.addEventListener('click', () => {
             apply({[button.dataset.auto]: ''});
         }));
+        get('auto-palette').addEventListener('click', event => {
+            // Only reset visible palette overrides. Brand, app and site-wide button settings stay independent.
+            const colours = event.currentTarget.closest('details').querySelectorAll('[data-color]');
+            apply(Object.fromEntries(Array.from(colours, picker => [picker.dataset.color, ''])));
+        });
         get('fix').addEventListener('click', () => {
             if (!currentPalette) return;
             const palette = currentPalette[light.value];

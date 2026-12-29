@@ -924,6 +924,9 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
     $aPage = request($sUrl, $sAdminCookie);
     $sForm = '//form[@id="studio"]';
     $oPage = htmlXPath($aPage['body']);
+    if ($oPage->evaluate('count(' . $sForm . '//button[@id="studio-auto-palette" and @type="button"])') !== 1.0) {
+        fail('Studio must let owners restore automatic palette colours without submitting the form.');
+    }
     $sSample = $oPage->evaluate('string(' . $sForm . '/@data-preview)');
     if (!str_starts_with($sSample, $sBaseUrl . '/')) {
         fail('Missing local design preview.');
@@ -989,6 +992,13 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
         $sScreen = $oScreen->getAttribute('value');
         $aPreview = request($sSample, $sAdminCookie, ['screen' => $sScreen] + $aSample);
         assertJourneyResponse('design preview ' . $sScreen, $aPreview, ['marker' => '--ph7-brand:#123456'], false);
+        if ($sScreen === 'home' || $sScreen === 'signup') {
+            $oSample = htmlXPath($aPreview['body']);
+            $sFields = '//form[@id="form_join_user"]//div[contains(@class,"pfbc-element")]/input[@required and @id=//label/@for]';
+            if ($oSample->evaluate('count(' . $sFields . ')') !== 4.0) {
+                fail('The registration preview must show all four labelled signup fields.');
+            }
+        }
         if (in_array($sScreen, ['login', 'signup'], true)) {
             $sExpected = $sScreen === 'login' ? 'Login' : 'Join for free!';
             $sLabel = htmlXPath($aPreview['body'])->evaluate('normalize-space(//form[.//input[@id="sample-email"]]//button)');

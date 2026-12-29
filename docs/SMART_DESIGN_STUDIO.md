@@ -42,8 +42,10 @@ footer. Check both buttons with a mouse and keyboard.
    to change its order. Membership links depend on the payment module.
 3. Open **Colours and typography** to set page, card, text and link colours.
    Leave any field blank for a generated colour or choose **Auto** beside it
-   to remove just that override. Try a cream page with white cards and a plum
-   link. Switch the preview between light and dark. Each field shows the hex
+   to remove just that override. **Use automatic colours for this palette**
+   returns all editable palette colours to Auto in one preview. It keeps your
+   brand, accent, artwork, app colours and site-wide button overrides.
+   Switch the preview between light and dark. Each field shows the hex
    value used in the preview, including any contrast adjustment. The original
    choices stay in your draft. **Auto-Fix Contrast** copies adjusted colours
    from the current preview into the fields. Site-wide button settings take

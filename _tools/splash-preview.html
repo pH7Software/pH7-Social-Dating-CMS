@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="/templates/themes/base/css/design_system.css">
 <link rel="stylesheet" href="/templates/themes/base/css/video_splash.css">
 <link rel="stylesheet" href="/templates/themes/base/css/splash.css">
+<style>body.ph7-studio * { transition: none !important; }</style>
 </head>
 <body>
 <header>
@@ -117,6 +118,14 @@
 <div class="clear"></div>
 <script>
 const parameters = new URLSearchParams(window.location.search);
+if (parameters.has('studio')) {
+    document.body.classList.add('ph7-studio', 'studio-hero-classic');
+    document.documentElement.style.setProperty('--ph7-gap', '24px');
+    const sheet = document.createElement('link');
+    sheet.rel = 'stylesheet';
+    sheet.href = '/static/css/studio.css';
+    document.head.append(sheet);
+}
 // The phone template puts the introduction after signup, including in landscape.
 const signupBlock = document.querySelector('.splash_signup_block');
 const introBlock = document.querySelector('.pull-left');
@@ -174,11 +183,13 @@ window.addEventListener('load', () => {
         const recovery = getComputedStyle(document.querySelector('#form_login_user .bt_login_forgot a'));
         const remember = getComputedStyle(document.querySelector('.bt_login_remember label'));
         assert(recovery.color === remember.color && recovery.textDecorationLine.includes('underline'),
-            'Password recovery must stay legible on the translucent card and recognisable as a link.');
+            `Password recovery (${recovery.color}) must match the secondary text (${remember.color}) and stay underlined.`);
         const login = document.querySelector('.login_block').getBoundingClientRect();
+        const card = document.getElementById('form_login_user').getBoundingClientRect();
         const signup = signupBlock.getBoundingClientRect();
+        const heading = signupBlock.querySelector('h1').getBoundingClientRect();
         const promo = introBlock.getBoundingClientRect();
-        assert(login.right < signup.left && Math.abs(login.top - signup.top) < 1,
+        assert(login.right < signup.left && Math.abs(card.top - heading.top) <= 2 && Math.abs(card.top - login.top) < 1,
             'Sign-in must sit alongside signup at the top left.');
         assert(promo.top >= login.bottom, `The introduction starts at ${promo.top} but login ends at ${login.bottom}.`);
         assert(promo.right < signup.left, `The introduction ends at ${promo.right} but signup starts at ${signup.left}.`);
@@ -195,7 +206,7 @@ window.addEventListener('load', () => {
         assert(Math.abs(rememberBox.top + rememberBox.height / 2 - rememberLabel.top - rememberLabel.height / 2) <= 2,
             'Align the stay-signed-in checkbox with its label.');
         const helpers = document.querySelector('.bt_login_remember').getBoundingClientRect();
-        assert(login.height <= 108 && login.bottom - helpers.bottom <= 12,
+        assert(login.height <= 108 && login.bottom - helpers.bottom <= 12 && login.bottom - card.bottom < 1,
             'Keep sign-in compact without a spare row below the secondary actions.');
         assert(Math.abs(login.right - promo.right) < 1 && signup.left - login.right <= 37,
             'Align the sign-in card with the introduction and keep the columns close.');

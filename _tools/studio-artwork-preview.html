@@ -19,14 +19,18 @@
             <tr data-target="3" data-ink="border" data-paper="bg"><th>Edge</th><td></td><td></td></tr>
         </table>
     </details>
-    <label>Text <input type="text" name="design[ink]" value="#eeeeee"></label>
-    <input type="color" data-color="ink" aria-label="Text colour">
-    <small data-result="ink" data-token="text" data-adjusted="Adjusted"></small>
-    <button type="button" data-auto="ink">Automatic text</button>
-    <label>Background <input type="text" name="design[page]"></label>
-    <input type="color" data-color="page" aria-label="Background colour">
-    <small data-result="page" data-token="bg" data-adjusted="Adjusted"></small>
-    <input type="hidden" name="design[button]">
+    <details open>
+        <summary>Palette controls</summary>
+        <button type="button" id="studio-auto-palette">Use automatic colours for this palette</button>
+        <label>Text <input type="text" name="design[ink]" value="#eeeeee"></label>
+        <input type="color" data-color="ink" aria-label="Text colour">
+        <small data-result="ink" data-token="text" data-adjusted="Adjusted"></small>
+        <button type="button" data-auto="ink">Automatic text</button>
+        <label>Background <input type="text" name="design[page]"></label>
+        <input type="color" data-color="page" aria-label="Background colour">
+        <small data-result="page" data-token="bg" data-adjusted="Adjusted"></small>
+        <input type="hidden" name="design[button]" value="#fcba12">
+    </details>
     <input type="hidden" name="design[contrast]" value="theme">
     <label>Icon <input type="file" name="icon"></label>
     <label>Cover <input type="file" name="cover"></label>
@@ -114,9 +118,14 @@
             const fix = document.getElementById('studio-fix');
             check(!fix.disabled, 'contrast fix available with inherited buttons');
             fix.click();
-            check(setting('ink') === '#000000' && !setting('page') && !setting('button'), 'only explicit choices corrected');
+            check(setting('ink') === '#000000' && !setting('page') && setting('button') === '#fcba12', 'only explicit choices corrected');
             form.querySelector('[data-auto="ink"]').click();
             check(!setting('ink'), 'return to automatic text');
+            form.elements.namedItem('design[ink]').value = '#222222';
+            form.elements.namedItem('design[page]').value = '#eeeeee';
+            document.getElementById('studio-auto-palette').click();
+            check(!setting('ink') && !setting('page') && setting('primary') === '#123456'
+                && setting('button') === '#fcba12' && form.elements.icon.files.length === 1, 'reset only editable palette colours');
             preset.value = 'dating';
             preset.dispatchEvent(new Event('change'));
             check(setting('primary') === '#b02458' && setting('short') === 'My club'
