@@ -989,6 +989,13 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
         $sScreen = $oScreen->getAttribute('value');
         $aPreview = request($sSample, $sAdminCookie, ['screen' => $sScreen] + $aSample);
         assertJourneyResponse('design preview ' . $sScreen, $aPreview, ['marker' => '--ph7-brand:#123456'], false);
+        if ($sScreen === 'home' || $sScreen === 'signup') {
+            $oSample = htmlXPath($aPreview['body']);
+            $sFields = '//form[@id="form_join_user"]//div[contains(@class,"pfbc-element")]/input[@required and @id=//label/@for]';
+            if ($oSample->evaluate('count(' . $sFields . ')') !== 4.0) {
+                fail('The registration preview must show all four labelled signup fields.');
+            }
+        }
         if (in_array($sScreen, ['login', 'signup'], true)) {
             $sExpected = $sScreen === 'login' ? 'Login' : 'Join for free!';
             $sLabel = htmlXPath($aPreview['body'])->evaluate('normalize-space(//form[.//input[@id="sample-email"]]//button)');
