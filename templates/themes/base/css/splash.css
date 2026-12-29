@@ -543,6 +543,11 @@ body:not(.ph7-studio) #content .splash_signup_block #form_join_user {
     }
 }
 
+#content .splash_signup_block #form_join_user .pfbc-checkbox {
+    display: flex;
+    align-items: flex-start;
+}
+
 #content .splash_signup_block #form_join_user .pfbc-checkbox label {
     display: block;
     min-height: 32px;

@@ -4292,13 +4292,17 @@ msgid "Your Postal Code:"
 msgstr ""
 
 #: _protected/app/system/modules/affiliate/forms/JoinForm.php:80
-#: _protected/app/system/modules/user/forms/JoinForm.php:61
+#: _protected/app/system/core/classes/design/UserDesignCore.php
 msgid "Terms of Service"
 msgstr ""
 
 #: _protected/app/system/modules/affiliate/forms/JoinForm.php:80
-#: _protected/app/system/modules/user/forms/JoinForm.php:61
+#: _protected/app/system/core/classes/design/UserDesignCore.php
 msgid "I have read and agree to the %0%."
+msgstr ""
+
+#: _protected/app/system/core/classes/design/UserDesignCore.php
+msgid "I agree to the %0%"
 msgstr ""
 
 #: _protected/app/system/modules/affiliate/forms/JoinForm.php:83
