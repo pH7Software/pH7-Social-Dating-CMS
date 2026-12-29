@@ -126,13 +126,13 @@ video#bgvid {
 
     /* Keep the forms and brand together on large monitors. */
     body:where(:not(.ph7-studio), .studio-hero-classic):has(> #content > .splash_signup_block) > :is(header, #content) {
-        max-width: 1200px;
+        max-width: 1140px;
     }
 
     /* Keep signup on the right and leave space for sign-in on narrow tablets. */
     body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .login_block):has(> .splash_signup_block) {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) clamp(36%, 360px, 42%);
+        grid-template-columns: minmax(0, 1fr) clamp(312px, 39%, 432px);
         grid-template-areas:
             "notice notice"
             "login join"
@@ -140,7 +140,7 @@ video#bgvid {
         /* A short landscape viewport must scroll before the introduction can overlap login. */
         grid-template-rows: auto max-content 1fr;
         align-content: start;
-        column-gap: 30px;
+        column-gap: clamp(18px, 2.5vw, 36px);
         align-items: start;
     }
 
@@ -159,7 +159,6 @@ video#bgvid {
     body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .splash_signup_block) > .login_block {
         grid-area: login;
         margin-top: 0;
-        max-width: 640px;
     }
 
     #content .login_block #form_login_user > .pfbc-element,
@@ -173,7 +172,21 @@ video#bgvid {
     }
 
     #content .login_block #form_login_user {
-        padding: .75em 1em;
+        padding: 10px 14px 6px;
+        row-gap: 4px;
+    }
+
+    /* Keep the secondary actions easy to tap without a second input-height row. */
+    #content #form_login_user .bt_login_remember label,
+    #content #form_login_user .bt_login_forgot a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 32px;
+        gap: 8px;
+        padding-block: 4px;
+        margin: 0;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
     }
 
     body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .login_block) > .splash_signup_block {
@@ -256,7 +269,7 @@ video#bgvid {
 @media (max-width: 991.98px) {
     /* Keep the password hint clear of the reveal control on narrow tablets. */
     #content .login_block #form_login_user {
-        padding: .75em;
+        padding-inline: 10px;
         column-gap: .5rem;
     }
 
@@ -289,10 +302,64 @@ video#bgvid {
 
     body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .splash_signup_block) > :is(.pull-left, .splash_signup_block) {
         float: none !important;
+        flex: none;
         width: 100%;
         max-width: 36rem;
         margin-inline: auto;
         clear: both;
+    }
+
+    /* Keep sign-in one tap away without competing with the join button. */
+    body:not(.ph7-studio) #content > .splash_signup_block {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) fit-content(42%);
+        align-items: center;
+        padding-top: 12px;
+        row-gap: 12px;
+    }
+
+    body:not(.ph7-studio) #content > .splash_signup_block > h1.red3 {
+        padding-block: 0;
+        padding-inline-end: 8px;
+    }
+
+    body:not(.ph7-studio) #content > .splash_signup_block > .login_button {
+        margin: 0;
+        margin-inline-end: 16px;
+        min-width: 0;
+    }
+
+    body:not(.ph7-studio) #content .login_button > .btn {
+        padding: 8px 12px;
+        background: transparent;
+        border: 1px solid currentColor;
+        color: inherit;
+        box-shadow: none;
+        font-size: 16px;
+    }
+
+    body:not(.ph7-studio) #content .login_button > .btn:is(:hover, :focus-visible) {
+        text-decoration: underline;
+    }
+
+    body:not(.ph7-studio) #content > .splash_signup_block > :not(h1, .login_button) {
+        grid-column: 1 / -1;
+        min-width: 0;
+    }
+
+    /* A narrow desktop browser gets the same first action as a phone. */
+    body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .login_block):has(> .splash_signup_block) {
+        display: flex;
+        flex-direction: column;
+    }
+
+    body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .splash_signup_block) > .pull-left {
+        order: 1;
+        margin-top: 20px;
+    }
+
+    body:where(:not(.ph7-studio), .studio-hero-classic) #content > .studio-sections {
+        order: 2;
     }
 
     html, body {
@@ -377,7 +444,7 @@ video#bgvid {
 
 /* The signup/login forms become frosted cards so they stay readable over photo/video backgrounds */
 #form_join_user, #form_login_user {
-    background-color: rgba(255, 255, 255, .82);
+    background-color: rgba(255, 255, 255, .94);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     border: 1px solid var(--ph7-border, rgba(0, 0, 0, .1));
@@ -413,6 +480,7 @@ video#bgvid {
 /* PFBC supplies an intrinsic input width. Fill the available width in the registration card. */
 #content #form_join_user :is(input.pfbc-textbox, input.form-control) {
     width: 100%;
+    min-height: 44px;
     max-width: 100%;
 }
 
@@ -420,13 +488,73 @@ video#bgvid {
     min-width: 0;
 }
 
-/* PFBC adds 1.8em above each field and the submit row on top of the card padding. */
+/* Give the registration heading and its first step a single card. */
+body:not(.ph7-studio) #content > .splash_signup_block {
+    padding: 0;
+    border-radius: var(--ph7-radius-lg, 16px);
+    background: var(--ph7-surface, #fff);
+    color: var(--ph7-text, #222);
+    border: 1px solid var(--ph7-border, #ddd);
+    box-shadow: var(--ph7-shadow);
+}
+
+body:not(.ph7-studio) #content > .splash_signup_block > h1.red3 {
+    margin: 0;
+    padding: 20px clamp(16px, 2vw, 24px) 6px;
+    color: inherit;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    text-shadow: none;
+    font-size: clamp(1.9rem, 1.65vw, 2.4rem);
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+
+body:not(.ph7-studio) #content .splash_signup_block #form_join_user {
+    margin: 0;
+    background: none;
+    box-shadow: none;
+    border: 0;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+/* The form library reserves label and checkbox space even when the label wraps. */
 #content .splash_signup_block #form_join_user {
-    padding-block: .85em;
+    padding: 0 clamp(16px, 2vw, 24px) 20px;
+    overflow-wrap: anywhere;
+    text-align: start;
 }
 
 #content .splash_signup_block #form_join_user :is(.pfbc-label, .pfbc-buttons) {
-    padding-top: .5em;
+    padding-top: .55em;
+}
+
+@media (max-width: 380px) {
+    header:has(#logo) {
+        padding-block: 8px;
+    }
+
+    #content .splash_signup_block #form_join_user :is(.pfbc-label, .pfbc-buttons) {
+        padding-top: 3px;
+        margin-bottom: 2px;
+    }
+}
+
+#content .splash_signup_block #form_join_user .pfbc-checkbox label {
+    display: block;
+    min-height: 32px;
+    padding-block: 6px;
+    margin: 0;
+    line-height: 1.45;
+}
+
+/* PFBC aligns the first table cell to the top, even for multi-line consent. */
+#content :is(#form_login_user .bt_login_remember, .splash_signup_block #form_join_user) .pfbc-checkbox input[type=checkbox] {
+    display: block;
+    margin-block: 7px 0;
 }
 
 #form_login_user {
@@ -506,7 +634,7 @@ video#bgvid {
 
 @media (prefers-color-scheme: dark) {
     #form_join_user, #form_login_user {
-        background-color: rgba(21, 21, 28, .82);
+        background-color: rgba(21, 21, 28, .94);
     }
 }
 

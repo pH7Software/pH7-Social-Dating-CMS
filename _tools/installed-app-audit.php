@@ -135,6 +135,12 @@ function auditPage(
                 fail('The homepage must show ' . $sFormId . ' without waiting for an entrance animation.');
             }
         }
+        foreach (['first_name', 'username', 'mail', 'password'] as $sField) {
+            $sInput = '//form[@id="form_join_user"]//input[@name="' . $sField . '" and @required and @type!="hidden"]';
+            if ($oHome->query($sInput)->length !== 1) {
+                fail('The homepage is missing a required signup field: ' . $sField);
+            }
+        }
     }
 
     if (in_array($sName, ['member login', 'affiliate login'], true)) {
