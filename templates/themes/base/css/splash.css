@@ -532,14 +532,6 @@ body:not(.ph7-studio) #content .splash_signup_block #form_join_user {
     padding-top: .55em;
 }
 
-#content .splash_signup_block #form_join_user .pfbc-checkbox label {
-    display: block;
-    min-height: 32px;
-    padding-block: 6px;
-    margin: 0;
-    line-height: 1.45;
-}
-
 @media (max-width: 380px) {
     header:has(#logo) {
         padding-block: 8px;
@@ -554,11 +546,19 @@ body:not(.ph7-studio) #content .splash_signup_block #form_join_user {
         padding-top: 3px;
         margin-bottom: 2px;
     }
+}
 
-    #content .splash_signup_block #form_join_user .pfbc-checkbox label {
-        min-height: 44px;
-        padding-block: 2px;
-    }
+#content .splash_signup_block #form_join_user .pfbc-checkbox {
+    display: flex;
+    align-items: flex-start;
+}
+
+#content .splash_signup_block #form_join_user .pfbc-checkbox label {
+    display: block;
+    min-height: 32px;
+    padding-block: 6px;
+    margin: 0;
+    line-height: 1.45;
 }
 
 /* PFBC aligns the first table cell to the top, even for multi-line consent. */

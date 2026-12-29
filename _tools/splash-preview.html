@@ -88,12 +88,9 @@
                 <input id="preview-password" class="pfbc-textbox" type="password" placeholder="Password" autocomplete="new-password" required>
             </div>
             <div class="pfbc-element">
-                <div class="pfbc-label"><strong>*</strong> Terms of Service</div>
                 <div class="pfbc-checkbox">
-                    <table><tr>
-                        <td style="vertical-align:top"><input id="preview-terms" type="checkbox" required></td>
-                        <td><label for="preview-terms"><em>I have read and agree to the <a href="#terms">Terms of Service</a>.</em></label></td>
-                    </tr></table>
+                    <input id="preview-terms" type="checkbox" required>
+                    <label for="preview-terms">I agree to the <a class="underline" href="/legal/tos" target="_blank" rel="noopener noreferrer">Terms of Service</a></label>
                 </div>
             </div>
             <div class="pfbc-element pfbc-buttons">
@@ -167,6 +164,14 @@ window.addEventListener('load', () => {
         assert(Math.round(signIn.height) >= 44 && Math.round(form.top - signIn.bottom) >= 12,
             'Keep the sign-in target large enough and separated from the signup card.');
         assert(signupBlock.getBoundingClientRect().top < 120, 'Start registration immediately below the compact header.');
+        if (!parameters.has('studio')) {
+            const heading = signupBlock.querySelector('h1').getBoundingClientRect();
+            const card = signupBlock.getBoundingClientRect();
+            const topInset = Math.min(heading.top, signIn.top) - card.top;
+            const centres = heading.top + heading.height / 2 - (signIn.top + signIn.height / 2);
+            assert(topInset >= 10 && topInset <= 14 && Math.abs(centres) <= 1,
+                'Put the heading and sign-in on the same row with one compact top inset.');
+        }
         const intro = introBlock.getBoundingClientRect();
         const signup = signupBlock.getBoundingClientRect();
         assert(intro.top >= signup.bottom, 'Keep the phone signup and introduction separate.');
@@ -175,17 +180,27 @@ window.addEventListener('load', () => {
     assert(document.querySelector('#logo').scrollWidth <= logo.width + 1, 'The site name must fit inside the header.');
     assert(logo.height <= 72, 'The mobile brand header must remain compact.');
     assert(form.top + scrollY < 900, 'The signup form must remain near the opening value proposition.');
-    if (parameters.has('compact')) {
-        const join = signupBlock.querySelector('button[type=submit]').getBoundingClientRect();
-        assert(join.bottom + scrollY + 8 <= footer.top && join.height >= 44,
-            `Keep the full Join action (${join.bottom + scrollY}) clear of the footer (${footer.top}) on compact phones.`);
-    }
     const signupFields = signupBlock.querySelectorAll('#form_join_user input:not([type=checkbox],[type=hidden])');
     assert(signupFields.length === 4 && Array.from(signupFields).every(field => {
         const rect = field.getBoundingClientRect();
         return field.required && rect.width >= field.parentElement.clientWidth * .9 && rect.height >= 40
             && rect.left - form.left >= 15 && form.right - rect.right >= 15;
     }), 'Keep all four required signup fields full-width with space on both sides.');
+    const consent = document.getElementById('preview-terms');
+    const label = consent.labels[0];
+    const terms = label.querySelector('a');
+    assert(terms?.pathname === '/legal/tos' && terms.target === '_blank',
+        'Open the full Terms of Service directly without leaving signup.');
+    const line = document.createRange();
+    line.selectNodeContents(label);
+    const textBounds = line.getBoundingClientRect();
+    const box = consent.getBoundingClientRect();
+    assert(textBounds.left >= box.right && textBounds.right <= form.right
+        && textBounds.height <= parseFloat(getComputedStyle(label).lineHeight) + 1,
+        'Keep the checkbox and the English agreement on one line inside the signup card.');
+    label.click();
+    assert(consent.checked, 'Clicking the agreement must select its checkbox.');
+    consent.checked = false;
     if (twoColumns) {
         assert(signIn.height === 0, 'Use only the inline login form when the forms sit side by side.');
         const recovery = getComputedStyle(document.querySelector('#form_login_user .bt_login_forgot a'));

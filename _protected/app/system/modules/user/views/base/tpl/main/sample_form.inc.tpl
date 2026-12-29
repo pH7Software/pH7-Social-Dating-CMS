@@ -27,9 +27,9 @@
             <input class="pfbc-textbox" id="sample-secret" type="password" autocomplete="new-password" required />
         </div>
         <div class="pfbc-element">
-            <div class="pfbc-label"><strong>*</strong> {lang 'Terms of Service'}</div>
             <div class="pfbc-checkbox">
-                <label><input type="checkbox" required /> {% escape(t('I have read and agree to the %0%.', t('Terms of Service'))) %}</label>
+                <input type="checkbox" id="sample-terms" required />
+                <label for="sample-terms">{% UserDesignCore::signupTermsLabel() %}</label>
             </div>
         </div>
         <div class="pfbc-element pfbc-buttons">
