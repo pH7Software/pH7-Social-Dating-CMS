@@ -12,7 +12,8 @@ the subscription domain described below exists.
 
 ## Monthly support for site owners
 
-Open **Admin → Help → Monthly support** to compare optional support from
+Open **Admin → Help → Tools and support** to preview designs as a root administrator,
+check what help comes with a one-time module purchase or compare optional support from
 the maintainer. The [community forum](https://github.com/pH7Software/pH7-Social-Dating-CMS/discussions)
 is free. Priority replies and monthly calls are separate benefits. Check your
 tier’s price and benefits on [GitHub Sponsors](https://github.com/sponsors/pH-7)

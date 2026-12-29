@@ -31,7 +31,10 @@ class MainController extends Controller
     public function support(): void
     {
         $this->setPageVisit();
-        $this->view->page_title = t('Monthly support for site owners');
+        $this->design->addCss(PH7_STATIC . PH7_CSS, 'owner_tools.css');
+        $this->view->setCaching(false);
+        $this->view->page_title = t('Tools and support for site owners');
+        $this->view->can_use_studio = AdminCore::isRootProfileId((int)$this->session->get('admin_id'));
         $this->view->is_payment_enabled = SysMod::isEnabled('payment');
         $this->output();
     }

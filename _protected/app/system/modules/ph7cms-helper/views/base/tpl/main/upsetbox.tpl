@@ -12,6 +12,9 @@
         </p>
 
         <p>{lang 'Financial support is optional and helps fund continued maintenance.'}</p>
-        {manual_include 'support_actions.inc.tpl'}
+        <div class="well well-sm">
+            {manual_include 'module_options.inc.tpl'}
+        </div>
+        {manual_include 'donation_form.inc.tpl'}
     </div>
 </div>

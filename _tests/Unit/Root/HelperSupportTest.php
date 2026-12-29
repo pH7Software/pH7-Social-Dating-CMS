@@ -20,12 +20,19 @@ final class HelperSupportTest extends TestCase
     {
         new Lang();
         Registry::getInstance()->lang = [];
-        $sTemplate = file_get_contents(PH7_PATH_SYS_MOD . 'ph7cms-helper/views/base/tpl/main/support_actions.inc.tpl');
-        self::assertIsString($sTemplate);
+        $sPath = PH7_PATH_SYS_MOD . 'ph7cms-helper/views/base/tpl/main/';
+        $sTemplate = '';
+        foreach (['module_options.inc.tpl', 'donation_form.inc.tpl'] as $sFile) {
+            $sPartial = file_get_contents($sPath . $sFile);
+            self::assertIsString($sPartial);
+            $sTemplate .= $sPartial;
+        }
         $oSyntax = new Curly();
         $oSyntax->setCode($sTemplate);
         $oSyntax->parse();
 
+        // The layout normally supplies this variable before rendering the module.
+        $software_version = '20.3.0';
         ob_start();
         try {
             eval('namespace PH7; ?>' . $oSyntax->getParsedCode());
@@ -34,10 +41,13 @@ final class HelperSupportTest extends TestCase
             ob_end_clean();
         }
 
+        self::assertStringContainsString('pH7Builder ' . $software_version, $sHtml);
+        self::assertStringContainsString('PHP ' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION, $sHtml);
         $oDocument = new \DOMDocument();
         $oDocument->loadHTML($sHtml);
         $oXPath = new \DOMXPath($oDocument);
         self::assertSame(1, $oXPath->query('//a[@href="https://ph7builder.com/marketplace/"]')->length);
+        self::assertSame(1, $oXPath->query('//a[@href="https://ph7builder.com/marketplace/support/"]')->length);
         self::assertSame(1, $oXPath->query('//form[@action="https://www.paypal.com/cgi-bin/webscr" and @method="post"]')->length);
         self::assertSame('hi@pierrehenry.dev', $oXPath->evaluate('string(//form/input[@name="business"]/@value)'));
         self::assertSame('_donations', $oXPath->evaluate('string(//form/input[@name="cmd"]/@value)'));

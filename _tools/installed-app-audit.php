@@ -490,11 +490,16 @@ function auditAdminJourneys(string $sBaseUrl): void
         request($sAdminUrl, $sAdminCookie, $aFields);
 
         $aSupport = request($sSupportUrl, $sAdminCookie);
-        assertJourneyResponse('owner support', $aSupport, ['marker' => 'Monthly support for site owners'], false);
+        assertJourneyResponse('owner support', $aSupport, ['marker' => 'Monthly maintainer support'], false);
         $oSupport = htmlXPath($aSupport['body']);
+        if (!str_contains($aSupport['body'], 'PHP ' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION)) {
+            fail('Owners need the installed PHP series to check module compatibility.');
+        }
         $sPlans = '//a[@href="https://github.com/sponsors/pH-7" and @rel="noopener noreferrer"]';
         $sCommunity = '//a[@href="https://github.com/pH7Software/pH7-Social-Dating-CMS/discussions" and @rel="noopener noreferrer"]';
-        if ($oSupport->evaluate('count(' . $sPlans . ')') !== 1.0
+        if (!$oSupport->query('//a[contains(@href, "/setting/studio")]')->length
+            || !$oSupport->query('//a[@href="https://ph7builder.com/marketplace/support/"]')->length
+            || $oSupport->evaluate('count(' . $sPlans . ')') !== 1.0
             || !$oSupport->query($sCommunity)->length
             || !$oSupport->query('//a[contains(@href, "#membership-expiries")]')->length
             || !$oSupport->query('//a[contains(@href, "/main/stat#site-statistics-title")]')->length

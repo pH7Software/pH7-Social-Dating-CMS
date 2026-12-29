@@ -1,0 +1,30 @@
+.owner-tools .row {
+    margin-block: 1.5rem;
+    row-gap: 1.5rem;
+}
+
+.owner-tools .col-md-6,
+.owner-tools .panel-body {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+}
+
+.owner-tools .btn {
+    font-size: 1rem;
+    line-height: 1.5;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.owner-tools summary {
+    cursor: pointer;
+    padding-block: .6rem;
+    font-weight: 600;
+}
+
+.owner-tools a:not(.btn) {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: .18em;
+}
