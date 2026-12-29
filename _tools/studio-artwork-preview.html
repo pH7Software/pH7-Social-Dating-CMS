@@ -4,8 +4,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Studio artwork check</title>
 <!-- Exercise the real editor with a static preview response. The generated artwork stays local. -->
-<form id="studio" style="overflow-wrap:anywhere" data-defaults="{}" data-preview="sample">
-    <input type="hidden" name="design[mode]" value="light">
+<form id="studio" style="overflow-wrap:anywhere" data-defaults='{"mode":"system","primary":"#bd245a","sections":"","name":"","short":"","contrast":"theme"}' data-preview="sample">
+    <input type="hidden" name="design[mode]" value="system">
+    <input type="hidden" name="design[primary]" value="#123456">
+    <input type="hidden" name="design[name]" value="Club">
+    <input type="hidden" name="design[short]" value="My club">
+    <figure id="studio-app" hidden>
+        <div class="studio-bar"></div><div class="studio-launch"><img alt="" width="32"></div>
+        <strong></strong><small></small>
+    </figure>
+    <details id="studio-palette" data-below="Below target" hidden>
+        <summary>Colours</summary>
+        <table><tr data-target="4.5" data-ink="text" data-paper="bg"><th>Text</th><td></td><td></td></tr>
+            <tr data-target="3" data-ink="border" data-paper="bg"><th>Edge</th><td></td><td></td></tr>
+        </table>
+    </details>
     <input type="hidden" name="design[button]">
     <input type="hidden" name="design[contrast]" value="theme">
     <label>Icon <input type="file" name="icon"></label>
@@ -15,7 +28,9 @@
     <select id="studio-page"><option>home</option></select>
     <select id="studio-device"><option>390</option></select>
     <select id="studio-light"><option>light</option></select>
-    <select id="studio-preset"></select>
+    <select id="studio-preset"><option value=""></option><option value="dating">Dating</option></select>
+    <input id="studio-include-layout" type="checkbox">
+    <button id="studio-revert" type="button" disabled>Undo unsaved changes</button>
     <select id="studio-property"></select>
     <button id="studio-fix" type="button" disabled>Auto-Fix Contrast</button>
     <button id="studio-reset-one" type="button"></button>
@@ -40,14 +55,15 @@
         <style>html {--ph7-bg:white;--ph7-text:black;--ph7-surface:white;--ph7-link:#414141}
             #logo h1 a {background: red; padding-inline-start: 50px}
         </style>
-        <body class="ph7-studio"><div id="logo"><h1><a href="#">My club</a></h1></div>
+        <body class="ph7-studio studio-reading-large"><div id="logo"><h1><a href="#">My club</a></h1></div>
         <video id="bgvid"></video><div class="splash_signup_block">Sign up</div><p>Welcome</p></body>`;
     window.fetch = async (url, options) => {
         check(!Array.from(options.body.values()).some(value => value instanceof File), 'artwork sent to the preview server');
+        check(options.body.get('design[mode]') === 'system' && options.body.get('lighting') === 'light', 'device simulation');
         return new Response(sample, {headers: {'X-Studio-Palette': JSON.stringify({light: {
             primary: '#000000', 'primary-dark': '#151515', 'on-primary': '#ffffff',
             text: '#000000', bg: '#ffffff', link: '#333333', surface: '#ffffff', focus: '#333333', border: '#333333'
-        }})}});
+        }, dark: {text: '#ffffff', bg: '#000000', border: '#000000'}, app: {chrome: '#123456', launch: '#e4e5ff'}})}});
     };
 
     // The preview must reserve the same space as a published icon before measuring text.
@@ -67,6 +83,7 @@
         const style = el => doc.defaultView.getComputedStyle(el);
         const logo = style(doc.getElementById('logo'));
         const cover = style(doc.body);
+        check(parseFloat(style(doc.querySelector('p')).fontSize) >= 20, 'reading size');
         if (checkingArtwork) {
             check(logo.backgroundImage.includes('blob:') && parseFloat(logo.paddingInlineStart) >= 50, 'icon space');
             check(logo.backgroundSize === '42px 42px' && logo.backgroundRepeat === 'no-repeat', 'icon size');
@@ -76,10 +93,30 @@
                 && cover.backgroundSize === 'cover', 'cover crop');
             check(style(doc.getElementById('bgvid')).display === 'none', 'video over cover');
             check(report.textContent.includes('Review images'), 'contrast measured too soon');
+            const app = document.getElementById('studio-app');
+            check(!app.hidden && app.querySelector('strong').textContent === 'My club'
+                && app.querySelector('img').src.startsWith('blob:')
+                && app.querySelector('small').textContent === '#123456 / #e4e5ff', 'app preview');
+            const ratios = document.querySelectorAll('#studio-palette .studio-swatch');
+            check(ratios.length === 4 && Array.from(ratios).slice(0, 2).every(chip => chip.textContent === '21.00:1'), 'mode comparison');
+            check(ratios[3]?.textContent === 'Below target 1.00:1', 'low contrast needs a text warning');
+            const preset = document.getElementById('studio-preset');
+            const setting = key => form.elements.namedItem('design[' + key + ']').value;
+            preset.value = 'dating';
+            preset.dispatchEvent(new Event('change'));
+            check(setting('primary') === '#b02458' && setting('short') === 'My club'
+                && setting('sections') === '' && form.elements.icon.files.length === 1, 'preserve owner choices');
+            document.getElementById('studio-include-layout').checked = true;
+            preset.value = 'dating';
+            preset.dispatchEvent(new Event('change'));
+            check(setting('sections') === 'intro,profiles', 'unavailable plans');
+            document.getElementById('studio-revert').click();
+            check(setting('primary') === '#123456' && setting('sections') === '' && !form.elements.icon.files.length, 'undo edits');
             checkingArtwork = false;
             document.getElementById('studio-clear').click();
             return;
         }
+        check(document.querySelector('#studio-app img').hidden, 'stale launch icon');
         check(!logo.backgroundImage.includes('blob:') && !cover.backgroundImage.includes('blob:'), 'stale artwork');
         check(!report.textContent.includes('Review images'), 'stale contrast');
         check(style(doc.getElementById('bgvid')).display !== 'none', 'video still hidden');

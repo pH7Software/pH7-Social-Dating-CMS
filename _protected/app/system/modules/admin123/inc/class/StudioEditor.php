@@ -87,6 +87,10 @@ final class StudioEditor
             'theme' => [t('Base theme'), $aThemes],
             'style' => [t('Visual style'), ['rounded' => t('Rounded'), 'soft' => t('Soft'), 'square' => t('Crisp')]],
             'mode' => [t('Appearance'), ['system' => t('Follow the device'), 'light' => t('Light'), 'dark' => t('Dark')]],
+            'reading' => [t('Reading size'), [
+                'theme' => t('Use the theme size'), 'relaxed' => t('Comfortable (at least 18 px)'),
+                'large' => t('Large (at least 20 px)')
+            ]],
             'font' => [t('Type'), ['system' => t('System sans'), 'serif' => t('Editorial serif'), 'humanist' => t('Humanist')]],
             'density' => [t('Spacing'), ['compact' => t('Compact'), 'normal' => t('Balanced'), 'airy' => t('Spacious')]],
             'contrast' => [t('Text backgrounds'), ['theme' => t('Theme surfaces'), 'solid' => t('Solid surfaces for readability')]],
@@ -103,7 +107,7 @@ final class StudioEditor
         $aValues = $_POST['design'] ?? null;
         if (!is_array($aValues) || array_diff_key($aValues, DesignStudioCore::DEFAULTS)
             || isset($aValues['cover']) || isset($aValues['icon'])
-            || array_diff_key(DesignStudioCore::DEFAULTS, $aValues, array_flip(['cover', 'icon']))
+            || array_diff_key(DesignStudioCore::DEFAULTS, $aValues, array_flip(['cover', 'icon', 'reading']))
         ) {
             throw new \InvalidArgumentException(t('Incomplete design. Reload the editor and try again.'));
         }
