@@ -38,6 +38,70 @@ final class WebsiteCheckerTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
+    public function testRequiredExtensionsMatchTheDeploymentManifest(): void
+    {
+        $aManifest = json_decode(file_get_contents(dirname(PH7_PATH_PROTECTED) . '/composer.json'), true);
+        $aExpected = [];
+        foreach (array_keys($aManifest['require']) as $sRequirement) {
+            if (str_starts_with($sRequirement, 'ext-')) {
+                $aExpected[] = substr($sRequirement, 4);
+            }
+        }
+        $aActual = (new ReflectionClass(WebsiteChecker::class))->getConstant('REQUIRED_EXTENSIONS');
+        sort($aExpected);
+        sort($aActual);
+
+        $this->assertSame($aExpected, $aActual);
+    }
+
+    public function testCheckPhpExtensionsAcceptsTheCompleteRuntime(): void
+    {
+        (new WebsiteChecker())->checkPhpExtensions();
+
+        $this->addToAssertionCount(1);
+    }
+
+    public function testInstalledSiteExplainsMissingExtensionsBeforeLoadingConfiguration(): void
+    {
+        $sFixture = sys_get_temp_dir() . '/ph7-startup-' . bin2hex(random_bytes(8));
+        mkdir($sFixture);
+        copy(dirname(PH7_PATH_PROTECTED) . '/WebsiteChecker.php', $sFixture . '/WebsiteChecker.php');
+        copy(dirname(PH7_PATH_PROTECTED) . '/index.php', $sFixture . '/index.php');
+        file_put_contents($sFixture . '/_constants.php', '<?php throw new RuntimeException("CONFIG_MUST_NOT_RUN");');
+        $sScript = 'namespace PH7; '
+            . 'function extension_loaded($sExtension) { return $sExtension !== "pdo_mysql" && \extension_loaded($sExtension); } '
+            . 'register_shutdown_function(function () { fwrite(STDERR, (string) http_response_code()); }); require $argv[1];';
+
+        try {
+            $rProcess = proc_open(
+                [PHP_BINARY, '-r', $sScript, $sFixture . '/index.php'],
+                [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+                $aPipes
+            );
+            $this->assertIsResource($rProcess);
+            fclose($aPipes[0]);
+            $sOutput = stream_get_contents($aPipes[1]);
+            $sError = stream_get_contents($aPipes[2]);
+            fclose($aPipes[1]);
+            fclose($aPipes[2]);
+            $iExit = proc_close($rProcess);
+
+            $this->assertSame(0, $iExit);
+            $this->assertSame('503', $sError);
+            $this->assertStringContainsString('required PHP extensions are missing:', $sOutput);
+            $this->assertStringContainsString('pdo_mysql', $sOutput);
+            $this->assertStringContainsString('for this website on PHP ' . PHP_VERSION, $sOutput);
+            $this->assertStringContainsString('You do not need to reinstall', $sOutput);
+            $this->assertStringNotContainsString('CONFIG_MUST_NOT_RUN', $sOutput);
+            $this->assertStringNotContainsString($sFixture, $sOutput);
+        } finally {
+            foreach (['WebsiteChecker.php', 'index.php', '_constants.php'] as $sFile) {
+                unlink($sFixture . '/' . $sFile);
+            }
+            rmdir($sFixture);
+        }
+    }
+
     public function testInstallFolderExistsInProjectRoot(): void
     {
         $this->assertTrue((new WebsiteChecker)->doesInstallFolderExist());

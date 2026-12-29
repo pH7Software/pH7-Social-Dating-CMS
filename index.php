@@ -22,6 +22,9 @@ $oSiteChecker = new WebsiteChecker();
 try {
     $oSiteChecker->checkPhpVersion();
     $bConfigFileExists = $oSiteChecker->doesConfigFileExist();
+    if ($bConfigFileExists) {
+        $oSiteChecker->checkPhpExtensions();
+    }
     if (!$bConfigFileExists || !$oSiteChecker->doesConfigPinCanonicalAuthority()) {
         $oSiteChecker->normalizeRequestAuthority();
     }
@@ -36,6 +39,9 @@ try {
         exit;
     }
 } catch (RuntimeException $oExcept) {
+    http_response_code(503);
+    $oSiteChecker->clearBrowserCache();
+    header('Content-Type: text/html; charset=utf-8');
     echo $oExcept->getMessage();
     exit;
 }

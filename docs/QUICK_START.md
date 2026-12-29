@@ -499,3 +499,38 @@ a single-host site.
 
 Finally, run the complete [Launch Checklist](LAUNCH_CHECKLIST.md) before
 accepting real registrations or payments.
+
+
+## Troubleshoot a blank page, loading screen, or HTTP 500
+
+A successful Softaculous installation does not verify that the website can run
+with the domain's current PHP settings. Before inviting members, open the public
+homepage, register a test member and sign in to the admin panel.
+
+If the site does not load:
+
+1. Record the installed pH7Builder version shown by your installer and the PHP
+   version selected **for that domain** in cPanel or your hosting panel. A
+   terminal's `php -v` can describe a different PHP installation. Check the
+   requirements for your installed release before changing PHP versions.
+2. If pH7Builder lists missing extensions, ask your host to enable those exact
+   extensions for the domain's selected PHP version. Changing PHP versions can
+   change the enabled extensions. Reload the page after the change.
+3. For HTTP 500 or a blank page, reload once and ask your host for the matching
+   PHP and web-server error-log entry at that time. cPanel often exposes these
+   under **Metrics → Errors**; PHP-FPM logs may require the host's assistance.
+   Keep public error display disabled. Do not send passwords, database
+   credentials, access tokens, or unredacted logs in a public issue.
+4. For a persistent loading indicator, open the browser's Developer Tools,
+   reload, and record the first Console error and any failed Network request's
+   URL and status. A loading indicator alone does not identify the cause.
+5. Keep the shipped `.htaccess` in place on Apache: it contains routing and
+   protected-directory rules. Ask your host to check URL rewriting, allowed
+   directives, and the error log. For nginx, use the supplied routing and
+   protected-path configuration.
+
+Do not delete the database or reinstall to diagnose a loading error. Back up
+files and the database before an upgrade or configuration change. For help,
+include the installed version, domain's PHP version, hosting/web-server type,
+steps to reproduce, and a redacted error excerpt in a
+[setup discussion](https://github.com/pH7Software/pH7-Social-Dating-CMS/discussions).
