@@ -22,7 +22,7 @@ final class HelperSupportTest extends TestCase
         Registry::getInstance()->lang = [];
         $sPath = PH7_PATH_SYS_MOD . 'ph7cms-helper/views/base/tpl/main/';
         $sTemplate = '';
-        foreach (['module_options.inc.tpl', 'donation_form.inc.tpl'] as $sFile) {
+        foreach (['buyer_help.inc.tpl', 'module_options.inc.tpl', 'donation_form.inc.tpl'] as $sFile) {
             $sPartial = file_get_contents($sPath . $sFile);
             self::assertIsString($sPartial);
             $sTemplate .= $sPartial;
@@ -47,6 +47,7 @@ final class HelperSupportTest extends TestCase
         $oDocument->loadHTML($sHtml);
         $oXPath = new \DOMXPath($oDocument);
         self::assertSame(1, $oXPath->query('//a[@href="https://ph7builder.com/marketplace/"]')->length);
+        self::assertSame(1, $oXPath->query('//a[@href="https://ph7builder.com/marketplace/recover/"]')->length);
         self::assertSame(1, $oXPath->query('//a[@href="https://ph7builder.com/marketplace/support/"]')->length);
         self::assertSame(1, $oXPath->query('//form[@action="https://www.paypal.com/cgi-bin/webscr" and @method="post"]')->length);
         self::assertSame('hi@pierrehenry.dev', $oXPath->evaluate('string(//form/input[@name="business"]/@value)'));

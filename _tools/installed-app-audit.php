@@ -495,10 +495,11 @@ function auditAdminJourneys(string $sBaseUrl): void
         if (!str_contains($aSupport['body'], 'PHP ' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION)) {
             fail('Owners need the installed PHP series to check module compatibility.');
         }
+        $sBuyerHelp = '//a[@href="https://ph7builder.com/marketplace/recover/"]';
         $sPlans = '//a[@href="https://github.com/sponsors/pH-7" and @rel="noopener noreferrer"]';
         $sCommunity = '//a[@href="https://github.com/pH7Software/pH7-Social-Dating-CMS/discussions" and @rel="noopener noreferrer"]';
         if (!$oSupport->query('//a[contains(@href, "/setting/studio")]')->length
-            || !$oSupport->query('//a[@href="https://ph7builder.com/marketplace/support/"]')->length
+            || !$oSupport->query($sBuyerHelp . '/following::a[@href="https://ph7builder.com/marketplace/support/"]/following::a[contains(@href, "/sponsors/")]')->length
             || $oSupport->evaluate('count(' . $sPlans . ')') !== 1.0
             || !$oSupport->query($sCommunity)->length
             || !$oSupport->query('//a[contains(@href, "#membership-expiries")]')->length

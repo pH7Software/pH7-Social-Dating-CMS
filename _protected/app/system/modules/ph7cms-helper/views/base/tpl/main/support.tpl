@@ -2,6 +2,8 @@
     <h1>{lang 'Tools and support for site owners'}</h1>
     <p>{lang 'The core is free. You can run your site without buying a module or a support plan.'}</p>
 
+    {manual_include 'buyer_help.inc.tpl'}
+
     <div class="row">
         <div class="col-md-6">
             <h2>{lang 'Included for free'}</h2>

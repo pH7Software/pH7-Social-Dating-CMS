@@ -1,3 +1,10 @@
+.owner-tools .buyer-help {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.25rem;
+    margin-block-start: 1rem;
+}
+
 .owner-tools .row {
     margin-block: 1.5rem;
     row-gap: 1.5rem;
