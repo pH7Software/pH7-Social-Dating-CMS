@@ -126,6 +126,7 @@ $fnImage = static function (string $sKey, string $sTitle) use ($aValues, $fnEsca
                 <?php $fnSelect('reading'); ?>
                 <?php $fnSelect('contrast'); ?>
                 <p><?php echo t('Leave colours on Auto to follow your brand. Studio adjusts each appearance for readability.'); ?></p>
+                <button type="button" id="studio-auto-palette"><?php echo t('Use automatic colours for this palette'); ?></button>
                 <?php $fnColor('page', t('Page background'), 'bg'); ?>
                 <?php $fnColor('card', t('Cards and forms'), 'surface'); ?>
                 <?php $fnColor('ink', t('Body text'), 'text'); ?>

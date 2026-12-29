@@ -924,6 +924,9 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
     $aPage = request($sUrl, $sAdminCookie);
     $sForm = '//form[@id="studio"]';
     $oPage = htmlXPath($aPage['body']);
+    if ($oPage->evaluate('count(' . $sForm . '//button[@id="studio-auto-palette" and @type="button"])') !== 1.0) {
+        fail('Studio must let owners restore automatic palette colours without submitting the form.');
+    }
     $sSample = $oPage->evaluate('string(' . $sForm . '/@data-preview)');
     if (!str_starts_with($sSample, $sBaseUrl . '/')) {
         fail('Missing local design preview.');
