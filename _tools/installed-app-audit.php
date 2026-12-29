@@ -75,6 +75,13 @@ try {
         auditPage($sName, $sBaseUrl, $sCookiePath, $aJourney, true);
     }
 
+    $aSearch = request($sBaseUrl . '/meet-people?submit_search=form_search&keyword=release-', $sCookiePath);
+    assertJourneyResponse('member search visibility', $aSearch, ['marker' => 'release-profile'], true);
+    if (str_contains($aSearch['body'], 'release-outsider')) {
+        fail('A member who opted out appeared in member search.');
+    }
+    fwrite(STDOUT, "PASS: member search respects discovery preferences.\n");
+
     assertCheckoutReportHidden($sBaseUrl, $sCookiePath);
 
     [$sInboxUrl, $sReceived] = openTestMessage($sBaseUrl, $sCookiePath, '/mail', TEST_MESSAGE);
@@ -85,6 +92,7 @@ try {
     fwrite(STDOUT, "PASS: members exchanged messages and only the recipient could report the original once.\n");
 
     auditAdminJourneys($sBaseUrl);
+    auditMemberPreferences($sBaseUrl, $sSenderCookie, $sCookiePath);
 
     fwrite(STDOUT, "Installed application performance audit passed.\n");
 } catch (RuntimeException $oException) {
@@ -125,6 +133,12 @@ function auditPage(
             $sAnimated = '/ancestor-or-self::*[contains(concat(" ", normalize-space(@class), " "), " animated ")]';
             if ($oHome->query($sForm)->length !== 1 || $oHome->query($sForm . $sAnimated)->length > 0) {
                 fail('The homepage must show ' . $sFormId . ' without waiting for an entrance animation.');
+            }
+        }
+        foreach (['first_name', 'username', 'mail', 'password'] as $sField) {
+            $sInput = '//form[@id="form_join_user"]//input[@name="' . $sField . '" and @required and @type!="hidden"]';
+            if ($oHome->query($sInput)->length !== 1) {
+                fail('The homepage is missing a required signup field: ' . $sField);
             }
         }
     }
@@ -373,6 +387,54 @@ function auditMessagePrivacy(
     }
 
     fwrite(STDOUT, "PASS: private message access for recipient, sender, unrelated member and guest.\n");
+}
+
+function auditMemberPreferences(string $sBaseUrl, string $sOwnerCookie, string $sViewerCookie): void
+{
+    $sPrivacyUrl = $sBaseUrl . '/user/setting/privacy';
+    $sSearchUrl = $sBaseUrl . '/meet-people?submit_search=form_search&keyword=release-';
+    $sForm = '//form[@id="form_privacy_account"]';
+    $aPrivacy = request($sPrivacyUrl, $sOwnerCookie);
+    $aFields = hiddenFormFields($aPrivacy['body'], $sForm);
+    $aFields['privacy_profile'] = 'only_me';
+    $aFields['search_profile'] = 'no';
+    $aFields['user_save_views'] = 'no';
+    $aFields['user_status'] = '1';
+    request($sPrivacyUrl, $sOwnerCookie, $aFields);
+
+    $aSaved = request($sPrivacyUrl, $sOwnerCookie);
+    assertJourneyResponse('saved privacy form', $aSaved, ['marker' => 'form_privacy_account'], true);
+    $oForm = htmlXPath($aSaved['body']);
+    foreach (['privacy_profile' => 'only_me', 'search_profile' => 'no', 'user_save_views' => 'no'] as $sField => $sChoice) {
+        if ($oForm->query($sForm . "//input[@name='$sField' and @checked and @value='$sChoice']")->length !== 1) {
+            fail('The profile owner could not save the privacy choice for ' . $sField . '.');
+        }
+    }
+
+    $aOwner = request($sBaseUrl . '/@release-profile', $sOwnerCookie);
+    assertJourneyResponse('private profile owner', $aOwner, ['marker' => 'release-profile'], true);
+
+    $aSearch = request($sSearchUrl, $sViewerCookie);
+    assertJourneyResponse('discovery after opt-out', $aSearch, ['marker' => null], true);
+    if (str_contains($aSearch['body'], 'release-profile')) {
+        fail('Discovery retained a member after they opted out.');
+    }
+
+    $sNotificationUrl = $sBaseUrl . '/user/setting/notification';
+    $sForm = '//form[@id="form_notification"]';
+    $aOptions = ['enable_newsletters' => '0', 'new_msg' => '0', 'friend_request' => '1'];
+    $aPage = request($sNotificationUrl, $sOwnerCookie);
+    request($sNotificationUrl, $sOwnerCookie, hiddenFormFields($aPage['body'], $sForm) + $aOptions);
+    $aPage = request($sNotificationUrl, $sOwnerCookie);
+    assertJourneyResponse('saved notification form', $aPage, ['marker' => 'form_notification'], true);
+    $oForm = htmlXPath($aPage['body']);
+    foreach ($aOptions as $sChannel => $sChoice) {
+        if ($oForm->query($sForm . "//select[@name='$sChannel']/option[@selected and @value='$sChoice']")->length !== 1) {
+            fail('The saved notification choice changed for ' . $sChannel . '.');
+        }
+    }
+
+    fwrite(STDOUT, "PASS: profile preferences, discovery opt-out and independent notification choices persisted.\n");
 }
 
 function auditEmptyMemberSearch(string $sBaseUrl, string $sCookiePath): void
@@ -680,6 +742,11 @@ function assertRegistrationCounts(DOMXPath $oReport, string $sAction): DateTimeI
         'Men' => [1, 1, 3, 6, 7, 90, 90, 90],
         'Couples' => [2, 7, 7, 11, 12]
     ];
+    $aMissing = $oReport->query($sSection . '//table[thead/tr/th[normalize-space(.)="Date"]]/tfoot/tr');
+    if ($aMissing->length !== 1) {
+        fail("Expected a breakdown of members with no signup date on admin $sAction.");
+    }
+    assertReportCells($oReport, $aMissing->item(0), [7, 7, 0, 0], "$sAction undated members");
     $aTotals = [0, 0, 0, 0, 0];
     $iRow = 1;
     foreach ($aMemberAges as $sLabel => $aAges) {
@@ -754,8 +821,9 @@ function saveOwnerAppearance(string $sUrl, string $sAdminCookie, DOMXPath $oForm
 function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $oSettings): void
 {
     $sSettings = $sBaseUrl . '/admin123/setting/general';
+    $sButtonStyle = 'string(//select[@name="button_style"]/option[@selected]/@value)';
     $aRestore = [
-        'button_style' => $oSettings->evaluate('string(//select[@name="button_style"]/option[@selected]/@value)') ?: 'theme',
+        'button_style' => $oSettings->evaluate($sButtonStyle) ?: 'theme',
         'owner_approval_threshold' => $oSettings->evaluate('string(//select[@name="owner_approval_threshold"]/option[@selected]/@value)') ?: '1'
     ];
     foreach (['headline', 'signup_title', 'login_button_label', 'signup_button_label', 'button_color', 'button_text_color', 'button_hover_color'] as $sField) {
@@ -769,7 +837,7 @@ function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $
         'button_style' => 'custom',
         'owner_approval_threshold' => 'off',
         'button_color' => '#185049',
-        'button_text_color' => '#ffffff',
+        'button_text_color' => '#fff9eb',
         'button_hover_color' => '#153a48'
     ];
     $sGuest = tempnam(sys_get_temp_dir(), 'design-home-');
@@ -810,6 +878,15 @@ function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $
 
         $aFresh = request($sSettings, $sAdminCookie);
         $oFresh = htmlXPath($aFresh['body']);
+        if ($oFresh->evaluate($sButtonStyle) !== 'custom') {
+            fail('General Settings lost the custom button mode after saving.');
+        }
+        foreach (['button_color', 'button_text_color', 'button_hover_color'] as $sField) {
+            $sValue = $oFresh->evaluate(sprintf('string(//input[@name="%s"]/@value)', $sField));
+            if ($sValue !== $aChanges[$sField]) {
+                fail("General Settings lost the saved $sField after reloading.");
+            }
+        }
         $sReminder = 'string(//select[@name="owner_approval_threshold"]/option[@selected]/@value)';
         if ($oFresh->evaluate($sReminder) !== 'off') {
             fail('The owner could not pause the dashboard approval reminder.');
@@ -868,6 +945,13 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
     unset($aDesign['icon'], $aDesign['cover']);
     $aDesign['name'] = 'Release gate studio';
     $aDesign['contrast'] = 'solid';
+    $aDesign['reading'] = 'large';
+    foreach (['page' => '#fcf8e3', 'card' => '#fff8f0', 'ink' => '#29182c', 'link' => '#133749'] as $sKey => $sColor) {
+        if (!$oPage->evaluate('count(' . $sForm . '//input[@name="design[' . $sKey . ']"])')) {
+            fail('Missing design colour control: ' . $sKey);
+        }
+        $aDesign[$sKey] = $sColor;
+    }
     // Site-wide button colours can override the design. The brand always comes from the draft.
     $aDesign['primary'] = '#123456';
     $aDesign['label'] = '#ffffff';
@@ -882,6 +966,13 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
     if (str_contains($aInvalid['body'], '--ph7-brand:#123456')) {
         fail('Design preview accepted a missing preview token.');
     }
+    // Checking a dark device should affect only the preview, even when the app follows the device.
+    $aDevice = $aSample;
+    $aDevice['design']['mode'] = 'system';
+    $aDevice['lighting'] = 'dark';
+    $aDark = request($sSample, $sAdminCookie, ['screen' => 'home'] + $aDevice);
+    assertJourneyResponse('dark device simulation', $aDark, ['marker' => 'color-scheme:dark'], false);
+
     $oScreens = $oPage->query('//select[@id="studio-page"]/option');
     if ($oScreens->length < 5) {
         fail('Missing core design previews.');
@@ -906,6 +997,11 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
             }
         }
         if (!str_contains($aPreview['body'], 'studio-contrast-solid')
+            || !str_contains($aPreview['body'], 'studio-reading-large')
+            || !str_contains($aPreview['body'], '--ph7-bg:#fcf8e3;')
+            || !str_contains($aPreview['body'], '--ph7-surface:#fff8f0;')
+            || !str_contains($aPreview['body'], '--ph7-text:#29182c;')
+            || !str_contains($aPreview['body'], '--ph7-link:#133749;')
             || !str_contains($aPreview['body'], '</html>')
             || (isset($aExamples[$sScreen]) && !str_contains($aPreview['body'], $aExamples[$sScreen]))
         ) {
@@ -943,6 +1039,8 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
             if ($aHome['status'] !== 200 || containsPhpFailure($aHome['body'])
                 || str_contains($aHome['body'], 'css/studio.css') !== $bPublished
                 || str_contains($aHome['body'], 'Release gate studio') !== $bPublished
+                || str_contains($aHome['body'], 'studio-reading-large') !== $bPublished
+                || str_contains($aHome['body'], '--ph7-bg:#fcf8e3;') !== $bPublished
             ) {
                 fail('Unexpected design on the public homepage.');
             }

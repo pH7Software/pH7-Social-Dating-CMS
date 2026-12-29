@@ -32,7 +32,7 @@ if [[ ! "$DATABASE_PORT" =~ ^[0-9]{1,5}$ ]] || [[ ! "$DATABASE_SUFFIX" =~ ^[A-Za
     exit 1
 fi
 
-for sCommand in git mysql mysqldump; do
+for sCommand in git mysql mysqldump php; do
     if ! command -v "$sCommand" > /dev/null 2>&1; then
         echo "Required command not found: $sCommand" >&2
         exit 1
@@ -116,5 +116,8 @@ mysql_command "$RESTORE_DATABASE" < "$BACKUP_FILE"
 assert_query "$RESTORE_DATABASE" "$SCHEMA_VERSION_QUERY" "1.6.6"
 assert_query "$RESTORE_DATABASE" "SELECT enabled FROM ph7_sys_mods_enabled WHERE folderName = 'blog' LIMIT 1;" "0"
 assert_query "$RESTORE_DATABASE" "SELECT COUNT(*) FROM ph7_sys_mods_enabled WHERE folderName IN ('milestone-celebration', 'profile-faker');" "0"
+
+# Exercise only the release gate's throwaway database after testing restoration.
+php "$PROJECT_ROOT/_tests/Integration/member-lifecycle.php" "$RESTORE_DATABASE"
 
 echo "Fresh schema, repeated migration, data preservation, and backup restoration checks passed."

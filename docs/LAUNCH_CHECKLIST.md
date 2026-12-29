@@ -101,6 +101,11 @@ you serve.
 - [ ] Open **Member registrations** in the admin dashboard. The daily chart
       includes today. The weekly rows cover the last 14 complete days, ending
       yesterday. Check the date ranges in your site’s time zone.
+- [ ] In **Registrations**, compare the member total with each gender row
+      for today, the week starting Monday, this month, this year and all time.
+      A couple counts as one account. If the chart shows **No signup date**,
+      those members are already in the all-time total. Leave them out of dated
+      comparisons. This row disappears when all members have a signup date.
 - [ ] Check **Activity after signup** against the earlier signup week. On
       15 May, the report counts accounts created from 1 to 7 May whose latest
       activity falls between midnight on 8 May and the report time on 15 May.

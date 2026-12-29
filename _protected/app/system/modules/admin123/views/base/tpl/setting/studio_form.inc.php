@@ -37,17 +37,24 @@ $fnText = static function (string $sKey, string $sLabel, string $sPlaceholder, i
     </label>
     <?php
 };
-$fnColor = static function (string $sKey, string $sTitle) use ($aValues, $fnEscape): void {
+$fnColor = static function (string $sKey, string $sTitle, string $sToken = '') use ($aValues, $fnEscape): void {
+    $sHint = $sToken === '' ? '' : ' aria-describedby="studio-value-' . $sKey . '"';
     ?>
     <div class="studio-color"><span class="studio-colour-name"><?php echo $fnEscape($sTitle); ?></span>
         <span>
-            <input type="color" aria-label="<?php echo $fnEscape($sTitle); ?>" data-color="<?php echo $sKey; ?>"
+            <input type="color" aria-label="<?php echo $fnEscape($sTitle); ?>" data-color="<?php echo $sKey; ?>"<?php echo $sHint; ?>
                    value="<?php echo $aValues[$sKey] ?: $aValues['primary']; ?>" />
             <input type="text" name="design[<?php echo $sKey; ?>]" value="<?php echo $aValues[$sKey]; ?>"
-                   aria-label="<?php echo $fnEscape($sTitle . ' ' . t('hex value')); ?>"
+                   aria-label="<?php echo $fnEscape($sTitle . ' ' . t('hex value')); ?>"<?php echo $sHint; ?>
                    placeholder="<?php echo $sKey === 'primary' ? '#bd245a' : t('Auto'); ?>" pattern="#[0-9a-fA-F]{6}"
                    maxlength="7" <?php echo $sKey === 'primary' ? 'required' : ''; ?> />
         </span>
+        <?php if ($sToken !== '') { ?>
+            <div class="studio-result">
+                <button type="button" data-auto="<?php echo $sKey; ?>" aria-label="<?php echo $fnEscape(t('Use automatic colour for %0%', $sTitle)); ?>"><?php echo t('Auto'); ?></button>
+                <small id="studio-value-<?php echo $sKey; ?>" data-result="<?php echo $sKey; ?>" data-token="<?php echo $sToken; ?>" data-adjusted="<?php echo $fnEscape(t('Adjusted for contrast')); ?>"></small>
+            </div>
+        <?php } ?>
     </div>
     <?php
 };
@@ -55,7 +62,7 @@ $fnImage = static function (string $sKey, string $sTitle) use ($aValues, $fnEsca
     ?>
     <label><?php echo $fnEscape($sTitle); ?><input type="file" name="<?php echo $sKey; ?>" accept="image/jpeg,image/png" /></label>
     <?php if ($aValues[$sKey]) { ?>
-        <img src="<?php echo DesignImageCore::url($sKey, $aValues[$sKey]); ?>" width="64" alt="" />
+        <img id="studio-saved-<?php echo $sKey; ?>" src="<?php echo DesignImageCore::url($sKey, $aValues[$sKey]); ?>" width="64" alt="" />
         <label><input type="checkbox" name="remove_<?php echo $sKey; ?>" /> <?php echo t('Remove image'); ?></label>
     <?php } ?>
     <?php
@@ -65,17 +72,18 @@ $fnImage = static function (string $sKey, string $sTitle) use ($aValues, $fnEsca
       data-preview-token="<?php echo $fnEscape($sSampleToken); ?>" data-defaults="<?php echo $fnEscape($sDefaults); ?>">
     <input type="hidden" name="security_token" value="<?php echo $fnEscape($sToken); ?>" />
     <input type="hidden" name="revision" value="<?php echo $fnEscape($sRevision); ?>" />
-    <a class="sr-only sr-only-focusable" href="#studio-page"><?php echo t('Jump to the preview'); ?></a>
+    <a class="studio-jump" href="#studio-page"><?php echo t('Jump to the preview'); ?></a>
     <header class="studio-toolbar">
         <div>
             <strong><?php echo $bDraft ? t('Saved draft') : ($bLive ? t('Published design') : t('Original theme')); ?></strong>
-            <p id="studio-status" role="status" data-changed="<?php echo t('Unpublished changes'); ?>"
+            <p id="studio-status" role="status" data-reverted="<?php echo $fnEscape(t('Restored the design you opened.')); ?>" data-changed="<?php echo t('Unpublished changes'); ?>"
                data-failed="<?php echo t('Preview unavailable. Check the fields or reload the editor.'); ?>"
                data-fix="<?php echo t('Review the updated contrast in this preview before publishing.'); ?>"
                data-import="<?php echo t('Check the theme file and use a valid design exported from this editor.'); ?>">
                 <?php echo t('Save a draft to keep editing privately. Publish when ready.'); ?>
             </p>
         </div>
+        <button type="button" id="studio-revert" disabled><?php echo t('Undo unsaved changes'); ?></button>
         <button class="btn btn-default" name="intent" value="draft"><?php echo t('Save draft'); ?></button>
         <button class="btn btn-primary" name="intent" value="publish"><?php echo t('Publish design'); ?></button>
     </header>
@@ -97,6 +105,8 @@ $fnImage = static function (string $sKey, string $sTitle) use ($aValues, $fnEsca
                         <option value="members"><?php echo t('Membership · Indigo'); ?></option>
                     </select>
                 </label>
+                <p><?php echo t('Try a colour and type pairing. Your site name, artwork and app settings stay in place.'); ?></p>
+                <label><input type="checkbox" id="studio-include-layout" /> <?php echo t('Also replace the welcome layout and homepage sections'); ?></label>
                 <?php $fnColor('primary', t('Brand colour')); ?>
                 <?php $fnColor('secondary', t('Accent (optional)')); ?>
                 <?php $fnSelect('style'); ?>
@@ -113,7 +123,13 @@ $fnImage = static function (string $sKey, string $sTitle) use ($aValues, $fnEsca
             <details><summary><?php echo t('Colours and typography'); ?></summary>
                 <?php $fnSelect('mode'); ?>
                 <?php $fnSelect('font'); ?>
+                <?php $fnSelect('reading'); ?>
                 <?php $fnSelect('contrast'); ?>
+                <p><?php echo t('Leave colours on Auto to follow your brand. Studio adjusts each appearance for readability.'); ?></p>
+                <?php $fnColor('page', t('Page background'), 'bg'); ?>
+                <?php $fnColor('card', t('Cards and forms'), 'surface'); ?>
+                <?php $fnColor('ink', t('Body text'), 'text'); ?>
+                <?php $fnColor('link', t('Links'), 'link'); ?>
                 <?php if ($bButtonOverride) { ?>
                     <p><?php echo t('Your site-wide button colours are active. Choose theme colours in General Settings to use this palette.'); ?></p>
                     <?php foreach (['button', 'label', 'hover'] as $sKey) { ?>
@@ -124,7 +140,6 @@ $fnImage = static function (string $sKey, string $sTitle) use ($aValues, $fnEsca
                     $fnColor('label', t('Button text'));
                     $fnColor('hover', t('Button hover')); ?>
                 <?php } ?>
-                <p><?php echo t('Leave optional colours blank for automatic contrast. Check both appearances before publishing.'); ?></p>
                 <a href="<?php echo $fnEscape($sGeneral); ?>#p=design"><?php echo t('Change site-wide button colours'); ?></a>
             </details>
             <details><summary><?php echo t('Layout and components'); ?></summary>
@@ -171,7 +186,16 @@ $fnImage = static function (string $sKey, string $sTitle) use ($aValues, $fnEsca
                     <?php $fnText('short', t('Installed app name'), $sName, 12);
                     $fnColor('chrome', t('Browser bar'));
                     $fnColor('launch', t('App launch background')); ?>
-                    <p><?php echo t('The app uses your brand icon. Existing installations may need a refresh or reinstall.'); ?></p>
+                    <figure id="studio-app" hidden>
+                        <figcaption><?php echo t('Installed app preview'); ?></figcaption>
+                        <div class="studio-launch">
+                            <div class="studio-bar"></div>
+                            <img alt="" width="60" height="60" hidden />
+                        </div>
+                        <strong></strong>
+                        <small></small>
+                    </figure>
+                    <p><?php echo t('This is a sample. The device controls the launch screen.'); ?> <?php echo t('The app uses your brand icon. Existing installations may need a refresh or reinstall.'); ?></p>
                 <?php } else { ?>
                     <p><?php echo t('Enable the PWA module to change the installed app appearance.'); ?></p>
                     <?php foreach (['short', 'chrome', 'launch'] as $sKey) { ?>
@@ -220,15 +244,58 @@ $fnImage = static function (string $sKey, string $sTitle) use ($aValues, $fnEsca
             </div>
             <div id="studio-canvas"><iframe title="<?php echo t('Design preview'); ?>" sandbox="allow-same-origin"></iframe></div>
             <p><?php echo t('Theme previews use sample content. Forms, messages and purchases are inactive.'); ?></p>
-            <div id="studio-report" role="status" data-pairs="<?php echo $fnEscape(t('Button, hover, link, body, focus, border')); ?>"
+            <div id="studio-report" role="status"
+                 data-check="<?php echo $fnEscape(t('Generated palette')); ?>"
                  data-warning="<?php echo $fnEscape(t('Check highlighted text and controls in this preview.')); ?>"
                  data-edge="<?php echo $fnEscape(t('Lowest measured control edge contrast')); ?>"
                  data-measured="<?php echo $fnEscape(t('Lowest measured text contrast')); ?>"
                  data-unknown="<?php echo $fnEscape(t('Review imagery, effects or transparent layers manually.')); ?>"
-                 data-note="<?php echo t('Text and links are checked at 4.5:1. Control edges and focus indicators need 3:1.'); ?>"
-                 data-fixed="<?php echo t('Adjusted for contrast'); ?>" data-check="<?php echo t('Contrast check'); ?>"></div>
+                 data-note="<?php echo t('Normal text needs 4.5:1. Large text, control edges and focus indicators need 3:1.'); ?>"
+                 data-fixed="<?php echo t('Adjusted for contrast'); ?>"></div>
             <button type="button" id="studio-fix" disabled aria-describedby="studio-report"><?php echo t('Auto-Fix Contrast'); ?></button>
-            <a class="sr-only sr-only-focusable" href="#studio-preset"><?php echo t('Return to design controls'); ?></a>
+            <details id="studio-palette" data-below="<?php echo $fnEscape(t('Below target')); ?>" hidden>
+                <summary><?php echo t('Compare light and dark colours'); ?></summary>
+                <p><?php echo t('These are the generated colours. Check the preview above for the effect of images and theme styles.'); ?></p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col"><?php echo t('Colour pair'); ?></th>
+                            <th scope="col"><?php echo t('Light'); ?></th>
+                            <th scope="col"><?php echo t('Dark'); ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ([
+                            [t('Button text'), 'on-primary', 'primary'],
+                            [t('Button on hover'), 'on-primary', 'primary-dark'],
+                            [t('Page link'), 'link', 'bg'],
+                            [t('Card link'), 'link', 'surface'],
+                            [t('Page link on hover'), 'link-hover', 'bg'],
+                            [t('Card link on hover'), 'link-hover', 'surface'],
+                            [t('Page text'), 'text', 'bg'],
+                            [t('Card text'), 'text', 'surface'],
+                            [t('Page caption'), 'text-muted', 'bg'],
+                            [t('Card caption'), 'text-muted', 'surface'],
+                            [t('Disabled text'), 'disabled', 'surface'],
+                            [t('Confirmation'), 'success', 'surface'],
+                            [t('Warning'), 'warning', 'surface'],
+                            [t('Error'), 'error', 'surface'],
+                            [t('Keyboard focus'), 'focus', 'surface'],
+                            [t('Field border'), 'border', 'surface']
+                        ] as [$sLabel, $sInk, $sPaper]) { ?>
+                            <?php $sTarget = in_array($sInk, ['focus', 'border'], true) ? '3' : '4.5'; ?>
+                            <tr data-target="<?php echo $sTarget; ?>" data-ink="<?php echo $sInk; ?>" data-paper="<?php echo $sPaper; ?>">
+                                <th scope="row">
+                                    <?php echo $fnEscape($sLabel); ?>
+                                    <small><?php echo t('Target %0%:1', $sTarget); ?></small>
+                                </th>
+                                <td></td><td></td>
+                            </tr>
+                        <?php } ?>
+                    </tbody>
+                </table>
+            </details>
+            <a class="studio-back" href="#studio-preset"><?php echo t('Return to design controls'); ?></a>
             <noscript><?php echo t('Enable JavaScript to preview before publishing. You can still save a draft.'); ?></noscript>
         </div>
     </div>

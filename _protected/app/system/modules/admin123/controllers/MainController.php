@@ -111,6 +111,7 @@ class MainController extends Controller
         $oReport = new SiteStatisticsModel($oNow);
         $this->view->report_time = $oNow->format('Y-m-d H:i:s e');
         $aAccounts = $oReport->accounts();
+        $this->view->undated_members = $aAccounts['undated'][DbTableName::MEMBER];
         $aGroups = [];
         foreach (['joined' => t('Registrations'), 'active' => t('Latest activity')] as $sMetric => $sTitle) {
             $aRows = [];

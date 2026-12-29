@@ -16,6 +16,10 @@
                     <input type="password" id="sample-login-password" class="pfbc-textbox" placeholder="{lang 'Password'}" autocomplete="new-password" />
                 </div>
                 <div class="pfbc-element"><button type="submit">{% escape(UserDesignCore::loginButtonLabel(t('Login'))) %}</button></div>
+                <div class="bt_login_remember">
+                    <label><input type="checkbox" /> {lang 'Stay signed in'}</label>
+                </div>
+                <div class="bt_login_forgot"><a href="#">{lang 'Forgot your password?'}</a></div>
             </form>
         {else}
             {{ LoginSplashForm::display() }}

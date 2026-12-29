@@ -34,8 +34,9 @@ class MainController extends Controller
         $this->view->app_icon_small = DesignStudioCore::icon(192);
         if ($aDesign) {
             $this->view->site_name = $aDesign['name'] ?: DbConfig::getSetting('siteName');
-            $this->view->app_chrome = $aDesign['chrome'] ?: $aDesign['primary'];
-            $this->view->app_launch = $aDesign['launch'] ?: DesignPaletteCore::tokens($aDesign, $aDesign['mode'] === 'dark')['bg'];
+            $aColours = DesignStudioCore::appColours($aDesign);
+            $this->view->app_chrome = $aColours['chrome'];
+            $this->view->app_launch = $aColours['launch'];
         }
 
         $this->view->hex_bg_color = $this->config->values['module.setting']['hex.background_color'];

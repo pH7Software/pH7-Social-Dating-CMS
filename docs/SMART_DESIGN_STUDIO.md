@@ -32,18 +32,33 @@ footer. Check both buttons with a mouse and keyboard.
 
 1. Open **Settings → Smart Design Studio** as the site owner. The original theme
    stays in use until you publish. Choose a bundled theme and a brand colour.
-   Presets change several fields at once. Apply one before customising.
+   Try a preset to change the colours, type, spacing and shape. Tick the layout
+   box first if you also want its welcome layout and section order. Your name,
+   artwork, reading size and app settings carry over. **Undo unsaved changes**
+   returns to the design you opened, including any saved draft.
 2. Keep the theme layout and leave extra sections unchecked for the existing
    homepage structure. On the splash layout you can also centre the welcome
    area or put signup first. Check a section to show it and use the arrows
    to change its order. Membership links depend on the payment module.
-3. Open **Colours and typography** to set buttons, hover and text. An active
-   site-wide button override takes precedence. The editor adjusts colours that
-   make text hard to read. Auto-Fix Contrast copies the corrected button colours
-   into the editor where available. If the rendered page shows low contrast,
-   it can also apply solid text backgrounds and stronger form edges. Review
+3. Open **Colours and typography** to set page, card, text and link colours.
+   Leave any field blank for a generated colour or choose **Auto** beside it
+   to remove just that override. Try a cream page with white cards and a plum
+   link. Switch the preview between light and dark. Each field shows the hex
+   value used in the preview, including any contrast adjustment. The original
+   choices stay in your draft. **Auto-Fix Contrast** copies adjusted colours
+   from the current preview into the fields. Site-wide button settings take
+   precedence. If the preview shows low contrast on the page, Auto-Fix Contrast
+   can also apply solid text backgrounds and stronger form edges. Review
    the new measurements. Return **Text backgrounds** to **Theme surfaces** to
-   undo that option. Check light and dark separately when following the device.
+   undo that option. Use **Reading size** for more comfortable body text,
+   labels and controls. The theme size stays selected on existing designs.
+   Older settings files import with that same default.
+
+   Open **Compare light and dark colours** to see each generated pair, its
+   target and both ratios. The preview measures rendered text and form edges.
+   It uses 4.5:1 for normal text and 3:1 for large text and control edges.
+   Review photos, gradients and translucent effects manually. Check keyboard
+   focus and hover states on the site as well as both device appearances.
 4. Review the desktop, tablet and phone previews. Use the page selector to
    check registration, member search and other enabled modules. The templates
    use illustrative content and inactive forms. Some signed-in pages show
@@ -114,6 +129,9 @@ Only use images you can publish. Removing an image from a draft does not erase
 the file needed by another revision. Include these files in storage planning.
 
 Enable the PWA module to set the short name, browser bar and launch background.
+The sample shows the short name, icon, browser bar and launch background.
+Simulating a dark device in the editor leaves the app defaults alone. Set an
+explicit launch colour if you need a particular background across devices.
 Check the manifest and the 192 and 512 pixel icons after publishing. The device
 decides how to present the launch screen. Existing installs may require a
 refresh or reinstall.
