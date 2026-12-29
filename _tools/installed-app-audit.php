@@ -468,6 +468,7 @@ function auditAdminJourneys(string $sBaseUrl): void
     try {
         $sSupportUrl = $sBaseUrl . '/ph7cms-helper/main/support';
         $aGuest = request($sSupportUrl, $sAdminCookie);
+        assertJourneyResponse('guest support redirect', $aGuest, ['marker' => 'form_login_user'], false);
         if (str_contains($aGuest['body'], 'https://github.com/sponsors/pH-7')) {
             fail('Monthly support should only appear for site administrators.');
         }
@@ -492,7 +493,9 @@ function auditAdminJourneys(string $sBaseUrl): void
         assertJourneyResponse('owner support', $aSupport, ['marker' => 'Monthly support for site owners'], false);
         $oSupport = htmlXPath($aSupport['body']);
         $sPlans = '//a[@href="https://github.com/sponsors/pH-7" and @rel="noopener noreferrer"]';
+        $sCommunity = '//a[@href="https://github.com/pH7Software/pH7-Social-Dating-CMS/discussions" and @rel="noopener noreferrer"]';
         if ($oSupport->evaluate('count(' . $sPlans . ')') !== 1.0
+            || !$oSupport->query($sCommunity)->length
             || !$oSupport->query('//a[contains(@href, "#membership-expiries")]')->length
             || !$oSupport->query('//a[contains(@href, "#signup-activity")]')->length
             || !$oSupport->query('//form[@action="https://www.paypal.com/cgi-bin/webscr"]')->length

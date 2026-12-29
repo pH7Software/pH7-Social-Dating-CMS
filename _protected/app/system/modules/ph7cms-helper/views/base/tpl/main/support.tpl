@@ -1,10 +1,12 @@
 <div class="col-md-8 col-md-offset-2 offset-md-2">
     <h1>{lang 'Monthly support for site owners'}</h1>
-    <p>{lang 'Choose how to work with the creator of pH7Builder. Sponsorship is optional. You keep your site and all free features if you cancel.'}</p>
+    <p>{lang 'Sponsorship is optional. Your site and all free features keep working if you cancel.'}</p>
+    <p><a href="{software_forum_url}" target="_blank" rel="noopener noreferrer">{lang 'Ask the community for free'}</a></p>
 
     <div class="panel panel-default">
         <div class="panel-body">
-            <h2>{lang 'Choose a level of support'}</h2>
+            <h2>{lang 'Compare monthly sponsorship tiers'}</h2>
+            <p>{lang 'Benefits vary by tier. Choose a tier that lists the help you need.'}</p>
             <p><strong>{lang 'Priority support'}</strong><br />
                 {lang 'Ask a technical question or discuss a feature request directly with the maintainer.'}</p>
             <p><strong>{lang 'One-to-one review'}</strong><br />
