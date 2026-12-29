@@ -44,6 +44,14 @@ final class SiteStatisticsModel
         $aReport = [];
         foreach ($aGroups as $sTable => $aGenders) {
             $aRows = $this->counts($sTable, ['joined' => 'joinDate', 'active' => 'lastActivity'], true);
+            $aMissing = array_fill_keys($aGenders, 0);
+            foreach ($aRows as $aRow) {
+                if (isset($aMissing[$aRow['sex']])) {
+                    $aMissing[$aRow['sex']] = (int)$aRow['undated'];
+                }
+            }
+            $aReport['undated'][$sTable] = ['all' => array_sum(array_column($aRows, 'undated'))] + $aMissing;
+
             foreach (['joined', 'active'] as $sMetric) {
                 $aTotals = array_fill_keys([...array_keys($this->aStarts), 'all'], 0);
                 $aValues = array_fill_keys($aGenders, $aTotals);
@@ -217,7 +225,12 @@ final class SiteStatisticsModel
      */
     private function counts(string $sTable, array $aColumns, bool $bAccounts): array
     {
-        $aSelect = $bAccounts ? ['sex'] : [];
+        $aSelect = [];
+        if ($bAccounts) {
+            $aSelect[] = 'sex';
+            // Old MySQL imports can have a zero date instead of NULL.
+            $aSelect[] = "COUNT(CASE WHEN joinDate IS NULL OR joinDate < '1000-01-01' THEN 1 END) AS undated";
+        }
         $aParams = [];
         foreach ($aColumns as $sKey => $sDate) {
             foreach ($this->aStarts as $sPeriod => $sStart) {

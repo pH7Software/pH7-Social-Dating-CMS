@@ -680,6 +680,11 @@ function assertRegistrationCounts(DOMXPath $oReport, string $sAction): DateTimeI
         'Men' => [1, 1, 3, 6, 7, 90, 90, 90],
         'Couples' => [2, 7, 7, 11, 12]
     ];
+    $aMissing = $oReport->query($sSection . '//table[thead/tr/th[normalize-space(.)="Date"]]/tfoot/tr');
+    if ($aMissing->length !== 1) {
+        fail("Expected a breakdown of members with no signup date on admin $sAction.");
+    }
+    assertReportCells($oReport, $aMissing->item(0), [7, 7, 0, 0], "$sAction undated members");
     $aTotals = [0, 0, 0, 0, 0];
     $iRow = 1;
     foreach ($aMemberAges as $sLabel => $aAges) {
