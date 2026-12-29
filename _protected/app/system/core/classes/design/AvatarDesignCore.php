@@ -63,7 +63,8 @@ class AvatarDesignCore extends Design
             if (str_ends_with($sAvatarUrl, '_no_picture-' . $iSize . self::AVATAR_IMG_EXT)) {
                 // Keep the theme image for layouts without a monogram treatment.
                 $sName = trim($sFirstName) ?: $sUsername;
-                $sInitial = mb_substr($sName, 0, 1);
+                // One visible initial may span several code points, including combining accents.
+                $sInitial = preg_match('/^\X/u', $sName, $aInitial) ? $aInitial[0] : '';
                 echo ' data-initial="', $this->oStr->escapeAttribute($sInitial), '"';
             }
             echo ' aria-label="', $sLabel, '" title="', $sTitle, '">';

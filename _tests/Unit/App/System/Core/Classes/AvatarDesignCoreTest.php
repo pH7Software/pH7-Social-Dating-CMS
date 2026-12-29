@@ -38,6 +38,14 @@ final class AvatarDesignCoreTest extends TestCase
         self::assertSame('r', $oMarkup->evaluate('string(//a/@data-initial)'));
     }
 
+    public function testMissingPictureKeepsTheWholeFirstGrapheme(): void
+    {
+        foreach (["E\u{0301}" => 'lodie', '👩🏽‍💻' => ' Lee'] as $sInitial => $sRest) {
+            $oMarkup = $this->avatarMarkup('/icon/visitor_no_picture-64.svg', $sInitial . $sRest);
+            self::assertSame($sInitial, $oMarkup->evaluate('string(//a/@data-initial)'));
+        }
+    }
+
     public function testPhotosAndPendingReviewKeepTheirImages(): void
     {
         foreach (['/user/avatar/img/robin/portrait-64.jpg', '/icon/pending-64.svg'] as $sUrl) {
