@@ -292,3 +292,24 @@ body.ph7-studio :is(input,textarea)::placeholder {
     color: var(--ph7-text-muted) !important;
     opacity: 1 !important;
 }
+
+/* Keep larger theme text intact when the owner opts into a reading size. */
+body.ph7-studio.studio-reading-relaxed { --ph7-reading: 18px; }
+body.ph7-studio.studio-reading-large { --ph7-reading: 20px; }
+body.ph7-studio:is(.studio-reading-relaxed,.studio-reading-large),
+body.ph7-studio:is(.studio-reading-relaxed,.studio-reading-large)
+    :is(p,li,dt,dd,td,th,label,input:not([type=checkbox],[type=radio]),select,textarea,.form-control,.btn) {
+    font-size: max(1em, var(--ph7-reading));
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+body.ph7-studio:is(.studio-reading-relaxed,.studio-reading-large)
+    :is(.btn,select,.form-control):not(textarea) {
+    height: auto;
+    min-height: 44px;
+    white-space: normal;
+}
+@media (max-width: 767px) {
+    body.ph7-studio.studio-mobile-roomy:is(.studio-reading-relaxed,.studio-reading-large)
+        :is(.btn,.form-control,select) { min-height: 52px; }
+}

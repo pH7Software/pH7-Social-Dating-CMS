@@ -939,6 +939,7 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
     unset($aDesign['icon'], $aDesign['cover']);
     $aDesign['name'] = 'Release gate studio';
     $aDesign['contrast'] = 'solid';
+    $aDesign['reading'] = 'large';
     // Site-wide button colours can override the design. The brand always comes from the draft.
     $aDesign['primary'] = '#123456';
     $aDesign['label'] = '#ffffff';
@@ -953,6 +954,13 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
     if (str_contains($aInvalid['body'], '--ph7-brand:#123456')) {
         fail('Design preview accepted a missing preview token.');
     }
+    // Checking a dark device should affect only the preview, even when the app follows the device.
+    $aDevice = $aSample;
+    $aDevice['design']['mode'] = 'system';
+    $aDevice['lighting'] = 'dark';
+    $aDark = request($sSample, $sAdminCookie, ['screen' => 'home'] + $aDevice);
+    assertJourneyResponse('dark device simulation', $aDark, ['marker' => 'color-scheme:dark'], false);
+
     $oScreens = $oPage->query('//select[@id="studio-page"]/option');
     if ($oScreens->length < 5) {
         fail('Missing core design previews.');
@@ -977,6 +985,7 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
             }
         }
         if (!str_contains($aPreview['body'], 'studio-contrast-solid')
+            || !str_contains($aPreview['body'], 'studio-reading-large')
             || !str_contains($aPreview['body'], '</html>')
             || (isset($aExamples[$sScreen]) && !str_contains($aPreview['body'], $aExamples[$sScreen]))
         ) {
@@ -1014,6 +1023,7 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
             if ($aHome['status'] !== 200 || containsPhpFailure($aHome['body'])
                 || str_contains($aHome['body'], 'css/studio.css') !== $bPublished
                 || str_contains($aHome['body'], 'Release gate studio') !== $bPublished
+                || str_contains($aHome['body'], 'studio-reading-large') !== $bPublished
             ) {
                 fail('Unexpected design on the public homepage.');
             }

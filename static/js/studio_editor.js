@@ -18,6 +18,8 @@
         const canvas = get('canvas');
         const frame = canvas.querySelector('iframe');
         const blocks = get('sections');
+        const initial = palette();
+        const originalOrder = Array.from(blocks.children);
         const presets = {
             dating: { primary: '#b02458', secondary: '#8b3fc5', style: 'rounded', sections: 'intro,profiles,plans' },
             match: { primary: '#203e62', secondary: '#92562d', font: 'serif', style: 'square', hero: 'center', sections: 'intro,plans' },
@@ -79,6 +81,11 @@
             }
         });
 
+        // Never round a near miss up to a passing ratio.
+        function ratioLabel(value) {
+            return (Math.floor(value * 100) / 100).toFixed(2) + ':1';
+        }
+
         function contrast(a, b) {
             const lum = hex => {
                 const channels = Array.isArray(hex) ? hex : hex.match(/[a-f0-9]{2}/gi).map(part => parseInt(part, 16));
@@ -103,7 +110,8 @@
                 return fg.slice(0, 3).map((c, i) => c * (fg[3] ?? 1) + bg[i] * (1 - (fg[3] ?? 1)));
             }
             function background(el) {
-                if (!el || style(el).backgroundImage !== 'none' || style(el).filter !== 'none') return null;
+                if (!el || style(el).backgroundImage !== 'none' || style(el).filter !== 'none'
+                    || style(el).opacity !== '1' || style(el).mixBlendMode !== 'normal') return null;
                 const color = rgba(style(el).backgroundColor);
                 if (!color || color[3] === undefined || color[3] === 1) return color;
                 const parent = background(el.parentElement);
@@ -158,23 +166,71 @@
                 }
             }
             const summary = [];
-            if (Number.isFinite(lowest)) summary.push(report.dataset.measured + ' ' + (Math.floor(lowest * 100) / 100).toFixed(2) + ':1');
-            if (Number.isFinite(edge)) summary.push(report.dataset.edge + ' ' + (Math.floor(edge * 100) / 100).toFixed(2) + ':1');
+            if (Number.isFinite(lowest)) summary.push(report.dataset.measured + ' ' + ratioLabel(lowest));
+            if (Number.isFinite(edge)) summary.push(report.dataset.edge + ' ' + ratioLabel(edge));
             if (warnings.length) summary.push(report.dataset.warning + ' ' + warnings.slice(0, 3).join(', '));
             if (unknown) summary.push(report.dataset.unknown);
             return {summary: summary.join('. '), warnings: warnings.length};
         }
 
+        function previewApp(colors) {
+            const app = get('app');
+            if (!app) return;
+            app.hidden = !colors;
+            if (!colors) {
+                app.querySelector('img').removeAttribute('src');
+                return;
+            }
+            app.querySelector('strong').textContent = field('short').value || field('name').value || field('name').placeholder;
+            app.querySelector('.studio-bar').style.backgroundColor = colors.chrome;
+            app.querySelector('.studio-launch').style.backgroundColor = colors.launch;
+            app.querySelector('small').textContent = colors.chrome + ' / ' + colors.launch;
+            const icon = app.querySelector('img');
+            const saved = get('saved-icon');
+            const removed = form.elements.remove_icon?.checked;
+            icon.hidden = removed || !saved || form.elements.icon.files.length > 0;
+            if (!icon.hidden) icon.src = saved.src;
+        }
+
+        function compareAppearances(colors) {
+            const panel = get('palette');
+            if (!panel) return;
+            panel.hidden = !colors;
+            if (!colors) return;
+
+            for (const row of panel.querySelectorAll('[data-ink]')) {
+                const {ink, paper} = row.dataset;
+                ['light', 'dark'].forEach((mode, index) => {
+                    const label = colors[mode][ink];
+                    const surface = colors[mode][paper];
+                    const ratio = contrast(label, surface);
+                    const cell = row.cells[index + 1];
+                    const chip = document.createElement('span');
+                    chip.className = 'studio-swatch';
+                    if (ratio >= Number(row.dataset.target)) {
+                        chip.style.backgroundColor = surface;
+                        chip.style.color = label;
+                    } else {
+                        chip.textContent = panel.dataset.below + ' ';
+                    }
+                    chip.textContent += ratioLabel(ratio);
+                    const codes = document.createElement('small');
+                    codes.textContent = label + ' / ' + surface;
+                    cell.replaceChildren(chip, codes);
+                });
+            }
+        }
+
         function describe(colors) {
             currentPalette = colors;
+            previewApp(colors.app);
             const target = colors[light.value];
             const adjusted = field('button').type !== 'hidden' && ((field('button').value || field('primary').value).toLowerCase() !== target.primary
                 || (field('label').value && field('label').value.toLowerCase() !== target['on-primary'])
                 || (field('hover').value && field('hover').value.toLowerCase() !== target['primary-dark']));
-            const pair = (fg, bg) => (Math.floor(100 * contrast(target[fg], target[bg])) / 100).toFixed(2) + ':1';
+            compareAppearances(colors);
             report.textContent = (adjusted ? report.dataset.fixed + ' · ' : '') + report.dataset.check + ' · ' +
-                [pair('on-primary', 'primary'), pair('on-primary', 'primary-dark'), pair('link', 'surface'),
-                    pair('text', 'bg'), pair('focus', 'surface'), pair('border', 'surface')].join(' / ') + '. ' + report.dataset.note;
+                report.dataset.note;
             get('fix').disabled = !adjusted;
             get('fix').dataset.adjust = adjusted ? 'yes' : 'no';
             get('fix').dataset.solid = 'no';
@@ -183,6 +239,8 @@
         function previewFailed() {
             status.textContent = status.dataset.failed;
             report.textContent = '';
+            compareAppearances(null);
+            previewApp(null);
             currentPalette = null;
             get('fix').disabled = true;
         }
@@ -191,19 +249,28 @@
             request?.abort();
             clearTimeout(timer);
             if (!form.checkValidity()) {
+                get('fix').disabled = true;
                 report.textContent = '';
+                compareAppearances(null);
+                previewApp(null);
                 currentPalette = null;
                 canvas.removeAttribute('aria-busy');
                 status.textContent = field('theme').value ? status.dataset.failed : field('theme').validationMessage;
                 return;
             }
             syncLighting();
+            get('fix').disabled = true;
+            compareAppearances(null);
+            previewApp(null);
+            currentPalette = null;
+            report.textContent = '';
             const payload = new FormData();
             payload.set('preview_token', form.dataset.previewToken);
             payload.set('screen', page.value);
             payload.set('device', device.value);
+            payload.set('lighting', light.value);
             for (const [key, value] of Object.entries(palette())) {
-                payload.set('design[' + key + ']', key === 'mode' && value === 'system' ? light.value : value);
+                payload.set('design[' + key + ']', value);
             }
             for (const key of ['icon', 'cover']) {
                 if (form.elements['remove_' + key]?.checked) payload.set('remove_' + key, '1');
@@ -232,7 +299,11 @@
             request?.abort();
             clearTimeout(timer);
             get('fix').disabled = true;
+            report.textContent = '';
+            compareAppearances(null);
+            previewApp(null);
             currentPalette = null;
+            get('revert').disabled = false;
             status.textContent = status.dataset.changed;
             canvas.setAttribute('aria-busy', 'true');
             timer = setTimeout(preview, 220);
@@ -240,6 +311,7 @@
 
         form.addEventListener('input', event => {
             const control = event.target;
+            if (control === get('include-layout')) return;
             if (['icon', 'cover'].includes(control.name) && form.elements['remove_' + control.name]) {
                 form.elements['remove_' + control.name].checked = false;
             }
@@ -255,7 +327,10 @@
             }
             if (control === field('mode')) syncLighting();
             if (control === device) resize();
-            if (control === page || control === light || control === device) return schedule();
+            if (control === page || control === light || control === device) {
+                preview();
+                return;
+            }
             if (control.name || control.dataset.color || control.closest('#studio-sections')) schedule();
         });
         blocks.addEventListener('click', event => {
@@ -280,9 +355,31 @@
             page.focus();
             preview();
         }));
+        get('revert').addEventListener('click', () => {
+            for (const key of ['icon', 'cover']) {
+                form.elements[key].value = '';
+                const remove = form.elements['remove_' + key];
+                if (remove) remove.checked = false;
+            }
+            blocks.append(...originalOrder);
+            apply(initial);
+            status.textContent = status.dataset.reverted;
+            get('revert').disabled = true;
+            get('preset').focus();
+        });
         get('preset').addEventListener('change', event => {
             const preset = presets[event.target.value];
-            if (preset) apply({ ...defaults, ...preset, theme: field('theme').value, name: field('name').value, tagline: field('tagline').value });
+            if (preset) {
+                const values = {...preset};
+                for (const key of ['font', 'style', 'density', 'hero']) values[key] ??= defaults[key];
+                if (!get('include-layout').checked) {
+                    delete values.sections;
+                    delete values.hero;
+                } else if (!blocks.querySelector('[data-section="plans"]')) {
+                    values.sections = values.sections.split(',').filter(key => key !== 'plans').join(',');
+                }
+                apply(values);
+            }
             event.target.value = '';
         });
         get('fix').addEventListener('click', () => {
@@ -325,10 +422,11 @@
                 const file = event.target.files[0];
                 if (!file || file.size > 16000) throw new Error();
                 const data = JSON.parse(await file.text());
-                // Original v1 files predate the optional solid-surface control.
-                if (data.version === 1 && data.design && typeof data.design === 'object'
-                    && !Object.hasOwn(data.design, 'contrast')) {
-                    data.design.contrast = defaults.contrast;
+                // Earlier files lack settings added after version 1.
+                if (data.version === 1 && data.design && typeof data.design === 'object') {
+                    for (const key of ['contrast', 'reading']) {
+                        if (!Object.hasOwn(data.design, key)) data.design[key] = defaults[key];
+                    }
                 }
                 if (data.version !== 1 || !data.design || Object.keys(data.design).length !== keys.length) throw new Error();
                 for (const key of keys) {
@@ -349,7 +447,8 @@
         // Use the live artwork rules, but keep the selected files in this tab until the owner saves.
         async function previewImage(doc, key) {
             const file = form.elements[key].files[0];
-            if (!file || !doc.querySelector(key === 'cover' ? '.splash_signup_block' : '#logo')) return;
+            const appIcon = key === 'icon' && get('app')?.querySelector('img');
+            if (!file || (!appIcon && !doc.querySelector(key === 'cover' ? '.splash_signup_block' : '#logo'))) return;
             if (file.size > 2097152 || !['image/jpeg', 'image/png'].includes(file.type)) throw new Error();
 
             const image = new Image();
@@ -367,6 +466,10 @@
             if (doc !== frame.contentDocument) {
                 URL.revokeObjectURL(url);
                 return;
+            }
+            if (appIcon) {
+                appIcon.src = url;
+                appIcon.hidden = false;
             }
             doc.body.style.setProperty('--ph7-' + key + '-image', 'url("' + url + '")');
             doc.body.classList.add('studio-with-' + key);

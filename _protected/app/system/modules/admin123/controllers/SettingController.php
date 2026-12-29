@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace PH7;
 
 use PH7\Framework\Layout\Html\Design;
+use PH7\Framework\Module\Various as SysMod;
 use PH7\Framework\Mvc\Model\DbConfig;
 use PH7\Framework\Mvc\Router\Uri;
 use PH7\Framework\Navigation\Page;
@@ -105,7 +106,7 @@ class SettingController extends Controller
         if (!AdminCore::isRootProfileId((int)$this->session->get('admin_id'))
             || $_SERVER['REQUEST_METHOD'] !== 'POST' || !is_string($sToken) || $sToken === ''
             || !hash_equals((new SecurityToken())->generate('design_preview'), $sToken)
-            || array_diff_key($_POST, array_flip(['preview_token', 'design', 'screen', 'remove_icon', 'remove_cover', 'device']))
+            || array_diff_key($_POST, array_flip(['preview_token', 'design', 'screen', 'remove_icon', 'remove_cover', 'device', 'lighting']))
         ) {
             $this->displayPageDenied();
 
@@ -133,6 +134,11 @@ class SettingController extends Controller
 
             return;
         }
+        // Simulating a dark device must not change the installed app's manifest defaults.
+        $aApp = SysMod::isEnabled('pwa') ? DesignStudioCore::appColours($aDesign) : [];
+        if ($aDesign['mode'] === 'system' && in_array($_POST['lighting'] ?? '', ['light', 'dark'], true)) {
+            $aDesign['mode'] = $_POST['lighting'];
+        }
         $this->view->sample_css = DesignStudioCore::css($aDesign);
         $this->view->button_version = DesignStudioCore::colourVersion();
         $this->view->studio_version = DesignStudioCore::stylesheetVersion();
@@ -158,8 +164,12 @@ class SettingController extends Controller
         foreach (['light', 'dark'] as $sMode) {
             $aPalette = $aButtons + DesignPaletteCore::tokens($aDesign, $sMode === 'dark');
             $aScores[$sMode] = array_intersect_key($aPalette, array_flip([
-                'primary', 'on-primary', 'primary-dark', 'link', 'surface', 'text', 'focus', 'border', 'bg'
+                'primary', 'on-primary', 'primary-dark', 'link', 'surface', 'text', 'focus', 'border', 'bg',
+                'link-hover', 'text-muted', 'disabled', 'success', 'warning', 'error'
             ]));
+        }
+        if ($aApp) {
+            $aScores['app'] = $aApp;
         }
         header('X-Studio-Palette: ' . json_encode($aScores));
         $this->view->studio = $aDesign;

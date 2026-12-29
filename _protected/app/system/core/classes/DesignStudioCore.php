@@ -18,7 +18,7 @@ final class DesignStudioCore
     public const THEMES = ['base', 'cartoon', 'datelove', 'premium', 'zendate'];
     public const DEFAULTS = [
         'theme' => 'current', 'primary' => '#bd245a', 'secondary' => '',
-        'style' => 'rounded', 'mode' => 'system', 'font' => 'system', 'density' => 'normal',
+        'style' => 'rounded', 'mode' => 'system', 'font' => 'system', 'reading' => 'theme', 'density' => 'normal',
         'button' => '', 'label' => '', 'hover' => '', 'hero' => 'classic', 'sections' => '',
         'navigation' => 'standard', 'footer' => 'standard', 'profiles' => 'rounded',
         'mobile' => 'normal', 'contrast' => 'theme', 'name' => '', 'tagline' => '', 'short' => '',
@@ -26,6 +26,7 @@ final class DesignStudioCore
     ];
     private const OPTIONS = [
         'theme' => ['current', ...self::THEMES], 'style' => ['rounded', 'square', 'soft'],
+        'reading' => ['theme', 'relaxed', 'large'],
         'font' => ['system', 'serif', 'humanist'], 'mode' => ['system', 'light', 'dark'],
         'density' => ['compact', 'normal', 'airy'], 'navigation' => ['standard', 'flow'],
         'hero' => ['classic', 'center', 'join'], 'footer' => ['standard', 'columns'],
@@ -140,6 +141,15 @@ final class DesignStudioCore
         return self::live();
     }
 
+    /** @return array{chrome:string,launch:string} */
+    public static function appColours(array $aDesign): array
+    {
+        return [
+            'chrome' => $aDesign['chrome'] ?: $aDesign['primary'],
+            'launch' => $aDesign['launch'] ?: DesignPaletteCore::tokens($aDesign, $aDesign['mode'] === 'dark')['bg']
+        ];
+    }
+
     public static function icon(int $iSize = 0): string
     {
         $sIcon = self::live()['icon'] ?? '';
@@ -198,6 +208,10 @@ final class DesignStudioCore
         $aClasses = ['ph7-studio'];
         foreach (['hero', 'navigation', 'footer', 'mobile', 'contrast'] as $sKey) {
             $aClasses[] = 'studio-' . $sKey . '-' . $aDesign[$sKey];
+        }
+
+        if (($aDesign['reading'] ?? 'theme') !== 'theme') {
+            $aClasses[] = 'studio-reading-' . $aDesign['reading'];
         }
 
         foreach (['icon', 'cover'] as $sKey) {

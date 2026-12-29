@@ -91,6 +91,33 @@ final class DesignStudioTest extends TestCase
         }
     }
 
+    public function testOlderSettingsKeepTheirReadingSizeUnlessAnOwnerOptsIn(): void
+    {
+        $aDesign = DesignStudioCore::validate(['primary' => '#251a40']);
+        self::assertSame('theme', $aDesign['reading']);
+        self::assertStringNotContainsString('studio-reading-', DesignStudioCore::bodyClass($aDesign));
+        foreach (['relaxed', 'large'] as $sSize) {
+            $aUpdated = DesignStudioCore::validate(['reading' => $sSize] + $aDesign);
+            self::assertStringContainsString('studio-reading-' . $sSize, DesignStudioCore::bodyClass($aUpdated));
+        }
+        $this->expectException(\InvalidArgumentException::class);
+        DesignStudioCore::validate(['reading' => '999px']);
+    }
+
+    public function testAppPreviewUsesTheManifestDefaultsAndExplicitOverrides(): void
+    {
+        foreach (['system', 'light', 'dark'] as $sMode) {
+            $aDesign = DesignStudioCore::validate(['mode' => $sMode, 'primary' => '#251a40']);
+            self::assertSame([
+                'chrome' => '#251a40',
+                'launch' => DesignPaletteCore::tokens($aDesign, $sMode === 'dark')['bg']
+            ], DesignStudioCore::appColours($aDesign));
+        }
+
+        $aOverrides = ['chrome' => '#123456', 'launch' => '#e4e5ff'];
+        self::assertSame($aOverrides, DesignStudioCore::appColours(DesignStudioCore::validate($aOverrides)));
+    }
+
     public function testOldDesignsOnlyGetOpaqueBackgroundsWhenRequested(): void
     {
         $aPrevious = DesignStudioCore::validate(['primary' => '#112233']);
