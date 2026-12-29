@@ -75,6 +75,13 @@ try {
         auditPage($sName, $sBaseUrl, $sCookiePath, $aJourney, true);
     }
 
+    $aSearch = request($sBaseUrl . '/meet-people?submit_search=form_search&keyword=release-', $sCookiePath);
+    assertJourneyResponse('member search visibility', $aSearch, ['marker' => 'release-profile'], true);
+    if (str_contains($aSearch['body'], 'release-outsider')) {
+        fail('A member who opted out appeared in member search.');
+    }
+    fwrite(STDOUT, "PASS: member search respects discovery preferences.\n");
+
     assertCheckoutReportHidden($sBaseUrl, $sCookiePath);
 
     [$sInboxUrl, $sReceived] = openTestMessage($sBaseUrl, $sCookiePath, '/mail', TEST_MESSAGE);
