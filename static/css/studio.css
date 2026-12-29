@@ -121,6 +121,8 @@ body.ph7-studio :is(.pagination > .active > a,.badge,.label-primary) {
 .ph7-studio footer [role="contentinfo"] { padding: var(--ph7-gap); }
 .ph7-studio footer .ft_copy p { color: var(--ph7-text) !important; }
 .ph7-studio.studio-footer-columns .bottom_nav { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; }
+/* In the preview and flowing layout, the menu sits inside the narrower site header. */
+.ph7-studio .navbar-fixed-top > .container { max-width: 100%; }
 .ph7-studio.studio-navigation-flow .navbar-fixed-top { position: static; }
 body.ph7-studio.studio-navigation-flow { padding-top: 0; }
 .ph7-studio :is(.login_block,.splash_signup_block,.folio_block,#promo_text,.splash_signup_block form,.counter,.block_txt) { background: var(--ph7-surface) !important; }
