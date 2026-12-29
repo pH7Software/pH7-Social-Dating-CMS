@@ -81,7 +81,20 @@ class SettingForm
 
         self::addVisitorHeadings($oForm);
 
-        $oForm->addElement(new Select(t('Background Splash Video:'), 'bg_splash_vid', ['1' => t('Enable'), '0' => t('Disable')], ['description' => t('Enable/Disable the "Animated Video" on the Splash Homepage. <br /><em>Available only if "User" is the Default Module.</em>'), 'value' => DbConfig::getSetting('bgSplashVideo'), 'required' => 1]));
+        $oForm->addElement(new Select(
+            t('Welcome page background:'),
+            'bg_splash_vid',
+            [
+                DesignStudioCore::SPLASH_PHOTO => t('Photo'),
+                DesignStudioCore::SPLASH_VIDEO => t('Video'),
+                DesignStudioCore::SPLASH_THEME => t('Theme default')
+            ],
+            [
+                'description' => t('A custom cover in Design Studio takes priority on the splash homepage.'),
+                'value' => DbConfig::getSetting('bgSplashVideo'),
+                'required' => 1,
+            ]
+        ));
 
         $oForm->addElement(new Select(t('Display Profiles on Guest Homepage:'), 'users_block', ['1' => t('Enable'), '0' => t('Disable')], ['description' => t('Display or not the newest users on the homepage for visitors. <br /><em>Available only if "User" is the Default Module.</em>'), 'value' => DbConfig::getSetting('usersBlock'), 'required' => 1]));
 

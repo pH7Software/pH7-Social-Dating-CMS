@@ -1,6 +1,6 @@
 <h1 class="red3 italic underline s_bMarg">{slogan}</h1>
 <div class="s_tMarg" id="promo_text">
-    <h2>{if !empty($promo_heading)}{promo_heading}{else}{lang 'Meet people near %0% who share your interests', $design->geoIp(false)}{/if}</h2>
+    <h2>{if !empty($promo_heading)}{promo_heading}{else}{lang 'Meet people in %0% who share your interests', $design->geoIp(false)}{/if}</h2>
     {promo_text}
 </div>
 

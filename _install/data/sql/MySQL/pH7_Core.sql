@@ -904,7 +904,7 @@ CREATE TABLE IF NOT EXISTS ph7_meta_main (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 INSERT INTO ph7_meta_main (langId, pageTitle, metaDescription, metaKeywords, headline, slogan, promoText, metaRobots, metaAuthor, metaCopyright, metaRating, metaDistribution, metaCategory) VALUES
-('en_US', 'Home', 'Meet people, build genuine connections, and grow a community around your brand.', 'meet people, community, matchmaking, social network, dating', 'Welcome to our community', 'Meet people. Build genuine connections.', 'Create your profile, discover people nearby, and start a conversation.', 'index, follow, all', 'Your Site Name', 'Your Site Name', 'general', 'global', 'dating');
+('en_US', 'Home', 'Meet people, build genuine connections, and grow a community around your brand.', 'meet people, community, matchmaking, social network, dating', 'Welcome to our community', 'It starts with a hello.', 'Share something you love. Ask someone about their favourite place to spend a Sunday.', 'index, follow, all', 'Your Site Name', 'Your Site Name', 'general', 'global', 'dating');
 
 
 CREATE TABLE IF NOT EXISTS ph7_sys_mods_enabled (
@@ -1001,8 +1001,8 @@ INSERT INTO ph7_settings (settingName, settingValue, description, settingGroup) 
 ('splashPage', 1, 'Use Splash Page | enable = 1 or disable = 0', 'homepage'),
 ('usersBlock', 1, '0 to disable | 1 to enable the profile photos on the homepage', 'homepage'),
 ('profileWithAvatarSet', 0, '1 to display only the profiles with a profile photo.', 'homepage'),
-('bgSplashVideo', 1, '0 to disable or 1 to enable the background splash video', 'homepage'),
-('numberProfileSplashPage', 44, 'Number of profiles to display on the splash homepage', 'homepage'),
+('bgSplashVideo', 2, 'Splash background: 0 theme default, 1 video, 2 photo', 'homepage'),
+('numberProfileSplashPage', 6, 'Number of profiles to display on the splash homepage', 'homepage'),
 ('ipLogin', '', '', 'security'),
 ('timeDelayUserRegistration', 1440, '1440 minutes = 24 hours (in minutes!)', 'spam'),
 ('timeDelayAffRegistration', 2880, '2880 minutes = 2 days (in minutes!)', 'spam'),

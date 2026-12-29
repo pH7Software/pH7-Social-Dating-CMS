@@ -13,7 +13,15 @@
 <link rel="stylesheet" href="/templates/themes/base/css/color.css">
 <link rel="stylesheet" href="/templates/themes/base/css/form.css">
 <link rel="stylesheet" href="/templates/themes/base/css/design_system.css">
-<link rel="stylesheet" href="/templates/themes/base/css/video_splash.css">
+<script>
+const parameters = new URLSearchParams(window.location.search);
+if (parameters.has('video')) {
+    const videoStyles = document.createElement('link');
+    videoStyles.rel = 'stylesheet';
+    videoStyles.href = '/templates/themes/base/css/video_splash.css';
+    document.head.append(videoStyles);
+}
+</script>
 <link rel="stylesheet" href="/templates/themes/base/css/splash.css">
 <style>body.ph7-studio * { transition: none !important; }</style>
 </head>
@@ -26,7 +34,7 @@
     </div>
 </header>
 <main role="main" class="container" id="content">
-    <video id="bgvid" poster="/templates/themes/base/file/splash/1_vid.jpg" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+    <img class="splash-photo" src="/static/img/welcome.webp" alt="" fetchpriority="high">
     <div class="col-md-8 login_block">
         <form id="form_login_user">
             <div class="pfbc-element"><input class="pfbc-textbox" type="email" placeholder="Email" aria-label="Your Email"></div>
@@ -51,10 +59,10 @@
         </form>
     </div>
     <div class="pull-left col-lg-7 col-md-8 col-sm-7 col-xs-12">
-        <h1 class="red3 italic underline">Meet people. Build genuine connections.</h1>
+        <h1 class="red3 italic underline">It starts with a hello.</h1>
         <div class="s_tMarg" id="promo_text">
-            <h2>Meet people near your area who share your interests</h2>
-            <p>Create your profile, discover people nearby, and start a conversation.</p>
+            <h2>Meet people in your area who share your interests</h2>
+            <p>Share something you love. Ask someone about their favourite place to spend a Sunday.</p>
         </div>
         <div class="center profiles_window thumb pic_block">
             <a class="pic" href="#preview-name" aria-label="Alex" data-initial="A">
@@ -124,7 +132,14 @@
 </footer>
 <div class="clear"></div>
 <script>
-const parameters = new URLSearchParams(window.location.search);
+if (parameters.has('video')) {
+    const video = document.createElement('video');
+    video.id = 'bgvid';
+    video.poster = '/templates/themes/base/file/splash/1_vid.jpg';
+    video.setAttribute('aria-hidden', 'true');
+    video.tabIndex = -1;
+    document.querySelector('.splash-photo').replaceWith(video);
+}
 if (parameters.has('studio')) {
     document.body.classList.add('ph7-studio', 'studio-hero-classic');
     document.documentElement.style.setProperty('--ph7-gap', '24px');
@@ -146,11 +161,19 @@ window.addEventListener('load', () => {
     const assert = (condition, message) => {
         if (!condition) failures.push(message);
     };
-    const backdrop = document.querySelector('#bgvid');
+    const backdrop = document.querySelector(parameters.has('video') ? '#bgvid' : '.splash-photo');
     const bounds = backdrop.getBoundingClientRect();
-    assert(getComputedStyle(backdrop).objectFit === 'cover'
-        && Math.abs(bounds.width - innerWidth) <= 1 && Math.abs(bounds.height - innerHeight) <= 1,
-        'The splash video should fill the viewport without showing bands of its poster behind it.');
+    const isPhoto = backdrop instanceof HTMLImageElement;
+    if (isPhoto) {
+        assert(backdrop.naturalWidth > 0 && backdrop.alt === '', 'Load the decorative welcome photo.');
+    }
+    assert(getComputedStyle(backdrop).objectFit === 'cover' && Math.abs(bounds.width - innerWidth) <= 1,
+        'Fill the width without stretching the background.');
+    if (isPhoto && innerWidth < 768) {
+        assert(bounds.height > 0 && bounds.height <= 180, 'Keep the phone photo compact.');
+    } else {
+        assert(Math.abs(bounds.height - innerHeight) <= 1, 'Fill the height of the viewport.');
+    }
     const logo = document.querySelector('#logo').getBoundingClientRect();
     const form = document.querySelector('#form_join_user').getBoundingClientRect();
     const footer = document.querySelector('footer').getBoundingClientRect();
@@ -231,6 +254,11 @@ window.addEventListener('load', () => {
         assert(gallery.getBoundingClientRect().height === 0, 'An empty gallery should leave no border or gap.');
         gallery.append(...profiles);
 
+        if (isPhoto && !parameters.has('studio')) {
+            assert(getComputedStyle(introBlock).color === 'rgb(255, 255, 255)'
+                && getComputedStyle(introBlock.querySelector('h1')).color === getComputedStyle(introBlock).color,
+                'Keep the visitor introduction readable over the photo.');
+        }
         const recovery = getComputedStyle(document.querySelector('#form_login_user .bt_login_forgot a'));
         const remember = getComputedStyle(document.querySelector('.bt_login_remember label'));
         assert(recovery.color === remember.color && recovery.textDecorationLine.includes('underline'),

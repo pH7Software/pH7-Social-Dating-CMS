@@ -145,6 +145,10 @@ try {
         fail('The installed homepage did not render successfully.');
     }
 
+    if (!str_contains($aHomeResponse['body'], '/static/img/welcome.webp') || str_contains($aHomeResponse['body'], '_vid.jpg')) {
+        fail('The fresh welcome page should use the still photograph without a video poster.');
+    }
+
     $oDatabase = new PDO(
         sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', $sDatabaseHost, $sDatabasePort, $sDatabaseName),
         $sDatabaseUser,

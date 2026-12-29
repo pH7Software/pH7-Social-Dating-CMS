@@ -147,6 +147,7 @@ class SettingController extends Controller
         $this->view->studio_sample = true;
         $this->view->home_design = $aDesign;
         $this->view->is_bg_video = false;
+        $this->view->is_bg_photo = false;
         $this->view->is_payment_enabled = isset($aPages['payment']);
         $this->view->is_guest_homepage = $sScreen === 'home';
         $this->view->users = [];

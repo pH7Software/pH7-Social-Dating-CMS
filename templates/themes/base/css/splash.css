@@ -393,7 +393,8 @@ body:not(.ph7-studio) #content > .splash_signup_block {
 }
 
 body:not(.ph7-studio) #content > .splash_signup_block > h1.red3 {
-    margin: 0;
+    /* Premium adds 1rem above every heading, shifting signup below sign-in. */
+    margin: 0 !important;
     padding: 20px clamp(16px, 2vw, 24px) 6px;
     color: inherit;
     background: none;
@@ -758,5 +759,150 @@ h1.red3 {
             background-clip: text;
             -webkit-text-fill-color: transparent;
         }
+    }
+}
+
+/* The welcome photograph is decoration, independent of the member directory. */
+body:has(#content > .splash-photo) {
+    isolation: isolate;
+    background: #19151c;
+}
+
+#content > .splash-photo {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 21% 32%;
+    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .45), #000 34%, #000 48%, rgba(0, 0, 0, .25) 60%, transparent 82%);
+}
+
+body:not(.ph7-studio) #content:has(> .splash-photo) #form_login_user {
+    background: rgba(20, 15, 21, .82);
+    color: #fff;
+    border-color: rgba(255, 255, 255, .24);
+}
+
+body:not(.ph7-studio) #content:has(> .splash-photo) #form_login_user :is(.bt_login_remember label, .bt_login_forgot a) {
+    color: #fff;
+}
+
+body:not(.ph7-studio) #content:has(> .splash-photo) #form_login_user .bt_login_forgot a {
+    text-decoration: underline;
+    text-underline-offset: .15em;
+}
+
+body:not(.ph7-studio):has(#content > .splash-photo) > header {
+    background: none;
+}
+
+/* Keep both analytics choices beside the explanation without hiding the first form. */
+@media (min-width: 992px) {
+    body:not(.ph7-studio):has(#content > .splash-photo) > :is(header, #content) {
+        width: 94%;
+    }
+
+    body:not(.ph7-studio):has(#content > .splash-photo):has(#cookie-settings[open]) > header {
+        padding-block: 0;
+    }
+
+    #content:has(> .splash-photo) #cookie-settings[open] {
+        margin-bottom: 10px;
+    }
+
+    #content:has(> .splash-photo) #cookie-settings > summary {
+        padding-block: 6px;
+    }
+
+    #content:has(> .splash-photo) #cookie-settings[open] > .panel-body:has(#analytics-choice) {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding-block: 8px;
+    }
+
+    #content:has(> .splash-photo) #analytics-choice {
+        flex: none;
+        max-width: 34%;
+    }
+
+    #content:has(> .splash-photo) #analytics-choice button {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        padding-inline: 12px;
+    }
+
+    #content:has(> .splash-photo) #cookie-settings p {
+        min-width: 0;
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (min-width: 768px) {
+    body:not(.ph7-studio) #content:has(> .splash-photo) > .pull-left {
+        margin-top: max(24px, 56svh - 184px);
+    }
+}
+
+body:not(.ph7-studio):has(#content > .splash-photo) #logo a {
+    color: #fff;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, .4);
+}
+
+body:not(.ph7-studio) #content:has(> .splash-photo) > .pull-left {
+    align-self: safe end;
+    color: #fff;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, .35);
+}
+
+body:not(.ph7-studio) #content:has(> .splash-photo) > .pull-left > h1.red3 {
+    color: inherit;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    font-family: Georgia, serif;
+    font-size: clamp(3.2rem, 4.1vw, 6.6rem);
+    line-height: 1.02;
+    letter-spacing: -.04em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+
+body:not(.ph7-studio) #content:has(> .splash-photo) #promo_text,
+body:not(.ph7-studio) #content:has(> .splash-photo) #promo_text :is(h2, a, p) {
+    color: inherit;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+}
+
+#content:has(> .splash-photo) #promo_text a {
+    text-decoration: underline;
+}
+
+#content:has(> .splash-photo) .profiles_window:has(> .pic) {
+    margin-top: 16px;
+}
+
+@media (max-width: 767.98px) {
+    #content > .splash-photo {
+        height: 145px;
+        object-position: 10% top;
+        mask-image: linear-gradient(rgba(0, 0, 0, .24), #000 42%, #000 56%, transparent 96%);
+    }
+
+    body:not(.ph7-studio):has(#content > .splash-photo) #logo {
+        background-color: transparent;
+        border: 0;
+        box-shadow: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+
+    body:not(.ph7-studio) #content:has(> .splash-photo) > .splash_signup_block {
+        margin-top: 30px;
     }
 }
