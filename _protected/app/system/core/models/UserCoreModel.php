@@ -563,6 +563,7 @@ class UserCoreModel extends Model
     public function setNotification($sSection, $sValue, $iProfileId)
     {
         $this->orm->update(DbTableName::MEMBER_NOTIFICATION, $sSection, $sValue, 'profileId', $iProfileId);
+        $this->cache->start(self::CACHE_GROUP, 'notification' . $iProfileId, null)->clear();
     }
 
     /**
@@ -570,7 +571,7 @@ class UserCoreModel extends Model
      *
      * @param int $iProfileId
      *
-     * @return \stdClass
+     * @return \stdClass|false
      */
     public function getNotification($iProfileId)
     {
@@ -598,21 +599,9 @@ class UserCoreModel extends Model
      */
     public function isNotification($iProfileId, $sNotifName)
     {
-        $this->cache->start(self::CACHE_GROUP, 'isNotification' . $iProfileId, static::CACHE_TIME);
+        $oPreferences = $this->getNotification($iProfileId);
 
-        if (!$bNotification = $this->cache->get()) {
-            $sSql = 'SELECT ' . $sNotifName . ' FROM' . Db::prefix(DbTableName::MEMBER_NOTIFICATION) .
-                'WHERE profileId = :profileId AND ' . $sNotifName . ' = 1 LIMIT 1';
-
-            $rStmt = Db::getInstance()->prepare($sSql);
-            $rStmt->bindValue(':profileId', $iProfileId, \PDO::PARAM_INT);
-            $rStmt->execute();
-            $bNotification = $rStmt->rowCount() === 1;
-            Db::free($rStmt);
-            $this->cache->put($bNotification);
-        }
-
-        return $bNotification;
+        return (int)($oPreferences->{$sNotifName} ?? 0) === 1;
     }
 
     /**
