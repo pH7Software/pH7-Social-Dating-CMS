@@ -92,6 +92,7 @@ try {
     fwrite(STDOUT, "PASS: members exchanged messages and only the recipient could report the original once.\n");
 
     auditAdminJourneys($sBaseUrl);
+    auditMemberPreferences($sBaseUrl, $sSenderCookie, $sCookiePath);
 
     fwrite(STDOUT, "Installed application performance audit passed.\n");
 } catch (RuntimeException $oException) {
@@ -380,6 +381,54 @@ function auditMessagePrivacy(
     }
 
     fwrite(STDOUT, "PASS: private message access for recipient, sender, unrelated member and guest.\n");
+}
+
+function auditMemberPreferences(string $sBaseUrl, string $sOwnerCookie, string $sViewerCookie): void
+{
+    $sPrivacyUrl = $sBaseUrl . '/user/setting/privacy';
+    $sSearchUrl = $sBaseUrl . '/meet-people?submit_search=form_search&keyword=release-';
+    $sForm = '//form[@id="form_privacy_account"]';
+    $aPrivacy = request($sPrivacyUrl, $sOwnerCookie);
+    $aFields = hiddenFormFields($aPrivacy['body'], $sForm);
+    $aFields['privacy_profile'] = 'only_me';
+    $aFields['search_profile'] = 'no';
+    $aFields['user_save_views'] = 'no';
+    $aFields['user_status'] = '1';
+    request($sPrivacyUrl, $sOwnerCookie, $aFields);
+
+    $aSaved = request($sPrivacyUrl, $sOwnerCookie);
+    assertJourneyResponse('saved privacy form', $aSaved, ['marker' => 'form_privacy_account'], true);
+    $oForm = htmlXPath($aSaved['body']);
+    foreach (['privacy_profile' => 'only_me', 'search_profile' => 'no', 'user_save_views' => 'no'] as $sField => $sChoice) {
+        if ($oForm->query($sForm . "//input[@name='$sField' and @checked and @value='$sChoice']")->length !== 1) {
+            fail('The profile owner could not save the privacy choice for ' . $sField . '.');
+        }
+    }
+
+    $aOwner = request($sBaseUrl . '/@release-profile', $sOwnerCookie);
+    assertJourneyResponse('private profile owner', $aOwner, ['marker' => 'release-profile'], true);
+
+    $aSearch = request($sSearchUrl, $sViewerCookie);
+    assertJourneyResponse('discovery after opt-out', $aSearch, ['marker' => null], true);
+    if (str_contains($aSearch['body'], 'release-profile')) {
+        fail('Discovery retained a member after they opted out.');
+    }
+
+    $sNotificationUrl = $sBaseUrl . '/user/setting/notification';
+    $sForm = '//form[@id="form_notification"]';
+    $aOptions = ['enable_newsletters' => '0', 'new_msg' => '0', 'friend_request' => '1'];
+    $aPage = request($sNotificationUrl, $sOwnerCookie);
+    request($sNotificationUrl, $sOwnerCookie, hiddenFormFields($aPage['body'], $sForm) + $aOptions);
+    $aPage = request($sNotificationUrl, $sOwnerCookie);
+    assertJourneyResponse('saved notification form', $aPage, ['marker' => 'form_notification'], true);
+    $oForm = htmlXPath($aPage['body']);
+    foreach ($aOptions as $sChannel => $sChoice) {
+        if ($oForm->query($sForm . "//select[@name='$sChannel']/option[@selected and @value='$sChoice']")->length !== 1) {
+            fail('The saved notification choice changed for ' . $sChannel . '.');
+        }
+    }
+
+    fwrite(STDOUT, "PASS: profile preferences, discovery opt-out and independent notification choices persisted.\n");
 }
 
 function auditEmptyMemberSearch(string $sBaseUrl, string $sCookiePath): void

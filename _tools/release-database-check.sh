@@ -32,7 +32,7 @@ if [[ ! "$DATABASE_PORT" =~ ^[0-9]{1,5}$ ]] || [[ ! "$DATABASE_SUFFIX" =~ ^[A-Za
     exit 1
 fi
 
-for sCommand in cmp git mysql mysqldump; do
+for sCommand in cmp git mysql mysqldump php; do
     if ! command -v "$sCommand" > /dev/null 2>&1; then
         echo "Required command not found: $sCommand" >&2
         exit 1
@@ -147,6 +147,12 @@ INSERT INTO ph7_members (
     (2, 'fixture-a@example.test', 'fixturea', 'dummy-a', 'Test', 'Member', '1991-01-01', 4, NOW()),
     (3, 'fixture-b@example.test', 'fixtureb', 'dummy-b', 'Test', 'Sender', '1992-02-05', 2, NULL);
 
+INSERT INTO ph7_blogs (
+    postId, content, pageTitle, metaDescription, metaKeywords, slogan, metaRobots, metaAuthor, metaCopyright
+) VALUES (
+    'fixture_article', 'Keep this article', 'test', 'test', 'test', 'test', 'test', 'test', 'test'
+);
+
 INSERT INTO ph7_payment_transactions (
     checkout_reference_hash, provider, provider_transaction_id, profile_id, membership_id,
     membership_amount, expected_amount, expected_currency, merchant_account,
@@ -176,5 +182,8 @@ if ! cmp -s "$TEMP_DIRECTORY/baseline-dump.sql" "$TEMP_DIRECTORY/restored.sql"; 
     echo 'Restoring the 20.x fixture changed its schema or data.' >&2
     exit 1
 fi
+
+# Use the throwaway release database only after all migration and restore checks.
+php "$PROJECT_ROOT/_tests/Integration/member-lifecycle.php" "$RESTORE_DATABASE"
 
 echo "Fresh schema, 19.4 migration, 20.2 and 20.3 schema checks and backup restoration passed."
