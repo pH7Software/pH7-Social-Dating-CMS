@@ -51,9 +51,60 @@ final class DesignStudioTest extends TestCase
         }
     }
 
+    public function testHoverCanRequireTheOppositeForegroundNearMidGrey(): void
+    {
+        $sLabel = DesignPaletteCore::readable('#000000', ['#767676', '#000000']);
+        self::assertGreaterThanOrEqual(4.5, DesignPaletteCore::contrast($sLabel, '#767676'));
+        self::assertGreaterThanOrEqual(4.5, DesignPaletteCore::contrast($sLabel, '#000000'));
+    }
+
+    public function testSurfaceOverridesPreservePassingChoicesAndCorrectBothAppearances(): void
+    {
+        $aDesign = DesignStudioCore::validate([
+            'page' => '#fef7e4', 'card' => '#fffdf9', 'ink' => '#342314', 'link' => '#693313'
+        ]);
+        $aLight = DesignPaletteCore::tokens($aDesign, false);
+        self::assertSame('#fef7e4', $aLight['bg']);
+        self::assertSame('#fffdf9', $aLight['surface']);
+        self::assertSame('#342314', $aLight['text']);
+        self::assertSame('#693313', $aLight['link']);
+        self::assertSame('#fef7e4', DesignStudioCore::appColours($aDesign)['launch']);
+
+        foreach (['#000000', '#777777', '#767676', '#ffef00', '#ffffff'] as $sColour) {
+            foreach ([false, true] as $bDark) {
+                $aInput = ['page' => $sColour, 'card' => '#767676', 'ink' => $sColour, 'link' => '#767676',
+                    'button' => '#767676', 'hover' => '#000000'] + $aDesign;
+                $aPalette = DesignPaletteCore::tokens($aInput, $bDark);
+                foreach (['bg', 'surface'] as $sPaper) {
+                    foreach (['text', 'text-muted', 'link', 'link-hover', 'success', 'warning', 'error'] as $sKey) {
+                        self::assertGreaterThanOrEqual(4.5, DesignPaletteCore::contrast($aPalette[$sPaper], $aPalette[$sKey]));
+                    }
+                    foreach (['border', 'focus'] as $sKey) {
+                        self::assertGreaterThanOrEqual(3, DesignPaletteCore::contrast($aPalette[$sPaper], $aPalette[$sKey]));
+                    }
+                }
+                foreach (['primary', 'primary-dark'] as $sKey) {
+                    self::assertGreaterThanOrEqual(4.5, DesignPaletteCore::contrast($aPalette['on-primary'], $aPalette[$sKey]));
+                }
+            }
+        }
+    }
+
+    public function testOlderDesignsRetainAutomaticSurfaces(): void
+    {
+        $aLegacy = array_diff_key(DesignStudioCore::DEFAULTS, array_flip(['page', 'card', 'ink', 'link']));
+        foreach ([false, true] as $bDark) {
+            self::assertSame(
+                DesignPaletteCore::tokens($aLegacy, $bDark),
+                DesignPaletteCore::tokens(DesignStudioCore::validate($aLegacy), $bDark)
+            );
+        }
+    }
+
     public function testUntrustedValuesAreRejectedBeforeRendering(): void
     {
         foreach ([
+            ['page' => '#fff;'], ['card' => '#111111!important'], ['link' => 'url(x)'], ['ink' => ['#ffffff']],
             ['primary' => '#fff'], ['primary' => "#abcdef\n"], ['secondary' => 'var(--ph7-brand)'],
             ['short' => ['malformed']], ['tagline' => '</style>'], ['name' => '{php}'],
             ['contrast' => 'solid other-class'], ['theme' => '../base'], ['button' => 'red;position:fixed'], ['cover' => 'url(abc)'],

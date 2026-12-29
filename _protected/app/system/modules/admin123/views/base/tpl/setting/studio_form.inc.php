@@ -37,17 +37,24 @@ $fnText = static function (string $sKey, string $sLabel, string $sPlaceholder, i
     </label>
     <?php
 };
-$fnColor = static function (string $sKey, string $sTitle) use ($aValues, $fnEscape): void {
+$fnColor = static function (string $sKey, string $sTitle, string $sToken = '') use ($aValues, $fnEscape): void {
+    $sHint = $sToken === '' ? '' : ' aria-describedby="studio-value-' . $sKey . '"';
     ?>
     <div class="studio-color"><span class="studio-colour-name"><?php echo $fnEscape($sTitle); ?></span>
         <span>
-            <input type="color" aria-label="<?php echo $fnEscape($sTitle); ?>" data-color="<?php echo $sKey; ?>"
+            <input type="color" aria-label="<?php echo $fnEscape($sTitle); ?>" data-color="<?php echo $sKey; ?>"<?php echo $sHint; ?>
                    value="<?php echo $aValues[$sKey] ?: $aValues['primary']; ?>" />
             <input type="text" name="design[<?php echo $sKey; ?>]" value="<?php echo $aValues[$sKey]; ?>"
-                   aria-label="<?php echo $fnEscape($sTitle . ' ' . t('hex value')); ?>"
+                   aria-label="<?php echo $fnEscape($sTitle . ' ' . t('hex value')); ?>"<?php echo $sHint; ?>
                    placeholder="<?php echo $sKey === 'primary' ? '#bd245a' : t('Auto'); ?>" pattern="#[0-9a-fA-F]{6}"
                    maxlength="7" <?php echo $sKey === 'primary' ? 'required' : ''; ?> />
         </span>
+        <?php if ($sToken !== '') { ?>
+            <div class="studio-result">
+                <button type="button" data-auto="<?php echo $sKey; ?>" aria-label="<?php echo $fnEscape(t('Use automatic colour for %0%', $sTitle)); ?>"><?php echo t('Auto'); ?></button>
+                <small id="studio-value-<?php echo $sKey; ?>" data-result="<?php echo $sKey; ?>" data-token="<?php echo $sToken; ?>" data-adjusted="<?php echo $fnEscape(t('Adjusted for contrast')); ?>"></small>
+            </div>
+        <?php } ?>
     </div>
     <?php
 };
@@ -118,6 +125,11 @@ $fnImage = static function (string $sKey, string $sTitle) use ($aValues, $fnEsca
                 <?php $fnSelect('font'); ?>
                 <?php $fnSelect('reading'); ?>
                 <?php $fnSelect('contrast'); ?>
+                <p><?php echo t('Leave colours on Auto to follow your brand. Studio adjusts each appearance for readability.'); ?></p>
+                <?php $fnColor('page', t('Page background'), 'bg'); ?>
+                <?php $fnColor('card', t('Cards and forms'), 'surface'); ?>
+                <?php $fnColor('ink', t('Body text'), 'text'); ?>
+                <?php $fnColor('link', t('Links'), 'link'); ?>
                 <?php if ($bButtonOverride) { ?>
                     <p><?php echo t('Your site-wide button colours are active. Choose theme colours in General Settings to use this palette.'); ?></p>
                     <?php foreach (['button', 'label', 'hover'] as $sKey) { ?>
@@ -128,7 +140,6 @@ $fnImage = static function (string $sKey, string $sTitle) use ($aValues, $fnEsca
                     $fnColor('label', t('Button text'));
                     $fnColor('hover', t('Button hover')); ?>
                 <?php } ?>
-                <p><?php echo t('Leave optional colours blank for automatic contrast. Check both appearances before publishing.'); ?></p>
                 <a href="<?php echo $fnEscape($sGeneral); ?>#p=design"><?php echo t('Change site-wide button colours'); ?></a>
             </details>
             <details><summary><?php echo t('Layout and components'); ?></summary>
@@ -257,11 +268,14 @@ $fnImage = static function (string $sKey, string $sTitle) use ($aValues, $fnEsca
                         <?php foreach ([
                             [t('Button text'), 'on-primary', 'primary'],
                             [t('Button on hover'), 'on-primary', 'primary-dark'],
-                            [t('Link'), 'link', 'surface'],
-                            [t('Link on hover'), 'link-hover', 'surface'],
+                            [t('Page link'), 'link', 'bg'],
+                            [t('Card link'), 'link', 'surface'],
+                            [t('Page link on hover'), 'link-hover', 'bg'],
+                            [t('Card link on hover'), 'link-hover', 'surface'],
                             [t('Page text'), 'text', 'bg'],
                             [t('Card text'), 'text', 'surface'],
-                            [t('Secondary text'), 'text-muted', 'surface'],
+                            [t('Page caption'), 'text-muted', 'bg'],
+                            [t('Card caption'), 'text-muted', 'surface'],
                             [t('Disabled text'), 'disabled', 'surface'],
                             [t('Confirmation'), 'success', 'surface'],
                             [t('Warning'), 'warning', 'surface'],

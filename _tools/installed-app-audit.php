@@ -940,6 +940,12 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
     $aDesign['name'] = 'Release gate studio';
     $aDesign['contrast'] = 'solid';
     $aDesign['reading'] = 'large';
+    foreach (['page' => '#fcf8e3', 'card' => '#fff8f0', 'ink' => '#29182c', 'link' => '#133749'] as $sKey => $sColor) {
+        if (!$oPage->evaluate('count(' . $sForm . '//input[@name="design[' . $sKey . ']"])')) {
+            fail('Missing design colour control: ' . $sKey);
+        }
+        $aDesign[$sKey] = $sColor;
+    }
     // Site-wide button colours can override the design. The brand always comes from the draft.
     $aDesign['primary'] = '#123456';
     $aDesign['label'] = '#ffffff';
@@ -986,6 +992,10 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
         }
         if (!str_contains($aPreview['body'], 'studio-contrast-solid')
             || !str_contains($aPreview['body'], 'studio-reading-large')
+            || !str_contains($aPreview['body'], '--ph7-bg:#fcf8e3;')
+            || !str_contains($aPreview['body'], '--ph7-surface:#fff8f0;')
+            || !str_contains($aPreview['body'], '--ph7-text:#29182c;')
+            || !str_contains($aPreview['body'], '--ph7-link:#133749;')
             || !str_contains($aPreview['body'], '</html>')
             || (isset($aExamples[$sScreen]) && !str_contains($aPreview['body'], $aExamples[$sScreen]))
         ) {
@@ -1024,6 +1034,7 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
                 || str_contains($aHome['body'], 'css/studio.css') !== $bPublished
                 || str_contains($aHome['body'], 'Release gate studio') !== $bPublished
                 || str_contains($aHome['body'], 'studio-reading-large') !== $bPublished
+                || str_contains($aHome['body'], '--ph7-bg:#fcf8e3;') !== $bPublished
             ) {
                 fail('Unexpected design on the public homepage.');
             }

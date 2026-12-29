@@ -23,6 +23,8 @@
 #studio :is(select,input:not([type=checkbox]),button) { max-width: 100%; font-size: max(1em,16px); min-height: 44px; }
 #studio :is(input:not([type=checkbox]),select) { width: 100%; border: 1px solid currentColor; background: var(--paper); color: var(--ink); border-radius: 8px; padding: 6px; }
 #studio .studio-color > span:not(.studio-colour-name) { display: grid; grid-template-columns: 52px 1fr; gap: 8px; margin-block: 6px; }
+#studio .studio-result { display: flex; flex-wrap: wrap; gap: .6em; align-items: center; }
+#studio .studio-result small { flex: 1 1 8em; overflow-wrap: anywhere; }
 #studio input[type=color] { cursor: pointer; padding: 2px; }
 #studio button { border: 1px solid; color: inherit; background: var(--paper); padding: 6px 12px; border-radius: 10px; white-space: normal; margin-block: 3px; }
 #studio button.btn-primary { color: white; background: #842047; }

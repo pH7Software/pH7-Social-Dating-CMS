@@ -107,7 +107,7 @@ final class StudioEditor
         $aValues = $_POST['design'] ?? null;
         if (!is_array($aValues) || array_diff_key($aValues, DesignStudioCore::DEFAULTS)
             || isset($aValues['cover']) || isset($aValues['icon'])
-            || array_diff_key(DesignStudioCore::DEFAULTS, $aValues, array_flip(['cover', 'icon', 'reading']))
+            || array_diff_key(DesignStudioCore::DEFAULTS, $aValues, array_flip(['cover', 'icon', 'reading', 'page', 'card', 'ink', 'link']))
         ) {
             throw new \InvalidArgumentException(t('Incomplete design. Reload the editor and try again.'));
         }

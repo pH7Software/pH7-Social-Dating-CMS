@@ -40,11 +40,15 @@ footer. Check both buttons with a mouse and keyboard.
    homepage structure. On the splash layout you can also centre the welcome
    area or put signup first. Check a section to show it and use the arrows
    to change its order. Membership links depend on the payment module.
-3. Open **Colours and typography** to set buttons, hover and text. An active
-   site-wide button override takes precedence. The editor adjusts colours that
-   make text hard to read. Auto-Fix Contrast copies the corrected button colours
-   into the editor where available. If the rendered page shows low contrast,
-   it can also apply solid text backgrounds and stronger form edges. Review
+3. Open **Colours and typography** to set page, card, text and link colours.
+   Leave any field blank for a generated colour or choose **Auto** beside it
+   to remove just that override. Try a cream page with white cards and a plum
+   link. Switch the preview between light and dark. Each field shows the hex
+   value used in the preview, including any contrast adjustment. The original
+   choices stay in your draft. **Auto-Fix Contrast** copies adjusted colours
+   from the current preview into the fields. Site-wide button settings take
+   precedence. If the preview shows low contrast on the page, Auto-Fix Contrast
+   can also apply solid text backgrounds and stronger form edges. Review
    the new measurements. Return **Text backgrounds** to **Theme surfaces** to
    undo that option. Use **Reading size** for more comfortable body text,
    labels and controls. The theme size stays selected on existing designs.

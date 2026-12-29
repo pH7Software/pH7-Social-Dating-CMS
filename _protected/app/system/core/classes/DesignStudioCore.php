@@ -19,6 +19,7 @@ final class DesignStudioCore
     public const DEFAULTS = [
         'theme' => 'current', 'primary' => '#bd245a', 'secondary' => '',
         'style' => 'rounded', 'mode' => 'system', 'font' => 'system', 'reading' => 'theme', 'density' => 'normal',
+        'page' => '', 'card' => '', 'ink' => '', 'link' => '',
         'button' => '', 'label' => '', 'hover' => '', 'hero' => 'classic', 'sections' => '',
         'navigation' => 'standard', 'footer' => 'standard', 'profiles' => 'rounded',
         'mobile' => 'normal', 'contrast' => 'theme', 'name' => '', 'tagline' => '', 'short' => '',
