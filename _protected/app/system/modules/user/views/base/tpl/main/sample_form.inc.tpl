@@ -7,6 +7,9 @@
     {/if}
     <label for="sample-email">{lang 'Email'}</label><input class="form-control" id="sample-email" type="email" />
     <label for="sample-secret">{lang 'Password'}</label><input class="form-control" id="sample-secret" type="password" autocomplete="new-password" />
+    {if $screen !== 'login'}
+        <label><input type="checkbox" /> {% escape(t('I have read and agree to the %0%.', t('Terms of Service'))) %}</label>
+    {/if}
     <button class="btn btn-primary" type="submit">
         {if $screen === 'login'}
             {% escape(UserDesignCore::loginButtonLabel(t('Login'))) %}
