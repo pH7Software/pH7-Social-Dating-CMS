@@ -1133,6 +1133,15 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
         if (!str_contains($aResult['body'], 'sample-login-email')) {
             fail('The mobile homepage did not show the welcome layout for ' . $sTheme);
         }
+        // A single PHP worker must serve the inherited assets without waiting for another HTTP request.
+        foreach (['css' => 'common.css', 'js' => 'global.js'] as $sType => $sFile) {
+            $sAssetUrl = $sBaseUrl . '/asset/gzip/?t=' . $sType . '&d=templates/themes/' . $sTheme . '/' . $sType . '/&f=' . $sFile;
+            $aAsset = request($sAssetUrl, $sAdminCookie);
+            $sMarker = $sType === 'css' ? 'font-family' : 'showField';
+            if ($aAsset['status'] !== 200 || !str_contains($aAsset['body'], $sMarker)) {
+                fail('The bundled asset did not load for ' . $sTheme . ': ' . $sFile);
+            }
+        }
         $aBrowse = request($sSample, $sAdminCookie, ['screen' => 'browse'] + $aSample);
         assertJourneyResponse('member search theme ' . $sTheme, $aBrowse, ['marker' => 'Wellington'], false);
     }

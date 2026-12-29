@@ -96,6 +96,7 @@ if ! curl --fail --silent "$AUDIT_ORIGIN/_tools/theme-preview.html" >/dev/null; 
     exit 1
 fi
 
+audit_page '_tools/theme-preview.html?theme=base&studio=1&audit=1' '1280,900' 'Studio desktop navigation'
 audit_page '_tools/theme-preview.html?theme=base&audit=1' '1280,900' 'base theme desktop'
 audit_page '_tools/theme-preview.html?theme=base&inverse=1&audit=1' '667,375' 'inverse phone menu landscape'
 audit_page '_tools/theme-preview.html?theme=base&audit=1' '390,844' 'base theme mobile'
