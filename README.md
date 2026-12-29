@@ -2,7 +2,17 @@
 
 pH7Builder (formerly pH7CMS) is a self-hosted PHP application for dating sites, matchmaking communities and social networks. You can change the source code and choose where your members’ data lives.
 
-**[Try it locally with Docker](#local-evaluation-with-docker)** · [Install on your server](docs/QUICK_START.md) · [See the themes](#product-gallery)
+## Start here
+
+**First time?** [Run pH7Builder locally with Docker](#local-evaluation-with-docker).
+Once the installer finishes, [try the site as a member and an administrator](#try-both-sides-of-your-community):
+send a private message between two test accounts, then report a profile and find it in the admin queue.
+
+- **Ready to host a public site?** [Install the stable release](#production) on your server.
+- **Already running pH7Builder?** [Follow the upgrade guide](docs/UPGRADING.md) for your existing installation.
+- **Want a look before installing?** [Browse the product gallery](#product-gallery).
+
+[About me and why I built pH7Builder](#about-me)
 
 ## Why start with pH7Builder?
 
@@ -304,10 +314,9 @@ Bug fixes, tests, documentation, modules, themes, and translations are welcome.
 Please read [CONTRIBUTING.md](CONTRIBUTING.md), keep pull requests focused, and
 run the test and static-analysis commands listed there.
 
-## Creator
+<a id="creator"></a>
 
-Designed and coded with lots of ❤️ by Pierre-Henry Soria, a passionate Belgian
-software engineer and open-source product creator.
+## About Me
 
 <table>
   <tr>
@@ -324,16 +333,16 @@ software engineer and open-source product creator.
       <strong>Pierre-Henry Soria</strong>
     </td>
     <td valign="top">
-      <a href="https://ph7.me"><strong>Pierre-Henry Soria</strong></a> created
-      pH7Builder and the project-specific pH7Framework to give entrepreneurs a
-      flexible, self-hosted foundation for dating services and social
-      communities.
+      I’m <a href="https://ph7.me"><strong>Pierre-Henry Soria</strong></a>, a Belgian software engineer.
+      I built pH7Builder and its PHP framework, pH7Framework, so you can start a
+      community on your own server and change how it works. If your members need
+      different profile fields or messaging rules, you have the source code.
       <br><br>
-      The project is developed openly through the
-      <a href="https://github.com/pH7Software">pH7Software organization</a>.
-      Follow Pierre-Henry on <a href="https://github.com/pH-7">GitHub</a>,
-      <a href="https://bsky.app/profile/pierrehenry.dev">Bluesky</a>, or
-      <a href="https://x.com/phenrysay">X</a>, and connect professionally on
+      I develop pH7Builder in the open with the
+      <a href="https://github.com/pH7Software">pH7Software community</a>.
+      You can find me on <a href="https://github.com/pH-7">GitHub</a>,
+      <a href="https://bsky.app/profile/pierrehenry.dev">Bluesky</a>,
+      <a href="https://x.com/phenrysay">X</a> and
       <a href="https://www.linkedin.com/in/ph7enry/">LinkedIn</a>.
     </td>
   </tr>
