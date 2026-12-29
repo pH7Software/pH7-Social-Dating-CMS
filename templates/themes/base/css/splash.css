@@ -211,6 +211,99 @@ video#bgvid {
     }
 }
 
+/* The site introduction should lead, even on a photo-heavy homepage. */
+@media (min-width: 768px) {
+    body:not(.ph7-studio) #content:has(> .splash_signup_block) > .pull-left {
+        margin-top: clamp(24px, 4vh, 48px);
+    }
+
+    #content:has(> .splash_signup_block) > .pull-left > h1.red3 {
+        margin: 0;
+        font-size: clamp(2em, 3.65vw, 3.6em);
+        line-height: 1.12;
+        letter-spacing: -.035em;
+        text-wrap: balance;
+        overflow-wrap: anywhere;
+    }
+
+    #content:has(> .splash_signup_block) #promo_text {
+        margin-top: 20px;
+        font-size: max(1em, 16px);
+        line-height: 1.55;
+        overflow-wrap: anywhere;
+        text-wrap: pretty;
+    }
+
+    #content:has(> .splash_signup_block) #promo_text h2 {
+        font-size: 1.17em;
+        line-height: 1.3;
+        margin: 0 0 6px;
+        text-wrap: balance;
+    }
+
+    #content .profiles_window:not(:has(> *)) {
+        display: none;
+    }
+
+    #content .profiles_window:has(> .pic) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        max-width: 100%;
+        max-height: none;
+        margin: 28px 0 0;
+        padding: 2px;
+        border: 0;
+        box-shadow: none;
+        overflow: visible;
+    }
+
+    #content .profiles_window .pic {
+        display: grid;
+        place-items: center;
+        margin: 0;
+        width: 44px;
+        height: 44px;
+        border-radius: var(--ph7-avatar, 50%);
+        background: #302a4b;
+        opacity: 1;
+        font-size: max(1em, 16px);
+        font-weight: 700;
+        text-decoration: none;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, .42);
+    }
+
+    #content .profiles_window .pic:is(:hover, :focus-visible) {
+        background: #57416d;
+    }
+
+    #content .profiles_window .pic:focus-visible {
+        box-shadow: 0 0 0 3px #1f1533;
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+    }
+
+    #content .profiles_window .pic img {
+        margin: 0;
+        width: 100%;
+        object-fit: cover;
+        border-radius: inherit;
+        height: 100%;
+        border: 2px solid #fff;
+    }
+
+    #content .profiles_window .pic[data-initial] img {
+        display: none;
+    }
+
+    #content .profiles_window .pic[data-initial]::before {
+        content: attr(data-initial);
+        color: #fff;
+        text-transform: uppercase;
+        line-height: 1;
+    }
+}
+
 /* Slideshow */
 .window {
     height: 300px;

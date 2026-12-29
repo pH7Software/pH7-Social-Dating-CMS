@@ -51,14 +51,20 @@
     </div>
     <div class="pull-left col-lg-7 col-md-8 col-sm-7 col-xs-12">
         <h1 class="red3 italic underline">Meet people. Build genuine connections.</h1>
-        <div class="center profiles_window thumb pic_block" aria-hidden="true">
-            <img src="/templates/themes/base/img/icon/couple_no_picture-100.svg" alt="" width="100" height="100">
-            <img src="/templates/themes/base/img/icon/female_no_picture-100.svg" alt="" width="100" height="100">
-            <img src="/templates/themes/base/img/icon/male_no_picture-100.svg" alt="" width="100" height="100">
-        </div>
         <div class="s_tMarg" id="promo_text">
             <h2>Meet people near your area who share your interests</h2>
             <p>Create your profile, discover people nearby, and start a conversation.</p>
+        </div>
+        <div class="center profiles_window thumb pic_block">
+            <a class="pic" href="#preview-name" aria-label="Alex" data-initial="A">
+                <img src="/templates/themes/base/img/icon/couple_no_picture-100.svg" alt="Alex" class="avatar" width="64" height="64">
+            </a>
+            <a class="pic" href="#preview-name" aria-label="Lou" data-initial="L">
+                <img src="/templates/themes/base/img/icon/female_no_picture-100.svg" alt="Lou" class="avatar" width="64" height="64">
+            </a>
+            <a class="pic" href="#preview-name" aria-label="Sample image">
+                <img src="/templates/themes/base/img/logo.png" alt="Sample image" class="avatar" width="64" height="64">
+            </a>
         </div>
     </div>
     <div class="right col-lg-4 col-md-4 col-sm-5 col-xs-11 splash_signup_block">
@@ -171,6 +177,27 @@ window.addEventListener('load', () => {
     }), 'Keep all four required signup fields full-width with space on both sides.');
     if (twoColumns) {
         assert(signIn.height === 0, 'Use only the inline login form when the forms sit side by side.');
+        const gallery = introBlock.querySelector('.profiles_window');
+        const message = introBlock.querySelector('#promo_text');
+        assert(message.getBoundingClientRect().bottom <= gallery.getBoundingClientRect().top,
+            'Show the welcome copy before the profile links.');
+        const fallback = gallery.querySelector('[data-initial]');
+        assert(getComputedStyle(fallback, '::before').content.includes('A')
+            && getComputedStyle(fallback.querySelector('img')).display === 'none',
+            'A missing photo should show the member initial instead of a stock icon.');
+        const portrait = gallery.querySelector('.pic:not([data-initial]) img').getBoundingClientRect();
+        assert(portrait.width >= 40 && Math.abs(portrait.width - portrait.height) < 1,
+            'Keep member photos square and visible.');
+
+        const profiles = Array.from(gallery.children);
+        while (gallery.childElementCount < 44) gallery.append(fallback.cloneNode(true));
+        assert(gallery.scrollWidth <= gallery.clientWidth + 1
+            && gallery.lastElementChild.getBoundingClientRect().bottom <= gallery.getBoundingClientRect().bottom + 1,
+            'A full gallery must wrap without clipping the last profile.');
+        gallery.replaceChildren();
+        assert(gallery.getBoundingClientRect().height === 0, 'An empty gallery should leave no border or gap.');
+        gallery.append(...profiles);
+
         const recovery = getComputedStyle(document.querySelector('#form_login_user .bt_login_forgot a'));
         const remember = getComputedStyle(document.querySelector('.bt_login_remember label'));
         assert(recovery.color === remember.color && recovery.textDecorationLine.includes('underline'),
