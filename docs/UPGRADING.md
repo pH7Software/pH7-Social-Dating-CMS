@@ -46,7 +46,18 @@ Install the [20.4.0 package](RELEASE_NOTES_20.4.0.md) in a clean directory.
 Keep the installer blocked. Preserve `_constants.php` and
 `_protected/app/configs/config.ini` from the staging copy and check their paths
 and database settings. Bring over uploads, Studio artwork, custom themes and
-compatible modules. Clear application and compiled template caches.
+compatible modules. Keep both the installed files in
+`_protected/app/modules/` and the staged packages in `_repository/module/`
+in their original locations.
+
+**Preserve friendly URLs.** Module Manager can add routes to
+`_protected/app/configs/routes/<language>.xml`. Compare each customised file
+with the original 20.3.0 file and the new package. The bundled `en.xml` is
+identical in both versions, so you can copy your staging site's customised
+`en.xml` into 20.4.0. If a bundled file differs, merge your module and site
+routes into the new file, keeping each URL once. Clear application and compiled
+template caches, then open a saved member link such as `/next-step` if Member
+Activation is installed. Reinstalling a module can erase its saved data.
 
 - Compare the signed-out homepage with the original. Open a saved Studio draft
   and try a preset with layout replacement unchecked. Check section order,
