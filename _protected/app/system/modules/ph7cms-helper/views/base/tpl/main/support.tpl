@@ -22,7 +22,7 @@
         <p>{lang 'Pick one question. Use totals only and keep member details private.'}</p>
         <ul>
             <li><a href="{{ $design->url(PH7_ADMIN_MOD, 'info', 'launchreadiness') }}">{lang 'What still needs attention before I invite members?'}</a></li>
-            <li><a href="{{ $design->url(PH7_ADMIN_MOD, 'main', 'stat') }}#signup-activity">{lang 'How many new accounts showed activity after signup?'}</a></li>
+            <li><a href="{{ $design->url(PH7_ADMIN_MOD, 'main', 'stat') }}#site-statistics-title">{lang 'How many people joined in the last seven days?'}</a></li>
             {if $is_payment_enabled}
                 <li><a href="{{ $design->url('payment', 'admin', 'membershiplist') }}#membership-expiries">{lang 'Which memberships expire in the next seven days?'}</a></li>
             {/if}

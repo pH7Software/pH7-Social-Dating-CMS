@@ -497,7 +497,7 @@ function auditAdminJourneys(string $sBaseUrl): void
         if ($oSupport->evaluate('count(' . $sPlans . ')') !== 1.0
             || !$oSupport->query($sCommunity)->length
             || !$oSupport->query('//a[contains(@href, "#membership-expiries")]')->length
-            || !$oSupport->query('//a[contains(@href, "#signup-activity")]')->length
+            || !$oSupport->query('//a[contains(@href, "/main/stat#site-statistics-title")]')->length
             || !$oSupport->query('//form[@action="https://www.paypal.com/cgi-bin/webscr"]')->length
             || !$oSupport->query('//a[@href="https://ph7builder.com/marketplace/"]')->length) {
             fail('Owner support must offer monthly plans, local review options, extensions and voluntary donations.');
