@@ -7,6 +7,12 @@ changes** takes you back to the design you opened.
 
 ## What changed
 
+- On the classic splash homepage, a compact sign-in form sits beside the
+  four signup fields at widths of 768 pixels and above. On smaller screens,
+  visitors see signup first with a **Sign in** shortcut beside the heading.
+  [Check your homepage layout](SMART_DESIGN_STUDIO.md#check-the-signed-out-homepage).
+- In Studio, adjust the page background and card colours, then check the
+  contrast of text and links before publishing.
 - Choose a larger reading size or keep your theme’s typography. Compare
   light and dark contrast ratios for buttons, links, text and form controls.
   Check text over photos and gradients manually.
