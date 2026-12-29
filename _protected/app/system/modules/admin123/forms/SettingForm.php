@@ -121,14 +121,14 @@ class SettingForm
 
         $oForm->addElement(
             new Select(
-                t('Cookie Consent Bar:'),
+                t('Cookie information:'),
                 'cookie_consent_bar',
                 [
                     1 => t('Enable'),
                     0 => t('Disable')
                 ],
                 [
-                    'description' => t('Show a cookie notice to visitors in the EU. A notice alone does not make a site legally compliant; configure consent and data use for the laws that apply to your business.'),
+                    'description' => t('Show cookie information even when analytics is empty. Configured analytics always requires a visitor choice.'),
                     'value' => DbConfig::getSetting('cookieConsentBar'),
                     'required' => 1
                 ]

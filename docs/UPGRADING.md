@@ -3,6 +3,23 @@
 Automatic in-place upgrades are currently unavailable. Upgrade a staging copy
 manually, verify it, and only then repeat the reviewed procedure in production.
 
+## Privacy notice and analytics
+
+Back up your customised page templates. Merge the starter notice changes into
+your own policy after reviewing the [launch checklist](LAUNCH_CHECKLIST.md#eu-privacy-checks-before-opening-registration).
+Remove any language that treats browsing as consent. Check the signup links
+and your privacy contact before reopening registration.
+
+Built-in themes now withhold the Analytics API snippet until the visitor opts
+in, even when the cookie information setting is off. A changed snippet needs a
+fresh opt-in. Rejection persists across snippet changes. The first-party
+preference lasts up to 180 days. Clear compiled templates and purge
+shared page caches during the upgrade. Never share personalised HTML across
+visitors. Custom layouts need both the standard analytics output and the
+cookie-settings include from the base layout. Remove duplicate tracking tags.
+The setting does not control other scripts, remove existing provider cookies
+or erase previously collected data. Check those integrations separately.
+
 ## Updating an optional module
 
 Back up the files and database together. Restore that backup to a private

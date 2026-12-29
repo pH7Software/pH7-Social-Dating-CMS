@@ -276,6 +276,25 @@ input[type=color]::-moz-color-swatch {
     box-shadow: var(--ph7-shadow-sm);
 }
 
+#cookie-settings {
+    grid-column: 1 / -1;
+    min-width: 0;
+    order: 3;
+    clear: both;
+    color: var(--ph7-text);
+}
+
+#cookie-settings > summary {
+    display: list-item;
+    cursor: pointer;
+}
+
+#analytics-choice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+}
+
 .panel-heading,
 .panel-default > .panel-heading {
     border-radius: var(--ph7-radius) var(--ph7-radius) 0 0;

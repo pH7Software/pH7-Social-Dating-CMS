@@ -1,6 +1,5 @@
-{* Set variables for TOS and Privacy links *}
+{* Terms of Use link *}
 {{ $terms_url = Framework\Mvc\Router\Uri::get('page', 'main', 'terms') }}
-{{ $privacy_url = Framework\Mvc\Router\Uri::get('page', 'main', 'privacy') }}
 
 <div id="disclaimer-dialog">
     <div class="center">
@@ -27,7 +26,8 @@
 
         <p>
             <small>
-                {lang 'By entering to "%site_url%", you are agreeing to the <a href="%0%" target="_blank" rel="nofollow noopener">Terms of Use</a> and <a href="%1%" target="_blank" rel="nofollow noopener">Privacy Policy</a>.', $terms_url, $privacy_url}
+                {lang 'By entering "%site_url%", you agree to the <a href="%0%" target="_blank" rel="nofollow noopener">Terms of Use</a>.', $terms_url}
+                <a href="{{ $design->url('page','main','privacy') }}" target="_blank" rel="nofollow noopener">{lang 'Privacy Policy'}</a>
             </small>
         </p>
     </div>

@@ -27,6 +27,12 @@ class UserDesignCore extends Design
         return DbConfig::getLanguageSetting('signupButtonLabel') ?: t('Join for free!');
     }
 
+    public static function signupPrivacyNotice(): string
+    {
+        return '<a class="underline" href="' . escape(Uri::get('page', 'main', 'privacy')) . '" target="_blank" rel="noopener noreferrer">'
+            . escape(t('How we use your personal data')) . '</a>';
+    }
+
     public static function signupTermsLabel(): string
     {
         $sLink = '<a class="underline" href="' . escape(Uri::get('page', 'main', 'terms')) . '" target="_blank" rel="noopener noreferrer">'

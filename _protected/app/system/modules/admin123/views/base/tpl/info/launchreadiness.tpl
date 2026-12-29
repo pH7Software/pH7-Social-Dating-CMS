@@ -62,6 +62,13 @@
                 {/if}
                 <ul class="list-unstyled">
                     <li class="checkbox">
+                        <label><input type="checkbox" value="privacy" aria-describedby="launch-manual-help" /> {lang 'I named the site operator, explained data use and retention, and tested the privacy contact and cookie choices.'}</label>
+                        <div>
+                            <a href="{{ $design->url('page', 'main', 'privacy') }}">{lang 'Privacy Policy'}</a> ·
+                            <a href="{{ $design->url(PH7_ADMIN_MOD, 'setting', 'analyticsapi') }}">{lang 'Analytics'}</a>
+                        </div>
+                    </li>
+                    <li class="checkbox">
                         <label><input type="checkbox" value="discovery" aria-describedby="launch-manual-help" /> {lang 'I signed up as a member and found a second test profile.'}</label>
                         <div>
                             <a href="{{ $design->url(PH7_ADMIN_MOD, 'setting', 'general') }}#p=registration">{lang 'Registration'}</a> ·

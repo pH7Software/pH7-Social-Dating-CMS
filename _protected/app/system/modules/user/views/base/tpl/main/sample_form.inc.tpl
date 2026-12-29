@@ -26,6 +26,7 @@
             <div class="pfbc-label"><label for="sample-secret"><strong>*</strong> {lang 'Your Password'}</label></div>
             <input class="pfbc-textbox" id="sample-secret" type="password" autocomplete="new-password" required />
         </div>
+        {% UserDesignCore::signupPrivacyNotice() %}
         <div class="pfbc-element">
             <div class="pfbc-checkbox">
                 <input type="checkbox" id="sample-terms" required />
