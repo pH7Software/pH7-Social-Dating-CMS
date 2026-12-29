@@ -79,6 +79,30 @@ final class SiteStatisticsModelTest extends TestCase
         self::assertArrayNotHasKey('couple', $aAccounts['joined'][DbTableName::ADMIN]);
     }
 
+    public function testUndatedMembersExplainTheAllTimeTotalWithoutChangingCalendarCounts(): void
+    {
+        $oInsert = $this->oDatabase->prepare('INSERT INTO qa_members (username, sex, joinDate) VALUES (?, ?, ?)');
+        foreach ([
+            ['import1', 'female', null],
+            ['import2', 'male', '0000-00-00 00:00:00'],
+            ['import3', 'couple', null],
+            ['today', 'female', '2025-01-01 00:00:00'],
+            ['later', 'male', '2025-01-01 00:00:01'],
+            [PH7_GHOST_USERNAME, 'female', null],
+        ] as $aRow) {
+            $oInsert->execute($aRow);
+        }
+
+        $oReport = new SiteStatisticsModel(new \DateTimeImmutable('2025-01-01 00:00:00 Pacific/Auckland'));
+        $aAccounts = $oReport->accounts();
+        $aJoined = $aAccounts['joined'][DbTableName::MEMBER];
+        self::assertSame(['all' => 3, 'female' => 1, 'male' => 1, 'couple' => 1], $aAccounts['undated'][DbTableName::MEMBER]);
+        self::assertSame([1, 1, 1, 1, 4], array_values($aJoined['all']));
+        self::assertSame([0, 0, 0, 0, 0, 0, 1], array_column($oReport->registrationReport()['days'], 'all'));
+        self::assertSame([0, 0], array_column($oReport->registrationReport()['weeks'], 'all'));
+        self::assertSame(0, $aAccounts['undated'][DbTableName::ADMIN]['all']);
+    }
+
     public function testCompletedWeeksExcludeTodayAndIncludeEmptyDaysAcrossDaylightSaving(): void
     {
         $oInsert = $this->oDatabase->prepare('INSERT INTO qa_members (username, sex, joinDate, lastActivity) VALUES (?, ?, ?, NULL)');

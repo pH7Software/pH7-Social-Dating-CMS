@@ -687,6 +687,11 @@ function assertRegistrationCounts(DOMXPath $oReport, string $sAction): DateTimeI
         'Men' => [1, 1, 3, 6, 7, 90, 90, 90],
         'Couples' => [2, 7, 7, 11, 12]
     ];
+    $aMissing = $oReport->query($sSection . '//table[thead/tr/th[normalize-space(.)="Date"]]/tfoot/tr');
+    if ($aMissing->length !== 1) {
+        fail("Expected a breakdown of members with no signup date on admin $sAction.");
+    }
+    assertReportCells($oReport, $aMissing->item(0), [7, 7, 0, 0], "$sAction undated members");
     $aTotals = [0, 0, 0, 0, 0];
     $iRow = 1;
     foreach ($aMemberAges as $sLabel => $aAges) {
@@ -761,8 +766,9 @@ function saveOwnerAppearance(string $sUrl, string $sAdminCookie, DOMXPath $oForm
 function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $oSettings): void
 {
     $sSettings = $sBaseUrl . '/admin123/setting/general';
+    $sButtonStyle = 'string(//select[@name="button_style"]/option[@selected]/@value)';
     $aRestore = [
-        'button_style' => $oSettings->evaluate('string(//select[@name="button_style"]/option[@selected]/@value)') ?: 'theme',
+        'button_style' => $oSettings->evaluate($sButtonStyle) ?: 'theme',
         'owner_approval_threshold' => $oSettings->evaluate('string(//select[@name="owner_approval_threshold"]/option[@selected]/@value)') ?: '1'
     ];
     foreach (['headline', 'signup_title', 'login_button_label', 'signup_button_label', 'button_color', 'button_text_color', 'button_hover_color'] as $sField) {
@@ -776,7 +782,7 @@ function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $
         'button_style' => 'custom',
         'owner_approval_threshold' => 'off',
         'button_color' => '#185049',
-        'button_text_color' => '#ffffff',
+        'button_text_color' => '#fff9eb',
         'button_hover_color' => '#153a48'
     ];
     $sGuest = tempnam(sys_get_temp_dir(), 'design-home-');
@@ -817,6 +823,15 @@ function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $
 
         $aFresh = request($sSettings, $sAdminCookie);
         $oFresh = htmlXPath($aFresh['body']);
+        if ($oFresh->evaluate($sButtonStyle) !== 'custom') {
+            fail('General Settings lost the custom button mode after saving.');
+        }
+        foreach (['button_color', 'button_text_color', 'button_hover_color'] as $sField) {
+            $sValue = $oFresh->evaluate(sprintf('string(//input[@name="%s"]/@value)', $sField));
+            if ($sValue !== $aChanges[$sField]) {
+                fail("General Settings lost the saved $sField after reloading.");
+            }
+        }
         $sReminder = 'string(//select[@name="owner_approval_threshold"]/option[@selected]/@value)';
         if ($oFresh->evaluate($sReminder) !== 'off') {
             fail('The owner could not pause the dashboard approval reminder.');

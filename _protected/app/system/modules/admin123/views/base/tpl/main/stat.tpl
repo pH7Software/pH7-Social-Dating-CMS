@@ -40,6 +40,16 @@
                     </tr>
                 {/each}
             </tbody>
+            {if $undated_members['all']}
+                <tfoot>
+                    <tr>
+                        <th scope="row">{lang 'No signup date (included in all time)'}</th>
+                        {each $iCount in $undated_members}
+                            <td>{% $iCount %}</td>
+                        {/each}
+                    </tr>
+                </tfoot>
+            {/if}
         </table>
     </div>
 
