@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="/templates/themes/base/css/design_system.css">
 <link rel="stylesheet" href="/templates/themes/base/css/video_splash.css">
 <link rel="stylesheet" href="/templates/themes/base/css/splash.css">
+<style>body.ph7-studio * { transition: none !important; }</style>
 </head>
 <body>
 <header>
@@ -78,7 +79,10 @@
                 <input id="preview-name" class="pfbc-textbox" type="text" placeholder="First name" autocomplete="given-name" required>
             </div>
             <div class="pfbc-element">
-                <div class="pfbc-label"><label for="preview-nickname"><strong>*</strong> Your nickname</label></div>
+                <div class="pfbc-label">
+                    <label for="preview-nickname"><strong>*</strong> Your nickname</label>
+                    <em>https://example.test/@<strong>your-nickname</strong></em>
+                </div>
                 <input id="preview-nickname" class="pfbc-textbox" type="text" placeholder="Nickname" autocomplete="nickname" required>
             </div>
             <div class="pfbc-element">
@@ -90,12 +94,9 @@
                 <input id="preview-password" class="pfbc-textbox" type="password" placeholder="Password" autocomplete="new-password" required>
             </div>
             <div class="pfbc-element">
-                <div class="pfbc-label"><strong>*</strong> Terms of Service</div>
                 <div class="pfbc-checkbox">
-                    <table><tr>
-                        <td style="vertical-align:top"><input id="preview-terms" type="checkbox" required></td>
-                        <td><label for="preview-terms">I agree to the Terms of Service</label></td>
-                    </tr></table>
+                    <input id="preview-terms" type="checkbox" required>
+                    <label for="preview-terms">I agree to the <a class="underline" href="/legal/tos" target="_blank" rel="noopener noreferrer">Terms of Service</a></label>
                 </div>
             </div>
             <div class="pfbc-element pfbc-buttons">
@@ -123,6 +124,14 @@
 <div class="clear"></div>
 <script>
 const parameters = new URLSearchParams(window.location.search);
+if (parameters.has('studio')) {
+    document.body.classList.add('ph7-studio', 'studio-hero-classic');
+    document.documentElement.style.setProperty('--ph7-gap', '24px');
+    const sheet = document.createElement('link');
+    sheet.rel = 'stylesheet';
+    sheet.href = '/static/css/studio.css';
+    document.head.append(sheet);
+}
 // The phone template puts the introduction after signup, including in landscape.
 const signupBlock = document.querySelector('.splash_signup_block');
 const introBlock = document.querySelector('.pull-left');
@@ -161,6 +170,14 @@ window.addEventListener('load', () => {
         assert(Math.round(signIn.height) >= 44 && Math.round(form.top - signIn.bottom) >= 12,
             'Keep the sign-in target large enough and separated from the signup card.');
         assert(signupBlock.getBoundingClientRect().top < 120, 'Start registration immediately below the compact header.');
+        if (!parameters.has('studio')) {
+            const heading = signupBlock.querySelector('h1').getBoundingClientRect();
+            const card = signupBlock.getBoundingClientRect();
+            const topInset = Math.min(heading.top, signIn.top) - card.top;
+            const centres = heading.top + heading.height / 2 - (signIn.top + signIn.height / 2);
+            assert(topInset >= 10 && topInset <= 14 && Math.abs(centres) <= 1,
+                'Put the heading and sign-in on the same row with one compact top inset.');
+        }
         const intro = introBlock.getBoundingClientRect();
         const signup = signupBlock.getBoundingClientRect();
         assert(intro.top >= signup.bottom, 'Keep the phone signup and introduction separate.');
@@ -175,6 +192,21 @@ window.addEventListener('load', () => {
         return field.required && rect.width >= field.parentElement.clientWidth * .9 && rect.height >= 40
             && rect.left - form.left >= 15 && form.right - rect.right >= 15;
     }), 'Keep all four required signup fields full-width with space on both sides.');
+    const consent = document.getElementById('preview-terms');
+    const label = consent.labels[0];
+    const terms = label.querySelector('a');
+    assert(terms?.pathname === '/legal/tos' && terms.target === '_blank',
+        'Open the full Terms of Service directly without leaving signup.');
+    const line = document.createRange();
+    line.selectNodeContents(label);
+    const textBounds = line.getBoundingClientRect();
+    const box = consent.getBoundingClientRect();
+    assert(textBounds.left >= box.right && textBounds.right <= form.right
+        && textBounds.height <= parseFloat(getComputedStyle(label).lineHeight) + 1,
+        'Keep the checkbox and the English agreement on one line inside the signup card.');
+    label.click();
+    assert(consent.checked, 'Clicking the agreement must select its checkbox.');
+    consent.checked = false;
     if (twoColumns) {
         assert(signIn.height === 0, 'Use only the inline login form when the forms sit side by side.');
         const gallery = introBlock.querySelector('.profiles_window');
@@ -201,11 +233,13 @@ window.addEventListener('load', () => {
         const recovery = getComputedStyle(document.querySelector('#form_login_user .bt_login_forgot a'));
         const remember = getComputedStyle(document.querySelector('.bt_login_remember label'));
         assert(recovery.color === remember.color && recovery.textDecorationLine.includes('underline'),
-            'Password recovery must stay legible on the translucent card and recognisable as a link.');
+            `Password recovery (${recovery.color}) must match the secondary text (${remember.color}) and stay underlined.`);
         const login = document.querySelector('.login_block').getBoundingClientRect();
+        const card = document.getElementById('form_login_user').getBoundingClientRect();
         const signup = signupBlock.getBoundingClientRect();
+        const heading = signupBlock.querySelector('h1').getBoundingClientRect();
         const promo = introBlock.getBoundingClientRect();
-        assert(login.right < signup.left && Math.abs(login.top - signup.top) < 1,
+        assert(login.right < signup.left && Math.abs(card.top - heading.top) <= 2 && Math.abs(card.top - login.top) < 1,
             'Sign-in must sit alongside signup at the top left.');
         assert(promo.top >= login.bottom, `The introduction starts at ${promo.top} but login ends at ${login.bottom}.`);
         assert(promo.right < signup.left, `The introduction ends at ${promo.right} but signup starts at ${signup.left}.`);
@@ -222,7 +256,7 @@ window.addEventListener('load', () => {
         assert(Math.abs(rememberBox.top + rememberBox.height / 2 - rememberLabel.top - rememberLabel.height / 2) <= 2,
             'Align the stay-signed-in checkbox with its label.');
         const helpers = document.querySelector('.bt_login_remember').getBoundingClientRect();
-        assert(login.height <= 108 && login.bottom - helpers.bottom <= 12,
+        assert(login.height <= 108 && login.bottom - helpers.bottom <= 12 && login.bottom - card.bottom < 1,
             'Keep sign-in compact without a spare row below the secondary actions.');
         assert(Math.abs(login.right - promo.right) < 1 && signup.left - login.right <= 37,
             'Align the sign-in card with the introduction and keep the columns close.');

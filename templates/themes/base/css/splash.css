@@ -382,6 +382,30 @@ video#bgvid {
     }
 }
 
+/* Give the registration heading and its first step a single card. */
+body:not(.ph7-studio) #content > .splash_signup_block {
+    padding: 0;
+    border-radius: var(--ph7-radius-lg, 16px);
+    background: var(--ph7-surface, #fff);
+    color: var(--ph7-text, #222);
+    border: 1px solid var(--ph7-border, #ddd);
+    box-shadow: var(--ph7-shadow);
+}
+
+body:not(.ph7-studio) #content > .splash_signup_block > h1.red3 {
+    margin: 0;
+    padding: 20px clamp(16px, 2vw, 24px) 6px;
+    color: inherit;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    text-shadow: none;
+    font-size: clamp(1.9rem, 1.65vw, 2.4rem);
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+
 /* Below the tablet breakpoint */
 @media (max-width: 767.98px) {
     .login_block {
@@ -581,30 +605,6 @@ video#bgvid {
     min-width: 0;
 }
 
-/* Give the registration heading and its first step a single card. */
-body:not(.ph7-studio) #content > .splash_signup_block {
-    padding: 0;
-    border-radius: var(--ph7-radius-lg, 16px);
-    background: var(--ph7-surface, #fff);
-    color: var(--ph7-text, #222);
-    border: 1px solid var(--ph7-border, #ddd);
-    box-shadow: var(--ph7-shadow);
-}
-
-body:not(.ph7-studio) #content > .splash_signup_block > h1.red3 {
-    margin: 0;
-    padding: 20px clamp(16px, 2vw, 24px) 6px;
-    color: inherit;
-    background: none;
-    -webkit-text-fill-color: currentColor;
-    text-shadow: none;
-    font-size: clamp(1.9rem, 1.65vw, 2.4rem);
-    font-weight: 700;
-    line-height: 1.2;
-    text-align: start;
-    overflow-wrap: anywhere;
-}
-
 body:not(.ph7-studio) #content .splash_signup_block #form_join_user {
     margin: 0;
     background: none;
@@ -630,10 +630,20 @@ body:not(.ph7-studio) #content .splash_signup_block #form_join_user {
         padding-block: 8px;
     }
 
+    /* The label wrapper already separates the caption from its input. */
+    #content .splash_signup_block #form_join_user .pfbc-label label {
+        margin-bottom: 0;
+    }
+
     #content .splash_signup_block #form_join_user :is(.pfbc-label, .pfbc-buttons) {
         padding-top: 3px;
         margin-bottom: 2px;
     }
+}
+
+#content .splash_signup_block #form_join_user .pfbc-checkbox {
+    display: flex;
+    align-items: flex-start;
 }
 
 #content .splash_signup_block #form_join_user .pfbc-checkbox label {

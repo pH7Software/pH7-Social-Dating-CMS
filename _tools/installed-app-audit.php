@@ -116,6 +116,18 @@ function warmPage(string $sName, string $sBaseUrl, string $sCookiePath, array $a
     assertJourneyResponse($sName, request($sBaseUrl . $aJourney['path'], $sCookiePath), $aJourney, true);
 }
 
+function assertSignupTerms(DOMXPath $oPage, string $sBaseUrl): void
+{
+    $sForm = '//form[@id="form_join_user"]';
+    $sCheckbox = $sForm . '//input[@type="checkbox" and @required]';
+    $sLink = $sForm . '//label[@for=' . $sCheckbox . '/@id]/a[@target="_blank"]';
+    if ($oPage->evaluate('count(' . $sLink . ')') !== 1.0
+        || $oPage->evaluate('string(' . $sLink . '/@href)') !== $sBaseUrl . '/legal/tos'
+        || $oPage->evaluate('normalize-space(' . $sLink . ')') !== 'Terms of Service') {
+        fail('The required signup checkbox must link directly to the site terms in a new tab.');
+    }
+}
+
 function auditPage(
     string $sName,
     string $sBaseUrl,
@@ -128,6 +140,7 @@ function auditPage(
 
     if ($sName === 'homepage') {
         $oHome = htmlXPath($aResponse['body']);
+        assertSignupTerms($oHome, $sBaseUrl);
         foreach (['form_login_user', 'form_join_user'] as $sFormId) {
             $sForm = '//form[@id="' . $sFormId . '"]';
             $sAnimated = '/ancestor-or-self::*[contains(concat(" ", normalize-space(@class), " "), " animated ")]';
@@ -141,6 +154,8 @@ function auditPage(
                 fail('The homepage is missing a required signup field: ' . $sField);
             }
         }
+    } elseif ($sName === 'public signup') {
+        assertSignupTerms(htmlXPath($aResponse['body']), $sBaseUrl);
     }
 
     if (in_array($sName, ['member login', 'affiliate login'], true)) {
@@ -924,6 +939,9 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
     $aPage = request($sUrl, $sAdminCookie);
     $sForm = '//form[@id="studio"]';
     $oPage = htmlXPath($aPage['body']);
+    if ($oPage->evaluate('count(' . $sForm . '//button[@id="studio-auto-palette" and @type="button"])') !== 1.0) {
+        fail('Studio must let owners restore automatic palette colours without submitting the form.');
+    }
     $sSample = $oPage->evaluate('string(' . $sForm . '/@data-preview)');
     if (!str_starts_with($sSample, $sBaseUrl . '/')) {
         fail('Missing local design preview.');
@@ -989,6 +1007,14 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
         $sScreen = $oScreen->getAttribute('value');
         $aPreview = request($sSample, $sAdminCookie, ['screen' => $sScreen] + $aSample);
         assertJourneyResponse('design preview ' . $sScreen, $aPreview, ['marker' => '--ph7-brand:#123456'], false);
+        if ($sScreen === 'home' || $sScreen === 'signup') {
+            $oSample = htmlXPath($aPreview['body']);
+            assertSignupTerms($oSample, $sBaseUrl);
+            $sFields = '//form[@id="form_join_user"]//div[contains(@class,"pfbc-element")]/input[@required and @id=//label/@for]';
+            if ($oSample->evaluate('count(' . $sFields . ')') !== 4.0) {
+                fail('The registration preview must show all four labelled signup fields.');
+            }
+        }
         if (in_array($sScreen, ['login', 'signup'], true)) {
             $sExpected = $sScreen === 'login' ? 'Login' : 'Join for free!';
             $sLabel = htmlXPath($aPreview['body'])->evaluate('normalize-space(//form[.//input[@id="sample-email"]]//button)');

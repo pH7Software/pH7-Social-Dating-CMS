@@ -22,6 +22,10 @@ class WebsiteChecker
 {
     private const REQUIRED_SERVER_VERSION = '8.3.0';
     private const MAX_SERVER_VERSION = '8.6.0';
+    private const REQUIRED_EXTENSIONS = [
+        'curl', 'dom', 'exif', 'fileinfo', 'gd', 'hash', 'iconv', 'json',
+        'mbstring', 'openssl', 'pdo_mysql', 'simplexml', 'xml', 'xmlwriter', 'zip', 'zlib'
+    ];
     private const REQUIRED_CONFIG_FILE_NAME = '_constants.php';
     private const INSTALL_FOLDER_NAME = '_install/';
 
@@ -45,6 +49,28 @@ class WebsiteChecker
                     self::MAX_SERVER_VERSION
                 )
             );
+        }
+    }
+
+    /**
+     * Check the web runtime again because hosts can change extensions after installation.
+     * This runs before Composer and the framework, including translation, are available.
+     *
+     * @throws RuntimeException
+     */
+    public function checkPhpExtensions(): void
+    {
+        $aMissing = array_filter(self::REQUIRED_EXTENSIONS, static function (string $sExtension): bool {
+            return !extension_loaded($sExtension);
+        });
+
+        if ($aMissing !== []) {
+            $sMessage = 'pH7Builder cannot start because required PHP extensions are missing: ' .
+                implode(', ', $aMissing) . '.<br /> Ask your hosting provider to enable these extensions ' .
+                'for this website on PHP ' . PHP_VERSION . ', then reload this page. ' .
+                'In cPanel, check the PHP settings for this domain; command-line PHP may use different settings. ' .
+                'You do not need to reinstall pH7Builder or delete your database.';
+            throw new RuntimeException($sMessage);
         }
     }
 

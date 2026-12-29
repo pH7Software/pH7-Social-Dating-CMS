@@ -72,6 +72,20 @@ final class OptionValidationTest extends TestCase
         ];
     }
 
+    public function testOnlyASingleRequiredCheckboxNeedsNativeConsent(): void
+    {
+        $oForm = new Form('checkbox_consent');
+        $oForm->addElement(new Checkbox('', 'terms', [1 => 'I agree'], ['required' => 1]));
+        $oForm->addElement(new Checkbox('', 'alerts', [1 => 'Email updates']));
+        $oForm->addElement(new Checkbox('Interests', 'interests', ['music', 'travel'], ['required' => 1]));
+
+        $oDocument = new \DOMDocument();
+        $oDocument->loadHTML($oForm->render(true));
+        $oXPath = new \DOMXPath($oDocument);
+        self::assertSame('terms[]', $oXPath->evaluate('string(//input[@type="checkbox" and @required]/@name)'));
+        self::assertSame(1.0, $oXPath->evaluate('count(//input[@type="checkbox" and @required])'));
+    }
+
     public function testNumericKeysAndLabelValuesAreCompared(): void
     {
         $oForm = new Form('option_select');

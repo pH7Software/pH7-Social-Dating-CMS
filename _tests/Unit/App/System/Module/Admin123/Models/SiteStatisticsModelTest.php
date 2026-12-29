@@ -128,6 +128,30 @@ final class SiteStatisticsModelTest extends TestCase
         ], $aReport['weeks']);
     }
 
+    public function testLateEveningClockChangeKeepsBothSignupWeeksComplete(): void
+    {
+        // Nuuk skipped 23:00 on March 30. Reusing the report time on that date rolls it into Sunday.
+        $this->createMailFixture();
+        $this->oDatabase->exec("INSERT INTO qa_members (profileId, username, sex, joinDate, lastActivity, active) VALUES
+            (2, 'earlier', 'male', '2024-03-29 23:59:59', '2024-03-30 00:00:00', 3),
+            (3, 'saturday', 'female', '2024-03-30 00:00:00', NULL, 3),
+            (4, 'sunday', 'couple', '2024-03-31 00:00:00', NULL, 1),
+            (5, 'today', 'male', '2024-04-06 23:30:00', NULL, 1)");
+        $this->oDatabase->exec("INSERT INTO qa_messages (sender, recipient, sendDate) VALUES
+            (2, 4, '2024-03-31 12:00:00'), (3, 4, '2024-03-31 13:00:00')");
+        $oReport = new SiteStatisticsModel(new \DateTimeImmutable('2024-04-06 23:30:00 America/Nuuk'));
+        $aReport = $oReport->registrationReport();
+        self::assertSame([
+            ['start' => '2024-03-30', 'end' => '2024-04-05', 'all' => 2, 'female' => 1, 'male' => 0, 'couple' => 1],
+            ['start' => '2024-03-23', 'end' => '2024-03-29', 'all' => 1, 'female' => 0, 'male' => 1, 'couple' => 0],
+        ], $aReport['weeks']);
+        self::assertSame(['sent' => 1, 'answered' => 0], $oReport->firstWeekMessages());
+        self::assertSame(1, $aReport['pending']['manual']);
+        self::assertSame(1, $aReport['previous_pending']['manual']);
+        self::assertSame(1, $aReport['previous_week_active']);
+        self::assertSame([1, 0, 0, 0, 0, 0, 1], array_column($aReport['days'], 'all'));
+    }
+
     public function testReviewWeekMatchesTheManualCountAcrossPagesAndAfterApproval(): void
     {
         $this->oDatabase->exec('ALTER TABLE qa_members ADD profileId INTEGER');
@@ -220,7 +244,7 @@ final class SiteStatisticsModelTest extends TestCase
         self::assertSame(2, $aReport['previous_week_active']);
     }
 
-    public function testFirstWeekMailCountsMembersOnceAndRequiresALaterMessageFromTheSameRecipient(): void
+    private function createMailFixture(): void
     {
         if (!defined('PH7_GHOST_ID')) {
             define('PH7_GHOST_ID', 1);
@@ -233,13 +257,18 @@ final class SiteStatisticsModelTest extends TestCase
             $this->oDatabase->sqliteCreateFunction('ADDDATE', $fnAddDays, 2);
         }
         $this->oDatabase->exec('ALTER TABLE qa_members ADD profileId INTEGER');
+        // The report must work without subjects, message bodies or profile details.
+        $this->oDatabase->exec("CREATE TABLE qa_messages (sender INTEGER, recipient INTEGER, sendDate TEXT, toDelete TEXT DEFAULT '')");
+    }
+
+    public function testFirstWeekMailCountsMembersOnceAndRequiresALaterMessageFromTheSameRecipient(): void
+    {
+        $this->createMailFixture();
         $this->oDatabase->exec("INSERT INTO qa_members (profileId, username, joinDate) VALUES
             (1, 'ghost', '2024-12-27 00:00:00'), (2, 'both', '2024-12-23 00:00:00'),
             (3, 'outgoing', '2024-12-29 23:59:59'), (4, 'too-new', '2024-12-30 00:00:00'),
             (5, 'older', '2024-12-22 23:59:59'), (6, 'ignored', '2024-12-25 12:00:00'),
             (7, 'other', '2024-11-02 13:00:00'), (8, 'another', '2024-11-06 08:00:00')");
-        // The report must work without subjects, message bodies or profile details.
-        $this->oDatabase->exec("CREATE TABLE qa_messages (sender INTEGER, recipient INTEGER, sendDate TEXT, toDelete TEXT DEFAULT '')");
         $oReport = new SiteStatisticsModel(new \DateTimeImmutable('2025-01-06 14:55:05'));
 
         self::assertSame(['sent' => 0, 'answered' => 0], $oReport->firstWeekMessages());

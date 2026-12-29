@@ -21,13 +21,17 @@ final class SiteStatisticsModel
     private readonly array $aStarts;
     private readonly string $sNow;
 
-    public function __construct(private readonly \DateTimeImmutable $oNow)
+    private readonly \DateTimeImmutable $oToday;
+
+    public function __construct(\DateTimeImmutable $oNow)
     {
         $this->sNow = $oNow->format(self::DATE_FORMAT);
-        // A midnight DST jump can move setTime(0, 0) to 01:00. Build each local SQL boundary independently.
+        // Keep the site date but do calendar arithmetic without DST. A skipped local hour
+        // can otherwise roll a previous day into the next one and count today twice.
+        $this->oToday = new \DateTimeImmutable($oNow->format('Y-m-d'), new \DateTimeZone('UTC'));
         $this->aStarts = [
             'today' => $oNow->format('Y-m-d 00:00:00'),
-            'week' => $oNow->modify('monday this week')->format('Y-m-d 00:00:00'),
+            'week' => $this->oToday->modify('monday this week')->format('Y-m-d 00:00:00'),
             'month' => $oNow->format('Y-m-01 00:00:00'),
             'year' => $oNow->format('Y-01-01 00:00:00'),
         ];
@@ -140,8 +144,8 @@ final class SiteStatisticsModel
                 AND sent.sendDate >= m.joinDate AND sent.sendDate < ADDDATE(m.joinDate, 7)"
         );
         $oQuery->execute([
-            $this->oNow->modify('-14 days')->format('Y-m-d'),
-            $this->oNow->modify('-7 days')->format('Y-m-d'),
+            $this->oToday->modify('-14 days')->format('Y-m-d'),
+            $this->oToday->modify('-7 days')->format('Y-m-d'),
             PH7_GHOST_USERNAME,
             PH7_GHOST_ID
         ]);
@@ -156,7 +160,7 @@ final class SiteStatisticsModel
     {
         $aDays = [];
         for ($iDays = 14; $iDays >= 0; --$iDays) {
-            $sDate = $this->oNow->modify("-$iDays days")->format('Y-m-d');
+            $sDate = $this->oToday->modify("-$iDays days")->format('Y-m-d');
             $aDays[$sDate] = array_fill_keys(['all', ...GenderTypeUserCore::GENDERS], 0);
         }
 
