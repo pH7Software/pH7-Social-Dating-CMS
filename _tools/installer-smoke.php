@@ -290,6 +290,14 @@ try {
         ]
     );
 
+    // Both synthetic profiles match the same search. Only one opts into discovery.
+    $oDatabase->exec(
+        "UPDATE {$sDatabasePrefix}members_privacy SET searchProfile = 'yes' WHERE profileId = " . (int)$aMemberIds[1]
+    );
+    $oDatabase->exec(
+        "UPDATE {$sDatabasePrefix}members_privacy SET searchProfile = 'no' WHERE profileId = " . (int)$aMemberIds[2]
+    );
+
     // Gold lasts 30 days. Only the first two memberships expire in the coming week.
     $oDatabase->exec(sprintf(
         "INSERT INTO %smembers (email, username, password, groupId, membershipDate, active, ban) VALUES
