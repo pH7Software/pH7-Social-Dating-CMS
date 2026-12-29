@@ -18,6 +18,7 @@
         const canvas = get('canvas');
         const frame = canvas.querySelector('iframe');
         const blocks = get('sections');
+        const overrides = form.querySelectorAll('[data-result]');
         const initial = palette();
         const originalOrder = Array.from(blocks.children);
         const presets = {
@@ -193,6 +194,14 @@
         }
 
         function compareAppearances(colors) {
+            for (const result of overrides) {
+                const {result: key, token, adjusted} = result.dataset;
+                const selected = field(key).value.toLowerCase();
+                const rendered = colors?.[light.value][token];
+                const corrected = selected && rendered && selected !== rendered;
+                result.textContent = rendered ? (corrected ? adjusted + ' ' : '') + rendered : '';
+                if (rendered && !selected) form.querySelector('[data-color="' + key + '"]').value = rendered;
+            }
             const panel = get('palette');
             if (!panel) return;
             panel.hidden = !colors;
@@ -225,14 +234,15 @@
             currentPalette = colors;
             previewApp(colors.app);
             const target = colors[light.value];
-            const adjusted = field('button').type !== 'hidden' && ((field('button').value || field('primary').value).toLowerCase() !== target.primary
+            const buttonChanged = field('button').type !== 'hidden' && ((field('button').value || field('primary').value).toLowerCase() !== target.primary
                 || (field('label').value && field('label').value.toLowerCase() !== target['on-primary'])
                 || (field('hover').value && field('hover').value.toLowerCase() !== target['primary-dark']));
             compareAppearances(colors);
+            const adjusted = buttonChanged || Object.keys(adjustedColours(target)).length > 0;
             report.textContent = (adjusted ? report.dataset.fixed + ' · ' : '') + report.dataset.check + ' · ' +
                 report.dataset.note;
             get('fix').disabled = !adjusted;
-            get('fix').dataset.adjust = adjusted ? 'yes' : 'no';
+            get('fix').dataset.adjust = buttonChanged ? 'yes' : 'no';
             get('fix').dataset.solid = 'no';
         }
 
@@ -382,10 +392,23 @@
             }
             event.target.value = '';
         });
+        function adjustedColours(palette) {
+            const changes = {};
+            for (const result of overrides) {
+                const {result: key, token} = result.dataset;
+                const selected = field(key).value.toLowerCase();
+                if (selected && palette[token] !== selected) changes[key] = palette[token];
+            }
+            return changes;
+        }
+
+        form.querySelectorAll('[data-auto]').forEach(button => button.addEventListener('click', () => {
+            apply({[button.dataset.auto]: ''});
+        }));
         get('fix').addEventListener('click', () => {
             if (!currentPalette) return;
             const palette = currentPalette[light.value];
-            const changes = {};
+            const changes = adjustedColours(palette);
             if (get('fix').dataset.adjust === 'yes') {
                 Object.assign(changes, {button: palette.primary, label: palette['on-primary'], hover: palette['primary-dark']});
             }
@@ -424,7 +447,7 @@
                 const data = JSON.parse(await file.text());
                 // Earlier files lack settings added after version 1.
                 if (data.version === 1 && data.design && typeof data.design === 'object') {
-                    for (const key of ['contrast', 'reading']) {
+                    for (const key of ['contrast', 'reading', 'page', 'card', 'ink', 'link']) {
                         if (!Object.hasOwn(data.design, key)) data.design[key] = defaults[key];
                     }
                 }
