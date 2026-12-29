@@ -75,6 +75,13 @@ if (selectedTheme === 'premium') {
     document.head.append(customStylesheet);
 }
 
+if (previewParameters.has('studio')) {
+    const studio = document.createElement('link');
+    studio.rel = 'stylesheet';
+    studio.href = '/static/css/studio.css';
+    document.head.appendChild(studio);
+}
+
 const previewRevision = previewParameters.get('audit');
 if (previewRevision) {
     document.querySelectorAll('link[rel="stylesheet"]').forEach((link) => {
@@ -246,6 +253,18 @@ window.addEventListener('load', () => {
                 panel.querySelector('.dropdown-menu a').offsetHeight >= 44,
                 'The toggle and both menu levels must be easy to tap.');
             navigation.remove();
+        }
+        if (previewParameters.has('studio')) {
+            document.body.classList.add('ph7-studio', 'studio-navigation-flow');
+            const header = document.createElement('header');
+            header.innerHTML = '<nav class="navbar navbar-fixed-top"><div class="container">Home</div></nav>';
+            document.body.prepend(header);
+            const menu = header.querySelector('nav').getBoundingClientRect();
+            const container = header.querySelector('.container').getBoundingClientRect();
+            assert(container.left >= menu.left && container.right <= menu.right + 1,
+                'Keep Studio navigation inside the site header.');
+            header.remove();
+            document.body.classList.remove('ph7-studio', 'studio-navigation-flow');
         }
         const visibleControls = document.querySelectorAll('a.btn, button, input, select, textarea');
 
