@@ -114,13 +114,15 @@ $aRuntimeDirectories = array(
 );
 
 foreach ($aRuntimeDirectories as $sPath => $sDescription) {
-    if ((!is_dir($sPath) && !@mkdir($sPath, 0775, true)) || !is_writable($sPath)) {
-        $aErrors[] = 'The web-server user must be able to create and write ' . $sDescription . '. Grant owner/group write access; do not use world-writable permissions.';
+    if (!can_write_runtime_directory($sPath)) {
+        $aErrors[] = 'The web-server user must be able to create subdirectories and files in ' . $sDescription . '. Ask your host to check owner/group permissions, free disk space, storage quota, and available inodes (file-count limits). Do not use world-writable permissions.';
     }
 }
 
 $iErrors = !empty($aErrors) ? count($aErrors) : 0;
 if ($iErrors > 0) {
+    http_response_code(503);
+    header('Cache-Control: no-store');
     display_html_header('Requirements - pH7Builder Installation');
 
     printf('<h3 class="error underline italic">You have %d error(s):</h3>', $iErrors);
@@ -132,6 +134,29 @@ if ($iErrors > 0) {
     display_html_footer();
 
     exit(1);
+}
+
+/**
+ * Probe the operations needed by Smarty rather than relying on permission bits alone.
+ * These unique probe files are never used by an installation or a running site.
+ */
+function can_write_runtime_directory(string $sPath): bool
+{
+    if (!function_exists('random_bytes') || (!is_dir($sPath) && !@mkdir($sPath, 0775, true)) || !is_writable($sPath)) {
+        return false;
+    }
+
+    $sProbeDirectory = $sPath . '/.ph7-write-' . bin2hex(random_bytes(8));
+    if (!@mkdir($sProbeDirectory, 0700)) {
+        return false;
+    }
+
+    $sProbeFile = $sProbeDirectory . '/probe';
+    $bWritten = @file_put_contents($sProbeFile, '1') === 1;
+    $bFileRemoved = !is_file($sProbeFile) || @unlink($sProbeFile);
+    $bDirectoryRemoved = @rmdir($sProbeDirectory);
+
+    return $bWritten && $bFileRemoved && $bDirectoryRemoved;
 }
 
 function does_not_meet_supported_php_version()

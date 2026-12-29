@@ -524,7 +524,14 @@ If the site does not load:
 4. For a persistent loading indicator, open the browser's Developer Tools,
    reload, and record the first Console error and any failed Network request's
    URL and status. A loading indicator alone does not identify the cause.
-5. Keep the shipped `.htaccess` in place on Apache: it contains routing and
+5. If installation stops while creating `smarty_compile` directories, ask your
+   host to check ownership and write/traverse permissions for the PHP web-server
+   user under `_install/data/caches`, along with free disk space, storage quota
+   and free inodes (file-count limits). The installer tests subdirectory and file
+   creation before rendering templates. Do not use `chmod 777` or remove
+   protected-directory rules. For a Softaculous progress bar stuck at 95%, ask
+   your host for its installer log too; the percentage alone is not a diagnosis.
+6. Keep the shipped `.htaccess` in place on Apache: it contains routing and
    protected-directory rules. Ask your host to check URL rewriting, allowed
    directives, and the error log. For nginx, use the supplied routing and
    protected-path configuration.
