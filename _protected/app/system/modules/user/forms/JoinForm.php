@@ -102,6 +102,7 @@ class JoinForm
             $oForm->addElement(new HTMLExternal('<span class="input_error ccaptcha"></span>'));
         }
 
+        $oForm->addElement(new HTMLExternal(UserDesignCore::signupPrivacyNotice()));
         $oForm->addElement(new Checkbox('', 'terms', [1 => UserDesignCore::signupTermsLabel()], [
             'id' => 'terms',
             'onblur' => 'CValid(this.checked, this.id)',

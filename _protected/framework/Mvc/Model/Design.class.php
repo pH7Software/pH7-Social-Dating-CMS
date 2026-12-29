@@ -16,6 +16,7 @@ namespace PH7\Framework\Mvc\Model;
 defined('PH7') or exit('Restricted access');
 
 use PH7\AdminCore;
+use PH7\AnalyticsConsentCore;
 use PH7\DbTableName;
 use PH7\Framework\Ads\Ads as Banner;
 use PH7\Framework\Cache\Cache;
@@ -33,6 +34,8 @@ class Design extends HtmlDesign
 
     /** @var Cache */
     private $oCache;
+
+    private ?AnalyticsConsentCore $oAnalyticsConsent = null;
 
     public function __construct()
     {
@@ -106,24 +109,36 @@ class Design extends HtmlDesign
      */
     public function analyticsApi(bool $bPrint = true, bool $bOnlyActive = true)
     {
+        if (!$bPrint) {
+            return $this->analyticsCode($bOnlyActive);
+        }
+
+        if ($bOnlyActive && !AdminCore::isAdminPanel()) {
+            echo $this->analyticsConsent()->allowedCode();
+        }
+    }
+
+    public function analyticsConsent(): AnalyticsConsentCore
+    {
+        return $this->oAnalyticsConsent ??= new AnalyticsConsentCore($this->analyticsCode(true));
+    }
+
+    private function analyticsCode(bool $bOnlyActive): string
+    {
         $this->oCache->start(self::CACHE_STATIC_GROUP, 'analyticsApi' . $bOnlyActive, static::CACHE_TIME);
 
-        if (!$sData = $this->oCache->get()) {
+        $sData = $this->oCache->get();
+        if ($sData === false) {
             $sSqlWhere = $bOnlyActive ? 'WHERE active = \'1\'' : '';
             $rStmt = Db::getInstance()->prepare('SELECT code FROM ' . Db::prefix(DbTableName::ANALYTIC_API) . $sSqlWhere . ' LIMIT 1');
             $rStmt->execute();
             $oRow = $rStmt->fetch(\PDO::FETCH_OBJ);
             Db::free($rStmt);
-            $sData = $oRow->code;
-            unset($oRow);
+            $sData = (string)($oRow->code ?? '');
             $this->oCache->put($sData);
         }
 
-        if (!$bPrint) {
-            return $sData;
-        }
-
-        echo $sData;
+        return $sData;
     }
 
     /**
