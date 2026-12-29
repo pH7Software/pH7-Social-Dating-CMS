@@ -73,7 +73,10 @@
                 <input id="preview-name" class="pfbc-textbox" type="text" placeholder="First name" autocomplete="given-name" required>
             </div>
             <div class="pfbc-element">
-                <div class="pfbc-label"><label for="preview-nickname"><strong>*</strong> Your nickname</label></div>
+                <div class="pfbc-label">
+                    <label for="preview-nickname"><strong>*</strong> Your nickname</label>
+                    <em>https://example.test/@<strong>your-nickname</strong></em>
+                </div>
                 <input id="preview-nickname" class="pfbc-textbox" type="text" placeholder="Nickname" autocomplete="nickname" required>
             </div>
             <div class="pfbc-element">
@@ -161,6 +164,14 @@ window.addEventListener('load', () => {
         assert(Math.round(signIn.height) >= 44 && Math.round(form.top - signIn.bottom) >= 12,
             'Keep the sign-in target large enough and separated from the signup card.');
         assert(signupBlock.getBoundingClientRect().top < 120, 'Start registration immediately below the compact header.');
+        if (!parameters.has('studio')) {
+            const heading = signupBlock.querySelector('h1').getBoundingClientRect();
+            const card = signupBlock.getBoundingClientRect();
+            const topInset = Math.min(heading.top, signIn.top) - card.top;
+            const centres = heading.top + heading.height / 2 - (signIn.top + signIn.height / 2);
+            assert(topInset >= 10 && topInset <= 14 && Math.abs(centres) <= 1,
+                'Put the heading and sign-in on the same row with one compact top inset.');
+        }
         const intro = introBlock.getBoundingClientRect();
         const signup = signupBlock.getBoundingClientRect();
         assert(intro.top >= signup.bottom, 'Keep the phone signup and introduction separate.');

@@ -112,6 +112,7 @@ audit_page '_tools/splash-preview.html?audit=1&phone=1' '390,844' 'phone splash 
 audit_page '_tools/splash-preview.html?audit=1' '767,900' 'base splash below tablet breakpoint'
 audit_page '_tools/splash-preview.html?audit=1' '390,844' 'base splash mobile'
 audit_page '_tools/splash-preview.html?audit=1' '320,740' 'base splash narrow mobile'
+audit_page '_tools/splash-preview.html?audit=1&phone=1' '320,710' 'compact phone signup header'
 audit_page '_tools/theme-preview.html?theme=premium&audit=1' '390,844' 'premium theme mobile'
 audit_page '_tools/theme-preview.html?theme=cartoon&audit=1' '390,844' 'cartoon theme mobile'
 audit_page '_tools/theme-preview.html?theme=datelove&audit=1' '390,844' 'datelove theme mobile'
