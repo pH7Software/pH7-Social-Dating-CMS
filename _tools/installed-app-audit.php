@@ -466,6 +466,12 @@ function auditAdminJourneys(string $sBaseUrl): void
     }
 
     try {
+        $sSupportUrl = $sBaseUrl . '/ph7cms-helper/main/support';
+        $aGuest = request($sSupportUrl, $sAdminCookie);
+        if (str_contains($aGuest['body'], 'https://github.com/sponsors/pH-7')) {
+            fail('Monthly support should only appear for site administrators.');
+        }
+
         $sAdminUrl = $sBaseUrl . '/admin123/main/login';
         $aPage = request($sAdminUrl, $sAdminCookie);
         $aFields = hiddenFormFields($aPage['body'], '//input[@name="submit_admin_login"]/ancestor::form[1]');
@@ -481,6 +487,18 @@ function auditAdminJourneys(string $sBaseUrl): void
         $aFields['password'] = getenv('PH7_RELEASE_ADMIN_PASSWORD') ?: 'Gate-Smoke!72-Blue-Quartz';
         $aFields['captcha'] = captchaAnswerFromSession($sAdminCookie);
         request($sAdminUrl, $sAdminCookie, $aFields);
+
+        $aSupport = request($sSupportUrl, $sAdminCookie);
+        assertJourneyResponse('owner support', $aSupport, ['marker' => 'Monthly support for site owners'], false);
+        $oSupport = htmlXPath($aSupport['body']);
+        $sPlans = '//a[@href="https://github.com/sponsors/pH-7" and @rel="noopener noreferrer"]';
+        if ($oSupport->evaluate('count(' . $sPlans . ')') !== 1.0
+            || !$oSupport->query('//a[contains(@href, "#membership-expiries")]')->length
+            || !$oSupport->query('//a[contains(@href, "#signup-activity")]')->length
+            || !$oSupport->query('//form[@action="https://www.paypal.com/cgi-bin/webscr"]')->length
+            || !$oSupport->query('//a[@href="https://ph7builder.com/marketplace/"]')->length) {
+            fail('Owner support must offer monthly plans, local review options, extensions and voluntary donations.');
+        }
 
         $aWeek = request($sBaseUrl . '/payment/admin/membershiplist', $sAdminCookie);
         assertJourneyResponse('weekly checkout activity', $aWeek, ['marker' => 'Live PayPal checkouts started in the last 7 days'], false);

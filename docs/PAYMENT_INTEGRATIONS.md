@@ -10,6 +10,21 @@ The existing payment providers must therefore remain payment gateways. A
 subscription billing platform must not be added to the gateway selector until
 the subscription domain described below exists.
 
+## Monthly support for site owners
+
+Open **Admin → Help → Monthly support** to compare optional support from
+the maintainer. Choose a monthly tier on [GitHub Sponsors](https://github.com/sponsors/pH-7)
+and confirm the price and benefits there. To change or cancel, sign in with
+the sponsoring account and open **Sponsoring** on the maintainer profile.
+
+For a monthly call, choose one question from the review checklist. For example,
+compare memberships expiring this week with confirmed renewals before deciding
+whether to send a reminder. Share only the totals you choose to discuss.
+
+GitHub manages the sponsorship. The helper sends no site or member data with
+the link. Sponsorship does not change member access, site payment
+settings, extension licences or access to the free core.
+
 ## Current integration boundary
 
 - PayPal is the only bundled checkout that can currently be exposed after its

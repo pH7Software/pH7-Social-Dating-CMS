@@ -19,5 +19,8 @@
                 </li>
             {/each}
         </ul>
+        <div class="panel-footer">
+            <a href="{{ $design->url('ph7cms-helper', 'main', 'support') }}">{lang 'Explore optional monthly support'}</a>
+        </div>
     </section>
 {/if}

@@ -52,7 +52,7 @@
                         <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/20.x/CONTRIBUTING.md">{lang 'Contributing guide'}</a>
                     </li>
                     <li class="list-group-item">
-                        <a href="{{ $design->url('ph7cms-helper', 'main', 'suggestionbox', '?box=donationbox') }}">{lang 'Optional project support'}</a>
+                        <a href="{{ $design->url('ph7cms-helper', 'main', 'support') }}">{lang 'Monthly support and contributions'}</a>
                     </li>
                 </ul>
             </div>

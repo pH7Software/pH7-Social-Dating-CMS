@@ -529,7 +529,7 @@
             <i class="fa fa-life-ring"></i> {lang 'Help'} <span class="caret"></span>
           </a>
           <ul class="dropdown-menu" role="menu">
-            <li><a href="{{ $design->url('ph7cms-helper','main','suggestionbox','?box=donationbox') }}" title="{lang 'Optional ways to support pH7Builder'}"><i class="fa fa-heart"></i> {lang 'Support pH7Builder'}</a></li>
+            <li><a href="{{ $design->url('ph7cms-helper','main','support') }}" title="{lang 'Monthly support and contributions'}"><i class="fa fa-heart"></i> {lang 'Monthly support'}</a></li>
             <li><a href="{software_doc_url}" title="{lang 'Software Documentation'}"><i class="fa fa-book"></i> {lang 'Documentation'}</a></li>
             <li><a href="{software_issue_url}" title="{lang 'Report a Problem'}"><i class="fa fa-bug"></i> {lang 'Report a Bug'}</a></li>
             <li><a href="{software_forum_url}" title="{lang 'Discussions Board'}"><i class="fa fa-group"></i> {lang 'Community Support'}</a></li>
