@@ -20,6 +20,26 @@ Composer copies the JavaScript bundle with Popper. Commit both generated
 assets with the lock. Site owners use the compiled files directly.
 Test phone menus and form widgets with `_tools/browser-audit.sh`.
 
+## Weekly PHP readiness
+
+From a source checkout with development dependencies installed, run:
+
+~~~sh
+git fetch origin refs/heads/20.x:refs/remotes/origin/20.x refs/heads/21.x:refs/remotes/origin/21.x
+php _tools/php-readiness.php origin/20.x origin/21.x
+~~~
+
+The report reads each commit without switching branches. It checks the first PHP
+minor outside each locked support range, separately for the application and
+installer. It lists package requirements and conflicts for runtime and development
+packages. A listed blocker is a finding. An unreadable revision, missing lock or
+unknown ceiling stops the report. Without arguments the command checks HEAD.
+
+Follow up with Composer validation and advisory checks on both locks in each
+branch. Check pending dependency pull requests before opening new ones.
+The report reads declared constraints only. A clean result still needs the release
+matrix on the actual PHP runtime before changing the supported range.
+
 ## Automated release gate
 
 The reference package job uses PHP 8.3, Composer 2, MySQL 8.4 LTS, Chrome, Git,
