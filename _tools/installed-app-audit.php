@@ -469,8 +469,9 @@ function auditAdminJourneys(string $sBaseUrl): void
         $sSupportUrl = $sBaseUrl . '/ph7cms-helper/main/support';
         $aGuest = request($sSupportUrl, $sAdminCookie);
         assertJourneyResponse('guest support redirect', $aGuest, ['marker' => 'form_login_user'], false);
-        if (str_contains($aGuest['body'], 'https://github.com/sponsors/pH-7')) {
-            fail('Monthly support should only appear for site administrators.');
+        if (str_contains($aGuest['body'], 'https://github.com/sponsors/pH-7')
+            || str_contains($aGuest['body'], 'https://www.linkedin.com/in/ph7enry/')) {
+            fail('Keep the support plans and creator profile in the admin panel.');
         }
 
         $sAdminUrl = $sBaseUrl . '/admin123/main/login';
@@ -488,37 +489,6 @@ function auditAdminJourneys(string $sBaseUrl): void
         $aFields['password'] = getenv('PH7_RELEASE_ADMIN_PASSWORD') ?: 'Gate-Smoke!72-Blue-Quartz';
         $aFields['captcha'] = captchaAnswerFromSession($sAdminCookie);
         request($sAdminUrl, $sAdminCookie, $aFields);
-
-        $aSupport = request($sSupportUrl, $sAdminCookie);
-        assertJourneyResponse('owner support', $aSupport, ['marker' => 'Monthly maintainer support'], false);
-        $oSupport = htmlXPath($aSupport['body']);
-        if (!str_contains($aSupport['body'], 'PHP ' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION)) {
-            fail('Owners need the installed PHP series to check module compatibility.');
-        }
-        $sBuyerHelp = '//a[@href="https://ph7builder.com/marketplace/recover/"]';
-        $sPlans = '//a[@href="https://github.com/sponsors/pH-7" and @rel="noopener noreferrer"]';
-        $sCommunity = '//a[@href="https://github.com/pH7Software/pH7-Social-Dating-CMS/discussions" and @rel="noopener noreferrer"]';
-        if (!$oSupport->query('//a[contains(@href, "/setting/studio")]')->length
-            || !$oSupport->query($sBuyerHelp . '/following::a[@href="https://ph7builder.com/marketplace/support/"]/following::a[contains(@href, "/sponsors/")]')->length
-            || $oSupport->evaluate('count(' . $sPlans . ')') !== 1.0
-            || !$oSupport->query($sCommunity)->length
-            || !$oSupport->query('//a[contains(@href, "#membership-expiries")]')->length
-            || !$oSupport->query('//a[contains(@href, "/main/stat#site-statistics-title")]')->length
-            || !$oSupport->query('//form[@action="https://www.paypal.com/cgi-bin/webscr"]')->length
-            || !$oSupport->query('//a[@href="https://ph7builder.com/marketplace/"]')->length) {
-            fail('Owner support must offer monthly plans, local review options, extensions and voluntary donations.');
-        }
-
-        $aSoftware = request($sBaseUrl . '/admin123/info/software', $sAdminCookie);
-        assertJourneyResponse('software information', $aSoftware, ['marker' => 'Built independently by Pierre-Henry'], false);
-        $oSoftware = htmlXPath($aSoftware['body']);
-        $sHire = '//a[@href="https://ph7builder.com/services/custom-development/"]';
-        $sLinkedIn = '//a[@href="https://www.linkedin.com/in/ph7enry/"]';
-        if ($oSoftware->query($sLinkedIn)->length !== 1 || $oSoftware->query($sPlans)->length !== 1
-            || $oSoftware->query($sHire)->length !== 1 || $oSupport->query($sHire)->length !== 1
-            || str_contains($aGuest['body'], 'https://www.linkedin.com/in/ph7enry/')) {
-            fail('Check the admin creator links and their visibility.');
-        }
 
         $aWeek = request($sBaseUrl . '/payment/admin/membershiplist', $sAdminCookie);
         assertJourneyResponse('weekly checkout activity', $aWeek, ['marker' => 'Live PayPal checkouts started in the last 7 days'], false);
@@ -594,6 +564,7 @@ function auditAdminJourneys(string $sBaseUrl): void
 
         auditOwnerAppearance($sBaseUrl, $sAdminCookie, $oSettings);
         auditDesignStudio($sBaseUrl, $sAdminCookie);
+        auditOwnerSupport($sBaseUrl, $sAdminCookie, $sSupportUrl);
 
         $aReadiness = request($sBaseUrl . '/admin123/info/launchreadiness', $sAdminCookie);
         assertJourneyResponse('launch readiness', $aReadiness, ['marker' => 'Public signup link'], false);
@@ -843,6 +814,41 @@ function saveOwnerAppearance(string $sUrl, string $sAdminCookie, DOMXPath $oForm
     }
     $aReply = request($sUrl, $sAdminCookie, $aOverrides + $aPost);
     assertJourneyResponse('save appearance', $aReply, ['marker' => 'form_setting'], false);
+}
+
+function auditOwnerSupport(string $sBaseUrl, string $sAdminCookie, string $sSupportUrl): void
+{
+    $aSupport = request($sSupportUrl, $sAdminCookie);
+    assertJourneyResponse('owner support', $aSupport, ['marker' => 'Monthly maintainer support'], false);
+    $oSupport = htmlXPath($aSupport['body']);
+    if (!str_contains($aSupport['body'], 'PHP ' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION)) {
+        fail('Owners need the installed PHP series to check module compatibility.');
+    }
+    $sBuyerHelp = '//a[@href="https://ph7builder.com/marketplace/recover/"]';
+    $sPlans = '//a[@href="https://github.com/sponsors/pH-7" and @rel="noopener noreferrer"]';
+    $sCommunity = '//a[@href="https://github.com/pH7Software/pH7-Social-Dating-CMS/discussions" and @rel="noopener noreferrer"]';
+    if (!$oSupport->query('//a[contains(@href, "/setting/studio")]')->length
+        || !$oSupport->query($sBuyerHelp . '/following::a[@href="https://ph7builder.com/marketplace/support/"]/following::a[contains(@href, "/sponsors/")]')->length
+        || $oSupport->evaluate('count(' . $sPlans . ')') !== 1.0
+        || !$oSupport->query($sCommunity)->length
+        || !$oSupport->query('//a[contains(@href, "#membership-expiries")]')->length
+        || !$oSupport->query('//a[contains(@href, "/main/stat#site-statistics-title")]')->length
+        || !$oSupport->query('//form[@action="https://www.paypal.com/cgi-bin/webscr"]')->length
+        || !$oSupport->query('//a[@href="https://ph7builder.com/marketplace/"]')->length) {
+        fail('Owner support must offer monthly plans, local review options, extensions and voluntary donations.');
+    }
+
+    $aSoftware = request($sBaseUrl . '/admin123/info/software', $sAdminCookie);
+    assertJourneyResponse('software information', $aSoftware, ['marker' => 'Built independently by Pierre-Henry'], false);
+    $oSoftware = htmlXPath($aSoftware['body']);
+    $sHire = '//a[@href="https://ph7builder.com/services/custom-development/"]';
+    $sLinkedIn = '//a[@href="https://www.linkedin.com/in/ph7enry/"]';
+    if ($oSoftware->query($sLinkedIn)->length !== 1 || $oSoftware->query($sPlans)->length !== 1
+        || $oSoftware->query($sHire)->length !== 1 || $oSupport->query($sHire)->length !== 1) {
+        fail('Check the creator links on both admin pages.');
+    }
+
+    fwrite(STDOUT, "PASS: site owners can find purchase recovery and support links.\n");
 }
 
 function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $oSettings): void
