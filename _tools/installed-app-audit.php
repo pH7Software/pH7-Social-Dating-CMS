@@ -152,9 +152,13 @@ function auditPage(
                 fail('The homepage must show ' . $sFormId . ' without waiting for an entrance animation.');
             }
         }
-    }
-
-    if ($sName === 'public signup') {
+        foreach (['first_name', 'username', 'mail', 'password'] as $sField) {
+            $sInput = '//form[@id="form_join_user"]//input[@name="' . $sField . '" and @required and @type!="hidden"]';
+            if ($oHome->query($sInput)->length !== 1) {
+                fail('The homepage is missing a required signup field: ' . $sField);
+            }
+        }
+    } elseif ($sName === 'public signup') {
         assertSignupTerms(htmlXPath($aResponse['body']), $sBaseUrl);
     }
 
@@ -1098,7 +1102,12 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
         $aPreview = request($sSample, $sAdminCookie, ['screen' => $sScreen] + $aSample);
         assertJourneyResponse('design preview ' . $sScreen, $aPreview, ['marker' => '--ph7-brand:#123456'], false);
         if ($sScreen === 'home' || $sScreen === 'signup') {
-            assertSignupTerms(htmlXPath($aPreview['body']), $sBaseUrl);
+            $oSample = htmlXPath($aPreview['body']);
+            assertSignupTerms($oSample, $sBaseUrl);
+            $sFields = '//form[@id="form_join_user"]//div[contains(@class,"pfbc-element")]/input[@required and @id=//label/@for]';
+            if ($oSample->evaluate('count(' . $sFields . ')') !== 4.0) {
+                fail('The registration preview must show all four labelled signup fields.');
+            }
         }
         if (in_array($sScreen, ['login', 'signup'], true)) {
             $sExpected = $sScreen === 'login' ? 'Login' : 'Join for free!';
