@@ -70,7 +70,9 @@ final class AvatarDesignCoreTest extends TestCase
             ->disableOriginalConstructor()
             ->onlyMethods(['getUserAvatar'])
             ->getMock();
-        $oAvatar->method('getUserAvatar')->willReturn($sUrl);
+        $oAvatar->expects(self::once())->method('getUserAvatar')
+            ->with('robin', 'female', 64, false)
+            ->willReturn($sUrl);
         (new ReflectionProperty(AvatarDesignCore::class, 'oUser'))->setValue($oAvatar, $oUser);
         (new ReflectionProperty(AvatarDesignCore::class, 'oStr'))->setValue($oAvatar, new Str());
 
