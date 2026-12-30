@@ -241,6 +241,16 @@ body.ph7-studio #content .splash_signup_block form button[type=submit] {
 }
 body.ph7-studio .splash_signup_block form input:not([type=checkbox],[type=radio],[type=hidden]) { margin-bottom: .65em; }
 
+/* Apply the density inside cards, not again around the desktop grid. */
+@media (min-width: 768px) {
+    body.ph7-studio.studio-hero-classic #content:has(> .splash_signup_block) > :is(.login_block,.splash_signup_block) {
+        padding-block: 0;
+    }
+    body.ph7-studio.studio-hero-classic #content > .splash_signup_block > h1 {
+        margin-top: 0;
+    }
+}
+
 /* The sign-in and signup forms already have a card in the splash theme. */
 body.ph7-studio #content:has(> .splash_signup_block) > :is(.login_block,.splash_signup_block) {
     box-shadow: none;
