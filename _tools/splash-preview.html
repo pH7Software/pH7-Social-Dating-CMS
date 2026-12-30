@@ -232,7 +232,7 @@ window.addEventListener('load', () => {
     assert(consent.checked, 'Clicking the agreement must select its checkbox.');
     consent.checked = false;
     if (twoColumns) {
-        assert(signIn.height === 0, 'Use only the inline login form when the forms sit side by side.');
+        assert(signIn.height === 0, 'Show one sign-in form above signup.');
         const gallery = introBlock.querySelector('.profiles_window');
         const message = introBlock.querySelector('#promo_text');
         assert(message.getBoundingClientRect().bottom <= gallery.getBoundingClientRect().top,
@@ -266,16 +266,17 @@ window.addEventListener('load', () => {
         const login = document.querySelector('.login_block').getBoundingClientRect();
         const card = document.getElementById('form_login_user').getBoundingClientRect();
         const signup = signupBlock.getBoundingClientRect();
-        const heading = signupBlock.querySelector('h1').getBoundingClientRect();
         const promo = introBlock.getBoundingClientRect();
-        assert(login.right < signup.left && Math.abs(card.top - heading.top) <= 2 && Math.abs(card.top - login.top) < 1,
-            'Sign-in must sit alongside signup at the top left.');
-        assert(promo.top >= login.bottom, `The introduction starts at ${promo.top} but login ends at ${login.bottom}.`);
-        assert(promo.right < signup.left, `The introduction ends at ${promo.right} but signup starts at ${signup.left}.`);
+        assert(Math.abs(card.left - form.left) <= 1 && Math.abs(card.right - form.right) <= 1
+            && card.bottom < signup.top && signup.top - card.bottom <= 20,
+            'Align sign-in directly above signup in the right column.');
+        assert(promo.right < login.left && login.left - promo.right <= 37,
+            'Keep the introduction to the left of both account forms.');
         const email = document.querySelector('#form_login_user input[type=email]').getBoundingClientRect();
         const password = document.querySelector('#form_login_user input[type=password]').getBoundingClientRect();
         const reveal = document.querySelector('#form_login_user .pwd_toggle').getBoundingClientRect();
-        const submit = document.querySelector('#form_login_user button[type=submit]').getBoundingClientRect();
+        const button = document.querySelector('#form_login_user button[type=submit]');
+        const submit = button.getBoundingClientRect();
         assert(email.width >= 112 && email.right <= password.left && password.right <= submit.left && submit.right <= login.right,
             'Keep both sign-in fields and the submit button inside the card without overlap.');
         assert(reveal.left - password.left >= 86 && reveal.right <= password.right && form.width >= 300,
@@ -287,8 +288,16 @@ window.addEventListener('load', () => {
         const helpers = document.querySelector('.bt_login_remember').getBoundingClientRect();
         assert(login.height <= 108 && login.bottom - helpers.bottom <= 12 && login.bottom - card.bottom < 1,
             'Keep sign-in compact without a spare row below the secondary actions.');
-        assert(Math.abs(login.right - promo.right) < 1 && signup.left - login.right <= 37,
-            'Align the sign-in card with the introduction and keep the columns close.');
+
+        const originalLabel = button.textContent;
+        button.textContent = 'Sign in securely';
+        const custom = button.getBoundingClientRect();
+        assert(custom.right <= card.right
+            && button.scrollWidth <= button.clientWidth + 1
+            && document.querySelector('#form_login_user .pwd_toggle').getBoundingClientRect().right <= custom.left
+            && custom.bottom < signupBlock.getBoundingClientRect().top,
+            'A custom sign-in label must fit above signup without covering the password control.');
+        button.textContent = originalLabel;
     }
     assert(
         footerChildren.every((child) => child.left >= footer.left && child.right <= footer.right

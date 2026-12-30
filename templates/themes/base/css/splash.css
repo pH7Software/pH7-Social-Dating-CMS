@@ -129,15 +129,14 @@ video#bgvid {
         max-width: 1140px;
     }
 
-    /* Keep signup on the right and leave space for sign-in on narrow tablets. */
+    /* Stack the account forms on the right at tablet and desktop widths. */
     body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .login_block):has(> .splash_signup_block) {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) clamp(312px, 39%, 432px);
+        grid-template-columns: minmax(0, 1fr) clamp(368px, 42%, 456px);
         grid-template-areas:
             "notice notice"
-            "login join"
+            "intro login"
             "intro join";
-        /* A short landscape viewport must scroll before the introduction can overlap login. */
         grid-template-rows: auto max-content 1fr;
         align-content: start;
         column-gap: clamp(18px, 2.5vw, 36px);
@@ -191,6 +190,7 @@ video#bgvid {
 
     body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .login_block) > .splash_signup_block {
         grid-area: join;
+        margin-top: 16px;
     }
 
     #content:has(> .splash_signup_block)::before,
@@ -843,7 +843,7 @@ body:not(.ph7-studio):has(#content > .splash-photo) > header {
 
 @media (min-width: 768px) {
     body:not(.ph7-studio) #content:has(> .splash-photo) > .pull-left {
-        margin-top: max(24px, 56svh - 184px);
+        margin-top: max(24px, 56svh - 80px);
     }
 }
 
