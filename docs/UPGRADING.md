@@ -52,16 +52,27 @@ below first for older sites.
    transaction counts by currency, current theme, Studio selection, and cron
    configuration. Disable outbound mail, scheduled sends and live payment
    processing on staging. Use synthetic or anonymised records for tests.
-2. Install the dependency-inclusive build in a separate directory. Restore
-   the site's configuration, persistent data, uploads, locale overrides,
-   custom modules and themes. Reapply local core changes selectively. Keep
-   private directories inaccessible and remove the installer before traffic.
-3. Clear compiled templates and application caches. Compare the recorded
+2. Unpack the dependency-inclusive build in a separate directory. Remove
+   `_install/` and keep private directories inaccessible. Restore persistent
+   data, uploads, locale overrides, custom modules and themes from the same
+   backup. Reapply local core changes selectively.
+3. Restore both files below **before opening the homepage**. The installer
+   creates them for each site, so the release ZIP omits them.
+
+   - `_constants.php` in the site root. Set the staging domain and protocol.
+     Check that `$sProtectedPath` points to the staging copy of `_protected/`
+     and PHP can read `app/Bootstrap.php` there. If the original directory
+     still exists, the new site can silently load the old code.
+   - `_protected/app/configs/config.ini` in the restored protected directory.
+     Verify the host, port, database name, credentials and table prefix against
+     the staging database.
+
+4. Clear compiled templates and application caches. Compare the recorded
    values and check registration, sign-in, mail, media, private messages,
    profile visibility, moderation, member access and permission boundaries.
    Check extensions against their exact supported releases. Use only sandbox
    provider accounts for checkout and duplicate notification checks.
-4. Rehearse restoring the old tree, member files and database into a second
+5. Rehearse restoring the old tree, member files and database into a second
    empty target. For the real cutover, pause writes, take a new matched
    backup and repeat verification before reopening. If a check fails, keep
    writes paused and restore that complete snapshot together.
