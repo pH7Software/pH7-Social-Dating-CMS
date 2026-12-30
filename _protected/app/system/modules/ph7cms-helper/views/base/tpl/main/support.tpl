@@ -33,6 +33,7 @@
                     {/if}
                 </ul>
             </details>
+            <p>{lang 'Need help building a custom feature?'} <a href="https://ph7builder.com/services/custom-development/" target="_blank" rel="noopener noreferrer">{lang 'Hire Pierre-Henry'}</a></p>
             <p><strong>{lang 'Priority support'}</strong><br />
                 {lang 'Ask a technical question or discuss a feature request directly with the maintainer.'}</p>
             <p><strong>{lang 'One-to-one review'}</strong><br />

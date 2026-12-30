@@ -509,6 +509,17 @@ function auditAdminJourneys(string $sBaseUrl): void
             fail('Owner support must offer monthly plans, local review options, extensions and voluntary donations.');
         }
 
+        $aSoftware = request($sBaseUrl . '/admin123/info/software', $sAdminCookie);
+        assertJourneyResponse('software information', $aSoftware, ['marker' => 'Built independently by Pierre-Henry'], false);
+        $oSoftware = htmlXPath($aSoftware['body']);
+        $sHire = '//a[@href="https://ph7builder.com/services/custom-development/"]';
+        $sLinkedIn = '//a[@href="https://www.linkedin.com/in/ph7enry/"]';
+        if ($oSoftware->query($sLinkedIn)->length !== 1 || $oSoftware->query($sPlans)->length !== 1
+            || $oSoftware->query($sHire)->length !== 1 || $oSupport->query($sHire)->length !== 1
+            || str_contains($aGuest['body'], 'https://www.linkedin.com/in/ph7enry/')) {
+            fail('Check the admin creator links and their visibility.');
+        }
+
         $aWeek = request($sBaseUrl . '/payment/admin/membershiplist', $sAdminCookie);
         assertJourneyResponse('weekly checkout activity', $aWeek, ['marker' => 'Live PayPal checkouts started in the last 7 days'], false);
         if (str_contains($aWeek['body'], 'first-week-payments') || str_contains($aWeek['body'], 'Live PayPal payments in the last two full months')) {

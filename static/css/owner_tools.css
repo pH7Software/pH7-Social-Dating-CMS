@@ -35,3 +35,88 @@
     text-decoration: underline;
     text-underline-offset: .18em;
 }
+
+.creator-credit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1em;
+    margin: 1.5em 0 2em;
+    padding: 1em 1.25em;
+    background: #211d36;
+    border: 2px solid #555670;
+    border-radius: 1.5em;
+    box-shadow: 4px 4px #b0cb52;
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+
+.creator-credit a {
+    color: #fff;
+    text-decoration: none;
+}
+
+.creator-profile,
+.creator-actions {
+    display: flex;
+    align-items: center;
+    gap: .75em;
+}
+
+.creator-profile .fa-linkedin {
+    flex: none;
+    padding: .55em;
+    background: #fff;
+    color: #0a66c2;
+    border-radius: .55em;
+    box-shadow: 2px 2px #ff6683;
+    font-size: 1.45em;
+}
+
+.creator-profile strong {
+    display: block;
+    color: inherit;
+    font-size: 1.12em;
+}
+
+.creator-profile span span {
+    color: #c8c6da;
+}
+
+.creator-actions {
+    flex-wrap: wrap;
+}
+
+.creator-actions a {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: .6em 1em;
+    border: 2px solid #8887a4;
+    border-radius: var(--ph7-radius-pill, 999px);
+    font-weight: 600;
+    text-align: center;
+}
+
+.creator-actions a:is(:hover, :focus-visible) {
+    background: #d7f576;
+    color: #211d36;
+    border-color: #d7f576;
+}
+
+.creator-profile:is(:hover, :focus-visible) span span {
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+
+.creator-credit a:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 4px;
+}
+
+@media (max-width: 36rem) {
+    .creator-actions, .creator-actions a {
+        width: 100%;
+    }
+}
