@@ -132,7 +132,7 @@ video#bgvid {
     /* Stack the account forms on the right at tablet and desktop widths. */
     body:where(:not(.ph7-studio), .studio-hero-classic) #content:has(> .login_block):has(> .splash_signup_block) {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) clamp(368px, 42%, 456px);
+        grid-template-columns: minmax(0, 1fr) clamp(432px, 42%, 456px);
         grid-template-areas:
             "notice notice"
             "intro login"
