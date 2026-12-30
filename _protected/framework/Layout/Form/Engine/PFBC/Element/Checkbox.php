@@ -1,6 +1,7 @@
 <?php
+
 /**
- * Changes were made by Pierre-Henry Soria <hi@ph7.me>
+ * Changes were made by Pierre-Henry Soria <hi@ph7.me>.
  */
 
 namespace PFBC\Element;
@@ -49,11 +50,13 @@ JS;
             $this->attributes['name'] .= '[]';
         }
 
+        // HTML required applies to each box individually. A group can require any one option.
+        $required = count($this->options) === 1 ? $this->getHtmlRequiredIfApplicable() : '';
         $count = 0;
         echo '<div id="', $this->attributes['id'], '"><div class="pfbc-checkboxes">';
         foreach ($this->options as $value => $text) {
             $value = $this->getOptionValue($value);
-            echo '<div class="pfbc-checkbox"><table cellpadding="0" cellspacing="0"><tr><td style="vertical-align:top"><input id="', $this->attributes['id'], '-', $count, '"', $this->getAttributes(['id', 'value', 'checked']), ' value="', $this->filter($value), '"';
+            echo '<div class="pfbc-checkbox"><table cellpadding="0" cellspacing="0"><tr><td style="vertical-align:top"><input id="', $this->attributes['id'], '-', $count, '"', $this->getAttributes(['id', 'value', 'checked']), $required, ' value="', $this->filter($value), '"';
             if (in_array($value, $this->attributes['value'], false)) {
                 echo ' checked="checked"';
             }

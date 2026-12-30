@@ -85,8 +85,8 @@ class ProtectedFileForm
                 $oForm->addElement(
                     new HTMLExternal(
                         '<p class="red">' .
-                        t('There is no warranty that the default terms/privacy pages meets the legal requirements for your website.') . '<br />' .
-                        t('You need to review it and modify it if needed.') .
+                        t('Customise this starter text before opening registration.') . '<br />' .
+                        t('Identify your organisation and privacy contact. Explain what you collect, why, the legal basis, who receives it, how long you keep it and how to exercise rights.') .
                         '</p>'
                     )
                 );

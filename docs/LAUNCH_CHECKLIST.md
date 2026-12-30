@@ -71,6 +71,35 @@ This is an operational checklist, not legal advice. Have qualified counsel
 review obligations for the countries, age groups, content, and payment model
 you serve.
 
+### EU privacy checks before opening registration
+
+- Replace the starter Privacy Policy in the page module in every supported
+  language. Give the controller's identity, contact details and DPO contact
+  where applicable. Test the published address from outside the site.
+- For each purpose, including matching, moderation and marketing, explain the
+  data involved, lawful basis, legitimate interests if relevant, required
+  fields and consequences of withholding them, recipients, international
+  transfers and safeguards, and retention period or criteria. Cover backups,
+  profiling and significant automated decisions where applicable.
+- Review dating preferences and inferred data that can reveal sexual orientation
+  or sex life **before** collecting them. Establish an Article 9 condition
+  alongside the Article 6 basis. If relying on explicit consent, record a
+  separate, specific choice with an equally easy withdrawal path. Keep those
+  fields and uses disabled until ready. Assess whether a DPIA is required.
+- Keep Analytics API empty until the notice identifies the provider, purpose,
+  data, cookie lifetimes and withdrawal process. Test in a fresh browser,
+  reject, allow, then reject again. Check network requests and stored cookies
+  on the next page each time. Configure provider cleanup and consent records.
+  Review ads, embeds, custom scripts and plugins separately.
+- Rehearse an access and erasure request, including messages, media and service
+  providers. Verify identity proportionately, protect other members' data and
+  track the response deadline (normally one month). Explain any exceptions
+  and how to complain to a supervisory authority. Test marketing opt-out.
+
+See the [GDPR, especially Articles 5–9, 12–22, 25 and 35](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng)
+and [ePrivacy Directive, Article 5(3)](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02002L0058-20091219)
+as implemented in your launch countries.
+
 ## Trust, moderation, and anti-abuse
 
 - [ ] Member activation, profile approval, photo moderation, report queues, and

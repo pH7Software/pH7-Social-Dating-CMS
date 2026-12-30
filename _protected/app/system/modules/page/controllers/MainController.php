@@ -10,9 +10,13 @@ declare(strict_types=1);
 
 namespace PH7;
 
+use PH7\Framework\Layout\Html\Design;
 use PH7\Framework\Layout\Html\Meta;
 use PH7\Framework\Mvc\Model\DbConfig;
+use PH7\Framework\Mvc\Model\Design as DesignModel;
+use PH7\Framework\Mvc\Request\Http;
 use PH7\Framework\Mvc\Router\Uri;
+use PH7\Framework\Url\Header;
 
 class MainController extends Controller
 {
@@ -102,6 +106,21 @@ class MainController extends Controller
     public function privacy(): void
     {
         $this->view->header = Meta::NOINDEX;
+
+        $this->view->setCaching(false);
+
+        if ($this->httpRequest->getMethod() === Http::METHOD_POST && $this->httpRequest->postExists('analytics_choice')) {
+            $oConsent = (new DesignModel)->analyticsConsent();
+            $bSaved = $oConsent->save(
+                $this->httpRequest->post('analytics_choice'),
+                $this->httpRequest->post('security_token')
+            );
+            Header::redirect(
+                Uri::get('page', 'main', 'privacy') . '#cookie-settings',
+                $bSaved ? t('Cookie preference saved.') : t('Refresh the page and try saving your cookie preference again.'),
+                $bSaved ? Design::SUCCESS_TYPE : Design::ERROR_TYPE
+            );
+        }
 
         $this->sTitle = t('Privacy Policy');
         $this->view->page_title = $this->sTitle;

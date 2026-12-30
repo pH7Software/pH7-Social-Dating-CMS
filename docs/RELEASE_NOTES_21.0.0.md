@@ -8,6 +8,11 @@ until this release is published.
 
 The installer has its own stylesheet. The application moves to Guzzle 8
 and replaces HTML Purifier with Symfony HTML Sanitizer 7.4.
+
+The built-in themes wait for visitors to allow optional analytics. Visitors
+can change their choice in Cookie settings. Review custom layouts and clear
+shared page caches using the [privacy upgrade steps](UPGRADING.md#privacy-notice-and-analytics).
+
 See the [20.3.0 notes](RELEASE_NOTES_20.3.0.md)
 for changes already available on the stable branch.
 

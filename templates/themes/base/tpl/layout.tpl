@@ -158,6 +158,9 @@
       {else}
         {auto_include}
       {/if}
+      {if !AdminCore::isAdminPanel()}
+        {def_main_include 'cookie-settings.inc.tpl'}
+      {/if}
     </main>
     <div role="banner" class="center ad_468_60">
         {designModel.ad(468, 60)}
@@ -214,15 +217,6 @@
         {{ $lang_file = Framework\Translate\Lang::getJsFile(PH7_PATH_TPL_SYS_MOD . 'im/' . PH7_TPL . PH7_DEFAULT_THEME . PH7_DS . PH7_JS . PH7_LANG) }}
         {{ $design->staticFiles('js', PH7_LAYOUT . PH7_SYS . PH7_MOD . 'im/' . PH7_TPL . PH7_DEFAULT_THEME . PH7_SH . PH7_JS, PH7_LANG . $lang_file . ',jquery.cookie.js,Messenger.js') }}
       {/if}
-    {/if}
-
-    {* Cookie info bar *}
-    {if $is_cookie_consent_bar}
-      <script
-        src="https://cdn.jsdelivr.net/npm/cookie-bar@1.10.3/cookiebar-latest.min.js?always=1"
-        integrity="sha384-uLZyDSeIDuxDTgQovVDh6PEtbh5UJDfdGWeEo5F3w9gEeIUHdqqowv84xY3IYhJO"
-        crossorigin="anonymous"
-      ></script>
     {/if}
 
     {* JS code Injection *}
