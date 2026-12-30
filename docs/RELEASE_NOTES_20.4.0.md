@@ -7,7 +7,7 @@ changes** takes you back to the design you opened.
 
 ## What changed
 
-- On the classic splash homepage, a compact sign-in form sits beside the
+- On the classic splash homepage, visitors can sign in or fill out the
   four signup fields at widths of 768 pixels and above. On smaller screens,
   visitors see signup first with a **Sign in** shortcut beside the heading.
   [Check your homepage layout](SMART_DESIGN_STUDIO.md#check-the-signed-out-homepage).

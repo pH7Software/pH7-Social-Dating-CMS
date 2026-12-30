@@ -20,8 +20,8 @@ Leave these fields empty to retain the existing text for each language.
 ### Check the signed-out homepage
 
 Open the homepage in a private window after saving. On the classic splash
-layout, sign-in sits at the top left and signup starts on the right from
-768 pixels wide. On narrower screens, look for **Sign in** above the signup
+layout, sign-in sits directly above signup in the right column at widths of
+768 pixels and above. On narrower screens, look for **Sign in** above the signup
 form. The centred and signup-first Studio layouts have their own order.
 
 Try your longest translated heading. Check that the password field has room
