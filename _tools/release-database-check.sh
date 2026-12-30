@@ -62,6 +62,7 @@ mysql_command() {
 dump_database() {
     local sDatabase="$1"
     local sDestination="$2"
+    shift 2
     mysqldump \
         --defaults-extra-file="$MYSQL_CONFIG" \
         --skip-comments \
@@ -70,7 +71,7 @@ dump_database() {
         --skip-lock-tables \
         --no-tablespaces \
         --set-gtid-purged=OFF \
-        "$sDatabase" > "$sDestination"
+        "$@" "$sDatabase" > "$sDestination"
 }
 
 assert_query() {
@@ -87,15 +88,14 @@ assert_query() {
     fi
 }
 
-# Both supported 20.x upgrades are file-only. Check each release tag before
-# using one shared restore fixture for the identical schemas.
+# The two tagged installers are identical, so one restore exercises both releases.
 for baseline in 20.2.0 20.3.0; do
-    git -C "$PROJECT_ROOT" show "v$baseline:_install/data/sql/MySQL/pH7_Core.sql" > "$TEMP_DIRECTORY/baseline.sql"
-    if ! cmp -s "$TEMP_DIRECTORY/baseline.sql" "$PROJECT_ROOT/_install/data/sql/MySQL/pH7_Core.sql"; then
-        echo "The schema differs from $baseline. Add and rehearse the upgrade path before release." >&2
-        exit 1
-    fi
+    git -C "$PROJECT_ROOT" show "v$baseline:_install/data/sql/MySQL/pH7_Core.sql" > "$TEMP_DIRECTORY/$baseline.sql"
 done
+if ! cmp -s "$TEMP_DIRECTORY/20.2.0.sql" "$TEMP_DIRECTORY/20.3.0.sql"; then
+    echo "The 20.x releases need separate restore fixtures." >&2
+    exit 1
+fi
 
 git -C "$PROJECT_ROOT" show "v19.4.0:_install/data/sql/MySQL/pH7_Core.sql" > "$PREVIOUS_SCHEMA"
 # MySQL 9.6 removed SHA1(). Adapt only the inactive Ghost profile's random
@@ -135,7 +135,19 @@ assert_query "$RESTORE_DATABASE" "$SCHEMA_VERSION_QUERY" "1.6.6"
 assert_query "$RESTORE_DATABASE" "SELECT enabled FROM ph7_sys_mods_enabled WHERE folderName = 'blog' LIMIT 1;" "0"
 assert_query "$RESTORE_DATABASE" "SELECT COUNT(*) FROM ph7_sys_mods_enabled WHERE folderName IN ('milestone-celebration', 'profile-faker');" "0"
 
-# Restore the shared 20.x fixture before exercising the file-only upgrade.
+# Compare installed definitions before changing any member data. Fresh installs
+# can have different welcome text and photo settings from existing communities.
+dump_database "$FRESH_DATABASE" "$TEMP_DIRECTORY/current-schema.sql" --no-data
+mysql_command --execute="DROP DATABASE \`$FRESH_DATABASE\`;"
+mysql_command --execute="CREATE DATABASE \`$FRESH_DATABASE\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+mysql_command "$FRESH_DATABASE" < "$TEMP_DIRECTORY/20.3.0.sql"
+dump_database "$FRESH_DATABASE" "$TEMP_DIRECTORY/previous-schema.sql" --no-data
+if ! cmp -s "$TEMP_DIRECTORY/previous-schema.sql" "$TEMP_DIRECTORY/current-schema.sql"; then
+    echo "The installed schema differs from 20.2.0 and 20.3.0. Add and rehearse the upgrade path before release." >&2
+    exit 1
+fi
+
+# Build the restore fixture on the tagged installer so it retains the old values.
 mysql_command "$FRESH_DATABASE" <<'SQL'
 UPDATE ph7_settings SET settingValue = 'custom-theme' WHERE settingName = 'defaultTemplate';
 UPDATE ph7_sys_mods_enabled SET enabled = '0' WHERE folderName = 'blog';
