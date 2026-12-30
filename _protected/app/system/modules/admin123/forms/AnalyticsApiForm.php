@@ -35,7 +35,10 @@ class AnalyticsApiForm
             new Textarea(
                 t('Your analytics tracking code (e.g., Google Analytics, Matomo)'),
                 'code',
-                ['value' => (new Design)->analyticsApi(false)]
+                [
+                    'value' => (new Design)->analyticsApi(false),
+                    'description' => t('Visitors must allow analytics before this code runs. Changing it requires a new opt-in. Name the provider, purpose, data shared and retention period in your privacy notice.')
+                ]
             )
         );
         $oForm->addElement(

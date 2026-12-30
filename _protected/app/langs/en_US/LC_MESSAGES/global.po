@@ -4292,12 +4292,12 @@ msgid "Your Postal Code:"
 msgstr ""
 
 #: _protected/app/system/modules/affiliate/forms/JoinForm.php:80
-#: _protected/app/system/modules/user/forms/JoinForm.php:61
+#: _protected/app/system/core/classes/design/UserDesignCore.php
 msgid "Terms of Service"
 msgstr ""
 
 #: _protected/app/system/modules/affiliate/forms/JoinForm.php:80
-#: _protected/app/system/modules/user/forms/JoinForm.php:61
+#: _protected/app/system/core/classes/design/UserDesignCore.php
 msgid "I have read and agree to the %0%."
 msgstr ""
 
@@ -16013,4 +16013,84 @@ msgid "Preview mobile homepage"
 msgstr ""
 
 msgid "Add sections below your existing content."
+msgstr ""
+
+#: _protected/app/system/core/classes/design/UserDesignCore.php
+msgid "How we use your personal data"
+msgstr ""
+
+#: _protected/app/system/core/classes/design/UserDesignCore.php
+msgid "I agree to the %0%"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/AnalyticsApiForm.php
+msgid "Visitors must allow analytics before this code runs. Changing it requires a new opt-in. Name the provider, purpose, data shared and retention period in your privacy notice."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/ProtectedFileForm.php
+msgid "Customise this starter text before opening registration."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/ProtectedFileForm.php
+msgid "Identify your organisation and privacy contact. Explain what you collect, why, the legal basis, who receives it, how long you keep it and how to exercise rights."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Cookie information:"
+msgstr ""
+
+#: _protected/app/system/modules/admin123/forms/SettingForm.php
+msgid "Show cookie information even when analytics is empty. Configured analytics always requires a visitor choice."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/info/launchreadiness.tpl
+msgid "I named the site operator, explained data use and retention, and tested the privacy contact and cookie choices."
+msgstr ""
+
+#: _protected/app/system/modules/admin123/views/base/tpl/info/launchreadiness.tpl
+msgid "Analytics"
+msgstr ""
+
+#: _protected/app/system/modules/page/controllers/MainController.php
+msgid "Cookie preference saved."
+msgstr ""
+
+#: _protected/app/system/modules/page/controllers/MainController.php
+msgid "Refresh the page and try saving your cookie preference again."
+msgstr ""
+
+#: templates/themes/base/tpl/cookie-settings.inc.tpl
+msgid "Cookie settings"
+msgstr ""
+
+#: templates/themes/base/tpl/cookie-settings.inc.tpl
+msgid "Optional analytics are on."
+msgstr ""
+
+#: templates/themes/base/tpl/cookie-settings.inc.tpl
+msgid "Optional analytics are off."
+msgstr ""
+
+#: templates/themes/base/tpl/cookie-settings.inc.tpl
+msgid "We use essential cookies for sign-in, security and site preferences."
+msgstr ""
+
+#: templates/themes/base/tpl/cookie-settings.inc.tpl
+msgid "Analytics helps us understand how visitors use this site. You can use the site either way."
+msgstr ""
+
+#: templates/themes/base/tpl/cookie-settings.inc.tpl
+msgid "We remember your choice in this browser for up to 180 days. Change it here at any time."
+msgstr ""
+
+#: templates/themes/base/tpl/cookie-settings.inc.tpl
+msgid "Reject analytics"
+msgstr ""
+
+#: templates/themes/base/tpl/cookie-settings.inc.tpl
+msgid "Allow analytics"
+msgstr ""
+
+#: templates/themes/base/tpl/disclaimer-dialog.inc.tpl
+msgid "By entering \"%site_url%\", you agree to the <a href=\"%0%\" target=\"_blank\" rel=\"nofollow noopener\">Terms of Use</a>."
 msgstr ""

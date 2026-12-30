@@ -238,21 +238,13 @@ final class ThemeAssetTest extends TestCase
         $this->fail('The public signup URL does not match a configured route.');
     }
 
-    public function testCookieBarDependencyIsPinnedAndIntegrityChecked(): void
+    public function testThemesProvideLocalAnalyticsControlsWithoutLoadingAnExternalNotice(): void
     {
-        $sProjectRoot = dirname(PH7_PATH_PROTECTED);
-        $aLayoutFiles = [
-            $sProjectRoot . '/templates/themes/base/tpl/layout.tpl',
-            $sProjectRoot . '/templates/themes/premium/tpl/layout.tpl'
-        ];
-
-        foreach ($aLayoutFiles as $sLayoutFile) {
-            $sLayout = file_get_contents($sLayoutFile);
-
-            $this->assertIsString($sLayout);
-            $this->assertStringContainsString('cookie-bar@1.10.3/', $sLayout);
-            $this->assertStringContainsString('integrity="sha384-', $sLayout);
-            $this->assertStringNotContainsString('cookie-bar/cookiebar-latest', $sLayout);
+        foreach (['base', 'premium'] as $sTheme) {
+            $sLayout = file_get_contents(dirname(PH7_PATH_PROTECTED) . '/templates/themes/' . $sTheme . '/tpl/layout.tpl');
+            self::assertIsString($sLayout);
+            self::assertStringContainsString('cookie-settings.inc.tpl', $sLayout);
+            self::assertStringNotContainsString('cookie-bar@', $sLayout);
         }
     }
 
