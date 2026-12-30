@@ -102,7 +102,12 @@ class JoinForm
             $oForm->addElement(new HTMLExternal('<span class="input_error ccaptcha"></span>'));
         }
 
-        $oForm->addElement(new Checkbox(t('Terms of Service'), 'terms', [1 => '<em>' . t('I have read and agree to the %0%.', '<a href="' . Uri::get('page', 'main', 'terms') . '" rel="nofollow" target="_blank">' . t('Terms of Service') . '</a>') . '</em>'], ['id' => 'terms', 'onblur' => 'CValid(this.checked, this.id)', 'required' => 1]));
+        $oForm->addElement(new HTMLExternal(UserDesignCore::signupPrivacyNotice()));
+        $oForm->addElement(new Checkbox('', 'terms', [1 => UserDesignCore::signupTermsLabel()], [
+            'id' => 'terms',
+            'onblur' => 'CValid(this.checked, this.id)',
+            'required' => 1
+        ]));
         $oForm->addElement(new HTMLExternal('<span class="input_error terms-0"></span>'));
         $sButtonLabel = UserDesignCore::signupButtonLabel();
         $oForm->addElement(new Button(escape($sButtonLabel), 'submit', ['icon' => 'heart', 'value' => $sButtonLabel]));

@@ -116,6 +116,22 @@ function warmPage(string $sName, string $sBaseUrl, string $sCookiePath, array $a
     assertJourneyResponse($sName, request($sBaseUrl . $aJourney['path'], $sCookiePath), $aJourney, true);
 }
 
+function assertSignupTerms(DOMXPath $oPage, string $sBaseUrl): void
+{
+    $sForm = '//form[@id="form_join_user"]';
+    if ($oPage->evaluate('count(' . $sForm . '//a[@href="' . $sBaseUrl . '/legal/privacy" and @target="_blank"])') !== 1.0) {
+        fail('Show the site privacy notice separately from the signup agreement.');
+    }
+
+    $sCheckbox = $sForm . '//input[@type="checkbox" and @required]';
+    $sLink = $sForm . '//label[@for=' . $sCheckbox . '/@id]/a[@target="_blank"]';
+    if ($oPage->evaluate('count(' . $sLink . ')') !== 1.0
+        || $oPage->evaluate('string(' . $sLink . '/@href)') !== $sBaseUrl . '/legal/tos'
+        || $oPage->evaluate('normalize-space(' . $sLink . ')') !== 'Terms of Service') {
+        fail('The required signup checkbox must link directly to the site terms in a new tab.');
+    }
+}
+
 function auditPage(
     string $sName,
     string $sBaseUrl,
@@ -128,6 +144,7 @@ function auditPage(
 
     if ($sName === 'homepage') {
         $oHome = htmlXPath($aResponse['body']);
+        assertSignupTerms($oHome, $sBaseUrl);
         foreach (['form_login_user', 'form_join_user'] as $sFormId) {
             $sForm = '//form[@id="' . $sFormId . '"]';
             $sAnimated = '/ancestor-or-self::*[contains(concat(" ", normalize-space(@class), " "), " animated ")]';
@@ -135,6 +152,10 @@ function auditPage(
                 fail('The homepage must show ' . $sFormId . ' without waiting for an entrance animation.');
             }
         }
+    }
+
+    if ($sName === 'public signup') {
+        assertSignupTerms(htmlXPath($aResponse['body']), $sBaseUrl);
     }
 
     if (in_array($sName, ['member login', 'affiliate login'], true)) {
@@ -386,6 +407,11 @@ function auditMessagePrivacy(
 function auditMemberPreferences(string $sBaseUrl, string $sOwnerCookie, string $sViewerCookie): void
 {
     $sPrivacyUrl = $sBaseUrl . '/user/setting/privacy';
+    $aNotice = request($sBaseUrl . '/legal/privacy', $sOwnerCookie);
+    $oNotice = htmlXPath($aNotice['body']);
+    if ($oNotice->evaluate('count(//a[@href="' . $sPrivacyUrl . '"])') < 1.0) {
+        fail('Members should be able to reach their privacy settings from the notice.');
+    }
     $sSearchUrl = $sBaseUrl . '/meet-people?submit_search=form_search&keyword=release-';
     $sForm = '//form[@id="form_privacy_account"]';
     $aPrivacy = request($sPrivacyUrl, $sOwnerCookie);
@@ -458,6 +484,78 @@ function assertCheckoutReportHidden(string $sBaseUrl, string $sCookiePath): void
     }
 }
 
+function auditAnalyticsChoice(string $sBaseUrl, string $sAdminCookie): void
+{
+    $sAdminUrl = $sBaseUrl . '/admin123/setting/analyticsapi';
+    $sPrivacyUrl = $sBaseUrl . '/legal/privacy';
+    $sCookie = tempnam(sys_get_temp_dir(), 'ph7-analytics-');
+    if (!is_string($sCookie)) {
+        fail('Could not initialise the visitor preference test.');
+    }
+
+    $sForm = '//form[@id="form_analytics"]';
+    $sSettings = '//form[@id="analytics-choice"]';
+    $aSettings = request($sAdminUrl, $sAdminCookie);
+    $oSettings = htmlXPath($aSettings['body']);
+    $sCodeField = $sForm . '//textarea[@name="code"]';
+    if ($oSettings->evaluate('count(' . $sCodeField . ')') !== 1.0) {
+        fail('The analytics settings form is missing.');
+    }
+    $sOriginal = $oSettings->evaluate('string(' . $sCodeField . ')');
+    $sMarker = '<meta name="ph7-audit-analytics" content="test" />';
+    $fSave = static function (string $sCode) use ($sAdminUrl, $sAdminCookie, $sForm): void {
+        $aForm = request($sAdminUrl, $sAdminCookie);
+        $aFields = hiddenFormFields($aForm['body'], $sForm);
+        request($sAdminUrl, $sAdminCookie, ['code' => $sCode] + $aFields);
+    };
+
+    try {
+        $fSave($sMarker);
+        $aSignup = request($sBaseUrl . '/signup', $sCookie);
+        if (str_contains($aSignup['body'], 'ph7-audit-analytics') || str_contains($aSignup['body'], 'cookie-bar@')) {
+            fail('Optional analytics must be absent before a choice.');
+        }
+        $aInvalid = request($sPrivacyUrl, $sCookie, ['analytics_choice' => 'allow', 'security_token' => 'invalid']);
+        if (str_contains($aInvalid['body'], 'ph7-audit-analytics')) {
+            fail('An invalid cookie preference form must leave analytics off.');
+        }
+        $aCurrent = request($sPrivacyUrl, $sCookie);
+        $oNotice = htmlXPath($aCurrent['body']);
+        if (!$oNotice->evaluate('boolean(//a[starts-with(@href,"mailto:") and string-length(@href)>7])')
+            || str_contains($aCurrent['body'], 'DART cookie')) {
+            fail('The starter privacy notice must show how to contact the operator about data rights.');
+        }
+        foreach (['decline', 'allow', 'decline', 'allow'] as $sChoice) {
+            $aFields = hiddenFormFields($aCurrent['body'], $sSettings);
+            $aCurrent = request($sPrivacyUrl, $sCookie, ['analytics_choice' => $sChoice] + $aFields);
+            $aPage = request($sBaseUrl . '/signup', $sCookie);
+            if (str_contains($aPage['body'], 'ph7-audit-analytics') !== ($sChoice === 'allow')) {
+                fail('The next signup page did not respect the visitor analytics choice: ' . $sChoice);
+            }
+        }
+        $aFresh = request($sBaseUrl . '/signup', '');
+        if (str_contains($aFresh['body'], 'ph7-audit-analytics')) {
+            fail('One visitor cannot opt in another browser.');
+        }
+        $aOldFields = hiddenFormFields($aCurrent['body'], $sSettings);
+        $fSave(str_replace('test', 'revised', $sMarker));
+        request($sPrivacyUrl, $sCookie, ['analytics_choice' => 'allow'] + $aOldFields);
+        $aChanged = request($sBaseUrl . '/', $sCookie);
+        if (str_contains($aChanged['body'], 'ph7-audit-analytics') || !str_contains($aChanged['body'], 'analytics-choice')) {
+            fail('Changing the analytics code must require a new opt-in.');
+        }
+    } finally {
+        $fSave($sOriginal);
+        @unlink($sCookie);
+        $aRestored = request($sAdminUrl, $sAdminCookie);
+        if (htmlXPath($aRestored['body'])->evaluate('string(' . $sCodeField . ')') !== $sOriginal) {
+            fail('The original analytics setting was not restored.');
+        }
+    }
+
+    fwrite(STDOUT, "PASS: analytics requires opt-in and respects rejection, withdrawal and a changed snippet.\n");
+}
+
 function auditAdminJourneys(string $sBaseUrl): void
 {
     $sAdminCookie = tempnam(sys_get_temp_dir(), 'ph7-release-admin-');
@@ -482,6 +580,7 @@ function auditAdminJourneys(string $sBaseUrl): void
         $aFields['captcha'] = captchaAnswerFromSession($sAdminCookie);
         request($sAdminUrl, $sAdminCookie, $aFields);
 
+        auditAnalyticsChoice($sBaseUrl, $sAdminCookie);
         $aWeek = request($sBaseUrl . '/payment/admin/membershiplist', $sAdminCookie);
         assertJourneyResponse('weekly checkout activity', $aWeek, ['marker' => 'Live PayPal checkouts started in the last 7 days'], false);
         if (str_contains($aWeek['body'], 'first-week-payments') || str_contains($aWeek['body'], 'Live PayPal payments in the last two full months')) {
@@ -954,6 +1053,9 @@ function auditDesignStudio(string $sBaseUrl, string $sAdminCookie): void
         $sScreen = $oScreen->getAttribute('value');
         $aPreview = request($sSample, $sAdminCookie, ['screen' => $sScreen] + $aSample);
         assertJourneyResponse('design preview ' . $sScreen, $aPreview, ['marker' => '--ph7-brand:#123456'], false);
+        if ($sScreen === 'home' || $sScreen === 'signup') {
+            assertSignupTerms(htmlXPath($aPreview['body']), $sBaseUrl);
+        }
         if (in_array($sScreen, ['login', 'signup'], true)) {
             $sExpected = $sScreen === 'login' ? 'Login' : 'Join for free!';
             $sLabel = htmlXPath($aPreview['body'])->evaluate('normalize-space(//form[.//input[@id="sample-email"]]//button)');

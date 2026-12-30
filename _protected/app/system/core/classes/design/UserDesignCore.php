@@ -10,6 +10,7 @@ namespace PH7;
 
 use PH7\Framework\Layout\Html\Design;
 use PH7\Framework\Mvc\Model\DbConfig;
+use PH7\Framework\Mvc\Router\Uri;
 
 class UserDesignCore extends Design
 {
@@ -24,6 +25,21 @@ class UserDesignCore extends Design
     public static function signupButtonLabel(): string
     {
         return DbConfig::getLanguageSetting('signupButtonLabel') ?: t('Join for free!');
+    }
+
+    public static function signupPrivacyNotice(): string
+    {
+        return '<a class="underline" href="' . escape(Uri::get('page', 'main', 'privacy')) . '" target="_blank" rel="noopener noreferrer">'
+            . escape(t('How we use your personal data')) . '</a>';
+    }
+
+    public static function signupTermsLabel(): string
+    {
+        $sLink = '<a class="underline" href="' . escape(Uri::get('page', 'main', 'terms')) . '" target="_blank" rel="noopener noreferrer">'
+            . escape(t('Terms of Service')) . '</a>';
+        $sLabel = PH7_LANG_CODE === 'en' ? t('I agree to the %0%') : t('I have read and agree to the %0%.');
+
+        return str_replace('%0%', $sLink, escape($sLabel));
     }
 
     /**
