@@ -157,7 +157,8 @@ loads the tagged and candidate installers separately and compares their table
 definitions. A file-only upgrade must preserve site settings, even when fresh
 installs use different defaults. The gate restores a tagged database with
 a custom theme, a disabled module, member profiles, a private message, a photo
-record and completed and pending sandbox payments. The restored dump must match
+record and completed and pending sandbox payments. It checks that the original
+theme, splash video setting and 44-profile limit survive. The restored dump must match
 the original with rows ordered by primary key and timestamps in dump headers
 excluded. The rehearsal uses synthetic data and does not contact a provider.
 

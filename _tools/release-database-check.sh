@@ -187,6 +187,10 @@ mysql_command --execute="DROP DATABASE \`$RESTORE_DATABASE\`;"
 mysql_command --execute="CREATE DATABASE \`$RESTORE_DATABASE\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 mysql_command "$RESTORE_DATABASE" < "$TEMP_DIRECTORY/baseline-dump.sql"
 assert_query "$RESTORE_DATABASE" "$SCHEMA_VERSION_QUERY" "1.6.7"
+assert_query "$RESTORE_DATABASE" "SELECT settingValue FROM ph7_settings WHERE settingName = 'defaultTemplate';" "custom-theme"
+assert_query "$RESTORE_DATABASE" "SELECT settingValue FROM ph7_settings WHERE settingName = 'bgSplashVideo';" "1"
+assert_query "$RESTORE_DATABASE" "SELECT settingValue FROM ph7_settings WHERE settingName = 'numberProfileSplashPage';" "44"
+
 # Stable row order and no dump timestamps allow a full comparison, including
 # membership, sandbox checkout state, private messages and photo references.
 dump_database "$RESTORE_DATABASE" "$TEMP_DIRECTORY/restored.sql"
