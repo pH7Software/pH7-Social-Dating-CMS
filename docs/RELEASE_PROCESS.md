@@ -55,6 +55,11 @@ successful candidate artefacts for 14 days.
 
 ## Automated stable publication
 
+Select the maintenance branch for the requested major version, for example
+`20.x` for 20.4.0. The latest push run of **Validate Release Candidate** on that
+branch must have passed for the exact commit. A pull request check or a manual
+run cannot substitute for it. A missing or unfinished run blocks publication.
+
 Once the selected `20.x` commit contains the final version metadata, dated
 release notes, download references, and reviewed update feed, run the
 `Publish Stable Release` workflow with that exact semantic version. The workflow
