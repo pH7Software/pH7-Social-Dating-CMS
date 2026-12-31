@@ -21,7 +21,7 @@
     <div class="panel panel-default">
         <div class="panel-body">
             <h2>{lang 'Monthly maintainer support'}</h2>
-            <p>{lang 'Choose one change to test. Use your own numbers to see if it helped.'}</p>
+            <p>{lang 'Benefits vary by tier. Choose priority support for a technical question or a monthly call to review your site.'}</p>
             <details class="s_bMarg">
                 <summary class="fw-semibold">{lang 'Prepare a site review for free'}</summary>
                 <p>{lang 'Share totals only. Keep member details private.'}</p>
