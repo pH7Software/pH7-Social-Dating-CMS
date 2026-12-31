@@ -267,7 +267,7 @@ window.addEventListener('load', () => {
         const card = document.getElementById('form_login_user').getBoundingClientRect();
         const signup = signupBlock.getBoundingClientRect();
         const promo = introBlock.getBoundingClientRect();
-        assert(Math.abs(card.left - form.left) <= 1 && Math.abs(card.right - form.right) <= 1
+        assert(Math.abs(card.left - signup.left) <= 1 && Math.abs(card.right - signup.right) <= 1
             && card.bottom < signup.top && signup.top - card.bottom <= 20,
             'Align sign-in directly above signup in the right column.');
         assert(promo.right < login.left && login.left - promo.right <= 37,
