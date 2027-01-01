@@ -34,6 +34,8 @@ final class ProfilePrivacyTest extends TestCase
         Config::getInstance()->values['cache']['enable.general.cache'] = false;
         $oDb = new PDO('sqlite::memory:');
         $oDb->exec('CREATE TABLE ph7_settings (settingName TEXT, settingValue TEXT)');
+        $oDb->exec('CREATE TABLE ph7_admins (profileId INTEGER PRIMARY KEY, ban INTEGER NOT NULL DEFAULT 0)');
+        $oDb->exec('INSERT INTO ph7_admins (profileId, ban) VALUES (1, 0)');
         (new ReflectionProperty(Db::class, 'oInstance'))->setValue(null, (new ReflectionClass(Db::class))->newInstanceWithoutConstructor());
         (new ReflectionProperty(Db::class, 'oDb'))->setValue(null, $oDb);
         (new ReflectionProperty(Db::class, 'sPrefix'))->setValue(null, 'ph7_');
