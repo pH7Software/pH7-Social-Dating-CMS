@@ -11,9 +11,13 @@
 
 namespace PH7;
 
+use PH7\Framework\Geo\Ip\Geo;
 use PH7\Framework\Mvc\Model\DbConfig;
 use PH7\Framework\Mvc\Model\Security as SecurityModel;
 use PH7\Framework\Mvc\Request\Http as HttpRequest;
+use PH7\Framework\Navigation\Browser;
+use PH7\Framework\Security\Security;
+use PH7\Framework\Security\Spam\Captcha\Captcha;
 use PH7\Framework\Security\Validate\Validate;
 use PH7\JustHttp\StatusCode;
 
@@ -169,12 +173,65 @@ class UserController extends MainController
             }
 
             $aData = $this->normalizeFields($mData, $aRequiredFields);
+            $oSecurityModel = new SecurityModel();
+
+            if (!$this->isLoginAttemptAllowed($aData['email'], $oSecurityModel)) {
+                $this->respondLoginFailure(
+                    Form::loginAttemptsExceededMsg($this->getLoginAttemptTimeDelay())
+                );
+
+                return;
+            }
+
+            if ($this->isCaptchaRequired()) {
+                $sCaptchaAnswer = is_array($mData) && isset($mData['captcha']) && is_scalar($mData['captcha'])
+                    ? (string)$mData['captcha']
+                    : '';
+                if (!$this->validateCaptchaAnswer($sCaptchaAnswer)) {
+                    $this->respondCaptchaChallenge();
+
+                    return;
+                }
+            }
 
             // Check Login
-            if ($this->oUserModel->login($aData['email'], $aData['password']) === true) {
+            $mLoginStatus = $this->oUserModel->login($aData['email'], $aData['password']);
+            if ($mLoginStatus === true) {
+                $this->clearLoginAttempts($oSecurityModel);
+                $this->clearCaptchaFailures();
                 $iId = $this->oUserModel->getId($aData['email']);
                 $oUserData = $this->oUserModel->readProfile($iId);
-                $this->oUser->setAuth($oUserData, $this->oUserModel, $this->session, new SecurityModel());
+                $this->updatePwdHashIfNeeded($aData['password'], $oUserData->password, $aData['email']);
+
+                $this->sendSuspiciousLocationAlertIfNeeded((int)$iId, $oUserData);
+
+                if ($this->isSmsVerificationEligible($oUserData)) {
+                    SmsVerificationCore::beginChallenge($this->session, (int)$iId);
+                    $this->respondLoginFailure(
+                        t('SMS verification is required for this account.')
+                    );
+
+                    return;
+                }
+
+                if (true !== $this->oUser->checkAccountStatus($oUserData)) {
+                    $this->respondLoginFailure(
+                        t('Account is not eligible to sign in.')
+                    );
+
+                    return;
+                }
+
+                if ($this->isTwoFactorAuthEnabled((int)$iId)) {
+                    TwoFactorAuthCore::beginChallenge($this->session, 'user', (int)$iId);
+                    $this->respondLoginFailure(
+                        t('Two-factor authentication is required for this account.')
+                    );
+
+                    return;
+                }
+
+                $this->oUser->setAuth($oUserData, $this->oUserModel, $this->session, $oSecurityModel);
 
                 $this->oRest->response($this->set([
                     'status' => 'success',
@@ -182,6 +239,11 @@ class UserController extends MainController
                     'email' => $oUserData->email
                 ]));
             } else {
+                if ($mLoginStatus === CredentialStatusCore::INCORRECT_PASSWORD_IN_DB) {
+                    $this->recordLoginAttemptFailure($oSecurityModel);
+                }
+                $this->incrementCaptchaFailures();
+
                 $aResults = [
                     'status' => 'failed',
                     'msg' => t('Password or Email was incorrect.')
@@ -286,6 +348,101 @@ class UserController extends MainController
             $aResults = ['status' => 'failed', 'msg' => t('Endpoint Not Implemented Yet')];
             $this->oRest->response($this->set($aResults), StatusCode::NOT_IMPLEMENTED);
         }
+    }
+
+    protected function isSmsVerificationEligible(\stdClass $oUserData): bool
+    {
+        return SmsVerificationCore::isEligible($oUserData);
+    }
+
+    protected function isLoginAttemptAllowed(string $sEmail, SecurityModel $oSecurityModel): bool
+    {
+        return LoginAttemptCore::isAllowed('user', $sEmail, $this->view, $oSecurityModel);
+    }
+
+    protected function isCaptchaRequired(): bool
+    {
+        return (int)$this->session->get('captcha_user_enabled') > LoginForm::CAPTCHA_NUMBER_ATTEMPTS;
+    }
+
+    protected function validateCaptchaAnswer(string $sCaptchaAnswer): bool
+    {
+        if (!(new Captcha())->check($sCaptchaAnswer, (bool)DbConfig::getSetting('captchaCaseSensitive'))) {
+            return false;
+        }
+
+        $this->session->remove(Captcha::SESSION_NAME);
+
+        return true;
+    }
+
+    protected function incrementCaptchaFailures(): void
+    {
+        $iNumberAttempts = (int)$this->session->get('captcha_user_enabled');
+        $this->session->set('captcha_user_enabled', ++$iNumberAttempts);
+    }
+
+    protected function clearCaptchaFailures(): void
+    {
+        $this->session->remove('captcha_user_enabled');
+    }
+
+    protected function sendSuspiciousLocationAlertIfNeeded(int $iProfileId, \stdClass $oUserData): void
+    {
+        $sLocationName = Geo::getCountry();
+        if (SecurityCore::isForeignLocation($iProfileId, $sLocationName, $this->oUserModel)) {
+            SecurityCore::sendSuspiciousLocationAlert(
+                $sLocationName,
+                $oUserData,
+                new Browser(),
+                $this->view
+            );
+        }
+    }
+
+    protected function recordLoginAttemptFailure(SecurityModel $oSecurityModel): void
+    {
+        LoginAttemptCore::recordFailure('user', $oSecurityModel);
+    }
+
+    protected function clearLoginAttempts(SecurityModel $oSecurityModel): void
+    {
+        LoginAttemptCore::clear('user', $oSecurityModel);
+    }
+
+    protected function updatePwdHashIfNeeded(string $sPassword, string $sPasswordHash, string $sEmail): void
+    {
+        if (Security::pwdNeedsRehash($sPassword, $sPasswordHash) !== false) {
+            $this->oUserModel->changePassword($sEmail, $sPassword, DbTableName::MEMBER);
+        }
+    }
+
+    protected function getLoginAttemptTimeDelay(): int
+    {
+        return LoginAttemptCore::getTimeDelay('user');
+    }
+
+    protected function isTwoFactorAuthEnabled(int $iProfileId): bool
+    {
+        return (new TwoFactorAuthCoreModel('user'))->isEnabled($iProfileId);
+    }
+
+    private function respondLoginFailure(string $sMessage): void
+    {
+        $this->oRest->response($this->set([
+            'status' => 'failed',
+            'msg' => $sMessage
+        ]), StatusCode::FORBIDDEN);
+    }
+
+    private function respondCaptchaChallenge(): void
+    {
+        $this->oRest->response($this->set([
+            'status' => 'failed',
+            'msg' => t('Captcha verification is required to continue.'),
+            'captcha_required' => true,
+            'captcha_url' => PH7_URL_ROOT . 'asset/file/captcha/?r=' . bin2hex(random_bytes(16))
+        ]), StatusCode::FORBIDDEN);
     }
 
     private function areFieldsExist(mixed $mData, array $aRequiredElements): bool

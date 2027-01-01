@@ -12,6 +12,8 @@ namespace PH7\Test\Unit\App\System\Module\User\Forms\Processing;
 
 use PH7\CredentialStatusCore;
 use PH7\LoginFormProcess;
+use PH7\SecurityCore;
+use PH7\UserCoreModel;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
@@ -35,15 +37,10 @@ final class LoginFormProcessTest extends TestCase
 
     public function testMissingGeoLocationDoesNotBlockLogin(): void
     {
-        $sSource = file_get_contents(
-            PH7_PATH_SYS_MOD . 'user/forms/processing/LoginFormProcess.php'
-        );
+        $oUserModel = $this->createMock(UserCoreModel::class);
+        $oUserModel->expects($this->never())->method('getLastUsedIp');
 
-        $this->assertIsString($sSource);
-        $this->assertStringContainsString(
-            'function isForeignLocation(int $iProfileId, ?string $sLocationName): bool',
-            $sSource
-        );
-        $this->assertStringContainsString("\$sLocationName === null || \$sLocationName === ''", $sSource);
+        $this->assertFalse(SecurityCore::isForeignLocation(42, null, $oUserModel));
+        $this->assertFalse(SecurityCore::isForeignLocation(42, '', $oUserModel));
     }
 }

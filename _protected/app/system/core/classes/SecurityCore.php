@@ -8,15 +8,35 @@
 
 namespace PH7;
 
+use PH7\Framework\Geo\Ip\Geo;
 use PH7\Framework\Layout\Tpl\Engine\Templatable;
 use PH7\Framework\Mail\Mail;
 use PH7\Framework\Mvc\Model\Engine\Util\Various;
 use PH7\Framework\Mvc\Router\Uri;
 use PH7\Framework\Navigation\Browser;
+use PH7\Framework\Security\Validate\Validate;
 use stdClass;
 
 class SecurityCore
 {
+    public static function isForeignLocation(
+        int $iProfileId,
+        ?string $sLocationName,
+        UserCoreModel $oUserModel
+    ): bool {
+        if ($sLocationName === null || $sLocationName === '') {
+            return false;
+        }
+
+        $sLatestUsedIp = $oUserModel->getLastUsedIp($iProfileId);
+
+        if (!empty($sLatestUsedIp) && (new Validate())->ip($sLatestUsedIp)) {
+            return Geo::getCountry($sLatestUsedIp) !== $sLocationName;
+        }
+
+        return false;
+    }
+
     /**
      * Send a Security Alert Login Attempts email.
      *

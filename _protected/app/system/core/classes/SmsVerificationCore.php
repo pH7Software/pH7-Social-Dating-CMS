@@ -8,6 +8,7 @@
 
 namespace PH7;
 
+use PH7\Framework\Module\Various as SysMod;
 use PH7\Framework\Session\Session;
 
 final class SmsVerificationCore
@@ -17,6 +18,13 @@ final class SmsVerificationCore
     public const CODE_SESS_NAME = 'sms_verification_code';
     private const EXPIRES_SESS_NAME = 'sms_verification_expires';
     private const CHALLENGE_LIFETIME = 900;
+
+    public static function isEligible(\stdClass $oUserData): bool
+    {
+        return (int)$oUserData->ban !== UserCore::BAN_STATUS
+            && (int)$oUserData->active === RegistrationCore::SMS_ACTIVATION
+            && SysMod::isEnabled('sms-verification');
+    }
 
     public static function beginChallenge(Session $oSession, int $iProfileId): void
     {

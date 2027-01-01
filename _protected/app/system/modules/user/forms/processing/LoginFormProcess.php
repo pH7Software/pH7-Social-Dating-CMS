@@ -13,14 +13,11 @@ namespace PH7;
 defined('PH7') or exit('Restricted access');
 
 use PH7\Framework\Geo\Ip\Geo;
-use PH7\Framework\Module\Various as SysMod;
 use PH7\Framework\Mvc\Model\Security as SecurityModel;
 use PH7\Framework\Mvc\Request\Http as HttpRequest;
 use PH7\Framework\Mvc\Router\Uri;
 use PH7\Framework\Security\Security;
-use PH7\Framework\Security\Validate\Validate;
 use PH7\Framework\Url\Header;
-use stdClass;
 
 class LoginFormProcess extends Form implements LoginableForm
 {
@@ -72,7 +69,7 @@ class LoginFormProcess extends Form implements LoginableForm
             $this->session->remove(RememberMeCore::STAY_LOGGED_IN_REQUESTED);
         }
 
-        if ($this->isSmsVerificationEligible($oUserData)) {
+        if (SmsVerificationCore::isEligible($oUserData)) {
             SmsVerificationCore::beginChallenge($this->session, (int)$iProfileId);
             $this->redirectToSmsVerification();
         }
@@ -168,24 +165,7 @@ class LoginFormProcess extends Form implements LoginableForm
      */
     public function isForeignLocation(int $iProfileId, ?string $sLocationName): bool
     {
-        if ($sLocationName === null || $sLocationName === '') {
-            return false;
-        }
-
-        $sLatestUsedIp = $this->oUserModel->getLastUsedIp($iProfileId);
-
-        if (!empty($sLatestUsedIp) && (new Validate)->ip($sLatestUsedIp)) {
-            return Geo::getCountry($sLatestUsedIp) !== $sLocationName;
-        }
-
-        return false;
-    }
-
-    private function isSmsVerificationEligible(stdClass $oUserData): bool
-    {
-        return (int)$oUserData->ban !== UserCore::BAN_STATUS &&
-            $oUserData->active == RegistrationCore::SMS_ACTIVATION &&
-            SysMod::isEnabled('sms-verification');
+        return SecurityCore::isForeignLocation($iProfileId, $sLocationName, $this->oUserModel);
     }
 
     private function redirectToSmsVerification(): void
