@@ -191,6 +191,10 @@
             <p>{lang 'Paying members count once per currency. Returning members also paid through PayPal before this period, in any currency. A repeat payment may be a plan change.'}</p>
             <p>{lang 'Pending includes visits that never reached PayPal.'}</p>
             <p>{lang 'If a payment appears in PayPal but access is missing, compare the transaction with your records and check notification delivery before asking anyone to pay again.'}</p>
+            <p>
+                <a href="https://ph7builder.com/tools/operator-review/#access" target="_blank" rel="noopener noreferrer">{lang 'Check missing access with the free pH7Builder checklist'}</a>
+                {lang 'Use totals only. Keep member and payment details on your site.'}
+            </p>
         {/if}
     </div>
 </section>
