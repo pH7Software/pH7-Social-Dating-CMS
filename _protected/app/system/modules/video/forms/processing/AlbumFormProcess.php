@@ -1,9 +1,9 @@
 <?php
+
 /**
  * @author         Pierre-Henry Soria <hello@ph7builder.com>
  * @copyright      (c) 2012-2019, Pierre-Henry Soria. All Rights Reserved.
  * @license        MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
- * @package        PH7 / App / System / Module / Video / Form / Processing
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ class AlbumFormProcess extends Form implements NudityDetectable
         if (!$oPicture->validate()) {
             \PFBC\Form::setError('form_video_album', Form::wrongImgFileTypeMsg());
         } else {
-            $this->sApproved = DbConfig::getSetting('videoManualApproval') == 0 ? '1' : '0';
+            $this->sApproved = DbConfig::getSetting('videoManualApproval') === 0 ? '1' : '0';
 
             if ($this->isNudityFilterEligible()) {
                 $this->checkNudityFilter();
@@ -43,7 +43,7 @@ class AlbumFormProcess extends Form implements NudityDetectable
 
             $sFileName = Various::genRnd($oPicture->getFileName(), 1) . '-thumb.' . $oPicture->getExt();
 
-            (new VideoModel)->addAlbum(
+            (new VideoModel())->addAlbum(
                 $this->session->get('member_id'),
                 MediaCore::cleanTitle($this->httpRequest->post('name')),
                 $this->httpRequest->post('description'),
@@ -62,7 +62,11 @@ class AlbumFormProcess extends Form implements NudityDetectable
                 $oPicture->watermarkText($sWatermarkText, $iSizeWatermarkText);
             }
 
-            $sPath = PH7_PATH_PUBLIC_DATA_SYS_MOD . 'video/file/' . $this->session->get('member_username') . PH7_DS . $iLastAlbumId . PH7_DS;
+            $sPath = ProtectedMediaCore::getDirectory(
+                'video',
+                (string)$this->session->get('member_username'),
+                $iLastAlbumId
+            );
 
             $this->file->createDir($sPath);
 

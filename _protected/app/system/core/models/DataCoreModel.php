@@ -1,31 +1,29 @@
 <?php
+
 /**
  * @author         Pierre-Henry Soria <hello@ph7builder.com>
  * @copyright      (c) 2012-2019, Pierre-Henry Soria. All Rights Reserved.
  * @license        MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
- * @package        PH7 / App / System / Core / Model
  */
 
 namespace PH7;
 
-use PDO;
 use PH7\Framework\Mvc\Model\Engine\Db;
 use PH7\Framework\Mvc\Model\Engine\Model;
-use stdClass;
 
 class DataCoreModel extends Model
 {
-    const TB_PICTURE = DbTableName::PICTURE;
-    const TB_VIDEO = DbTableName::VIDEO;
-    const MAX_ITEMS = 1000;
+    public const TB_PICTURE = DbTableName::PICTURE;
+    public const TB_VIDEO = DbTableName::VIDEO;
+    public const MAX_ITEMS = 1000;
 
     /**
      * Get images or videos from either Videos or Pictures table.
      *
      * @param string $sTable
      * @param string $sOrder
-     * @param int $iOffset
-     * @param int $iLimit
+     * @param int    $iOffset
+     * @param int    $iLimit
      *
      * @return array
      */
@@ -34,16 +32,22 @@ class DataCoreModel extends Model
         $iOffset = (int)$iOffset;
         $iLimit = (int)$iLimit;
 
+        if (!in_array($sTable, [DbTableName::PICTURE, DbTableName::VIDEO], true)) {
+            throw new \InvalidArgumentException('Unsupported media table.');
+        }
+
         $sSqlQuery = 'SELECT data.*, m.username FROM' . Db::prefix($sTable) . 'AS data INNER JOIN' .
-            Db::prefix(DbTableName::MEMBER) . 'AS m ON data.profileId = m.profileId WHERE data.approved = 1 ORDER BY ' .
+            Db::prefix(DbTableName::MEMBER) . 'AS m ON data.profileId = m.profileId INNER JOIN' .
+            Db::prefix(DbTableName::MEMBER_PRIVACY) . 'AS p ON p.profileId = m.profileId WHERE data.approved = 1 ' .
+            'AND p.searchProfile = \'' . PrivacyCore::YES . '\' AND p.privacyProfile = \'' . PrivacyCore::ALL . '\' ORDER BY ' .
             $sOrder . ' DESC LIMIT :offset, :limit';
 
         $rStmt = Db::getInstance()->prepare($sSqlQuery);
-        $rStmt->bindParam(':offset', $iOffset, PDO::PARAM_INT);
-        $rStmt->bindParam(':limit', $iLimit, PDO::PARAM_INT);
+        $rStmt->bindParam(':offset', $iOffset, \PDO::PARAM_INT);
+        $rStmt->bindParam(':limit', $iLimit, \PDO::PARAM_INT);
 
         $rStmt->execute();
-        $aData = $rStmt->fetchAll(PDO::FETCH_OBJ);
+        $aData = $rStmt->fetchAll(\PDO::FETCH_OBJ);
         Db::free($rStmt);
 
         return $aData;
@@ -51,8 +55,8 @@ class DataCoreModel extends Model
 
     /**
      * @param string $sOrder
-     * @param int $iOffset
-     * @param int $iLimit
+     * @param int    $iOffset
+     * @param int    $iLimit
      *
      * @return array
      */
@@ -67,11 +71,11 @@ class DataCoreModel extends Model
             ' AS m ON t.profileId = m.profileId WHERE t.approved = 1 ORDER BY ' . $sOrder . ' DESC LIMIT :offset, :limit';
 
         $rStmt = Db::getInstance()->prepare($sSqlQuery);
-        $rStmt->bindParam(':offset', $iOffset, PDO::PARAM_INT);
-        $rStmt->bindParam(':limit', $iLimit, PDO::PARAM_INT);
+        $rStmt->bindParam(':offset', $iOffset, \PDO::PARAM_INT);
+        $rStmt->bindParam(':limit', $iLimit, \PDO::PARAM_INT);
 
         $rStmt->execute();
-        $aData = $rStmt->fetchAll(PDO::FETCH_OBJ);
+        $aData = $rStmt->fetchAll(\PDO::FETCH_OBJ);
         Db::free($rStmt);
 
         return $aData;
@@ -79,22 +83,22 @@ class DataCoreModel extends Model
 
     public function getProfiles()
     {
-        return (new UserCoreModel)->getProfiles(SearchCoreModel::LATEST, 0, static::MAX_ITEMS);
+        return (new UserCoreModel())->getProfiles(SearchCoreModel::LATEST, 0, static::MAX_ITEMS);
     }
 
     public function getBlogs()
     {
-        return (new BlogCoreModel)->getPosts(0, static::MAX_ITEMS, SearchCoreModel::UPDATED);
+        return (new BlogCoreModel())->getPosts(0, static::MAX_ITEMS, SearchCoreModel::UPDATED);
     }
 
     public function getNotes()
     {
-        return (new NoteCoreModel)->getPosts(0, static::MAX_ITEMS, SearchCoreModel::UPDATED);
+        return (new NoteCoreModel())->getPosts(0, static::MAX_ITEMS, SearchCoreModel::UPDATED);
     }
 
     public function getForums()
     {
-        return (new ForumCoreModel)->getForum(
+        return (new ForumCoreModel())->getForum(
             null,
             0,
             static::MAX_ITEMS,
@@ -110,11 +114,11 @@ class DataCoreModel extends Model
     /**
      * @param int $iTopicId
      *
-     * @return array|false|stdClass
+     * @return array|false|\stdClass
      */
     public function getForumsMessages($iTopicId)
     {
-        return (new ForumCoreModel)->getMessage(
+        return (new ForumCoreModel())->getMessage(
             $iTopicId,
             null,
             null,
@@ -127,32 +131,32 @@ class DataCoreModel extends Model
 
     public function getCommentsProfiles()
     {
-        return (new CommentCoreModel)->gets('profile');
+        return (new CommentCoreModel())->gets('profile');
     }
 
     public function getCommentsBlogs()
     {
-        return (new CommentCoreModel)->gets('blog');
+        return (new CommentCoreModel())->gets('blog');
     }
 
     public function getCommentsNotes()
     {
-        return (new CommentCoreModel)->gets('note');
+        return (new CommentCoreModel())->gets('note');
     }
 
     public function getCommentsPictures()
     {
-        return (new CommentCoreModel)->gets('picture');
+        return (new CommentCoreModel())->gets('picture');
     }
 
     public function getCommentsVideos()
     {
-        return (new CommentCoreModel)->gets('video');
+        return (new CommentCoreModel())->gets('video');
     }
 
     public function getRecipientCommentsProfiles($iRecipientId)
     {
-        return (new CommentCoreModel)->read(
+        return (new CommentCoreModel())->read(
             $iRecipientId,
             '1',
             0,
@@ -163,7 +167,7 @@ class DataCoreModel extends Model
 
     public function getRecipientCommentsBlogs($iRecipientId)
     {
-        return (new CommentCoreModel)->read(
+        return (new CommentCoreModel())->read(
             $iRecipientId,
             '1',
             0,
@@ -174,7 +178,7 @@ class DataCoreModel extends Model
 
     public function getRecipientCommentsNotes($iRecipientId)
     {
-        return (new CommentCoreModel)->read(
+        return (new CommentCoreModel())->read(
             $iRecipientId,
             '1',
             0,
@@ -185,7 +189,7 @@ class DataCoreModel extends Model
 
     public function getRecipientCommentsPictures($iRecipientId)
     {
-        return (new CommentCoreModel)->read(
+        return (new CommentCoreModel())->read(
             $iRecipientId,
             '1',
             0,
@@ -196,7 +200,7 @@ class DataCoreModel extends Model
 
     public function getRecipientCommentsVideos($iRecipientId)
     {
-        return (new CommentCoreModel)->read(
+        return (new CommentCoreModel())->read(
             $iRecipientId,
             '1',
             0,
@@ -207,7 +211,7 @@ class DataCoreModel extends Model
 
     public function getAlbumsPictures()
     {
-        return (new PictureCoreModel)->album(
+        return (new PictureCoreModel())->album(
             null,
             null,
             '1',
@@ -229,7 +233,7 @@ class DataCoreModel extends Model
 
     public function getAlbumsVideos()
     {
-        return (new VideoCoreModel)->album(
+        return (new VideoCoreModel())->album(
             null,
             null,
             '1',

@@ -1,15 +1,16 @@
 <?php
+
 /**
  * @author           Pierre-Henry Soria <hello@ph7builder.com>
  * @copyright        (c) 2018-2019, Pierre-Henry Soria. All Rights Reserved.
  * @license          MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
- * @package          PH7 / App / Include / Class
  */
 
 namespace PH7;
 
 use PH7\Framework\Error\CException\PH7InvalidArgumentException;
 use PH7\Framework\Geo\Map\Map;
+use PH7\Framework\Http\Http;
 use PH7\Framework\Layout\Html\Meta;
 use PH7\Framework\Module\Various as SysMod;
 use PH7\Framework\Mvc\Model\DbConfig;
@@ -19,22 +20,22 @@ use PH7\Framework\Security\Ban\Ban;
 use PH7\Framework\Security\CSRF\Token;
 use PH7\Framework\Security\Validate\Filter;
 use PH7\Framework\Url\Url;
-use stdClass;
+use PH7\JustHttp\StatusCode;
 
 abstract class ProfileBaseController extends Controller
 {
     use ImageTaggable;
 
-    const SOCIAL_TAG_AVATAR_SIZE = 400;
+    public const SOCIAL_TAG_AVATAR_SIZE = 400;
 
     /**
      * Default Map settings.
      * These constants are likely to be modified in the child class
      * thanks to static:: keyword to use late static binding.
      */
-    const MAP_ZOOM_LEVEL = 10;
-    const MAP_WIDTH_SIZE = '100%';
-    const MAP_HEIGHT_SIZE = '260px';
+    public const MAP_ZOOM_LEVEL = 10;
+    public const MAP_WIDTH_SIZE = '100%';
+    public const MAP_HEIGHT_SIZE = '260px';
 
     protected UserCoreModel $oUserModel;
 
@@ -44,21 +45,11 @@ abstract class ProfileBaseController extends Controller
 
     protected bool $bUserAuth;
 
-    /**
-     * Index displaying the user profile page.
-     */
-    abstract public function index(): void;
-
-    /**
-     * Add CSS files for the profile page's design.
-     */
-    abstract protected function addCssFiles(): void;
-
     public function __construct()
     {
         parent::__construct();
 
-        $this->oUserModel = new UserCoreModel;
+        $this->oUserModel = new UserCoreModel();
         $this->bUserAuth = UserCore::auth();
 
         // Initialize header tpl variable, to make sure it won't be overwritten later on
@@ -66,12 +57,32 @@ abstract class ProfileBaseController extends Controller
     }
 
     /**
-     * @return bool TRUE if the user is on their own profile, FALSE otherwise.
+     * Index displaying the user profile page.
+     */
+    abstract public function index(): void;
+
+    /**
+     * @return bool TRUE if the user is on their own profile, FALSE otherwise
      */
     public function isOwnProfile(): bool
     {
         return $this->str->equals($this->iVisitorId, $this->iProfileId);
     }
+
+    public function getProfileId(): int
+    {
+        return $this->iProfileId;
+    }
+
+    public function getVisitorId(): int
+    {
+        return $this->iVisitorId;
+    }
+
+    /**
+     * Add CSS files for the profile page's design.
+     */
+    abstract protected function addCssFiles(): void;
 
     /**
      * @param int $iProfileId
@@ -89,47 +100,58 @@ abstract class ProfileBaseController extends Controller
         $this->iVisitorId = (int)$iVisitorId;
     }
 
-    public function getProfileId(): int
-    {
-        return $this->iProfileId;
-    }
-
-    public function getVisitorId(): int
-    {
-        return $this->iVisitorId;
-    }
-
     /**
      * Privacy Profile.
      *
      * @throws Framework\File\IOException
      */
-    protected function initPrivacy(stdClass $oUser): void
+    protected function initPrivacy(\stdClass $oUser): bool
     {
         $oUserPrivacyViews = $this->oUserModel->getPrivacySetting($this->iProfileId);
+        if (
+            !$oUserPrivacyViews instanceof \stdClass
+            || !isset($oUserPrivacyViews->privacyProfile, $oUserPrivacyViews->searchProfile)
+        ) {
+            Http::setHeadersByCode(StatusCode::FORBIDDEN);
+            $this->view->error = t('Whoops! "%0%" profile is not available to you.', $oUser->username);
+
+            return false;
+        }
 
         if ($oUserPrivacyViews->searchProfile === PrivacyCore::NO) {
             $this->excludeProfileFromSearchEngines();
         }
 
-        if (!$this->bUserAuth && $oUserPrivacyViews->privacyProfile === PrivacyCore::ONLY_USERS) {
-            $this->view->error = t(
-                'Whoops! "%0%" profile is only visible to members. Please <a href="%1%">login</a> or <a href="%2%">register</a> to see this profile.',
-                $oUser->username,
-                Uri::get('user', 'main', 'login'),
-                Uri::get('user', 'signup', 'step1')
-            );
-        } elseif ($oUserPrivacyViews->privacyProfile === PrivacyCore::ONLY_ME && !$this->isOwnProfile()) {
-            $this->view->error = t('Whoops! "%0%" profile is not available to you.', $oUser->username);
+        $iVisitorId = $this->bUserAuth ? $this->iVisitorId : 0;
+        if (!PrivacyCore::canViewProfile($oUserPrivacyViews->privacyProfile, $this->iProfileId, $iVisitorId)) {
+            if (!$this->bUserAuth && $oUserPrivacyViews->privacyProfile === PrivacyCore::ONLY_USERS) {
+                $this->view->error = t(
+                    'Whoops! "%0%" profile is only visible to members. Please <a href="%1%">login</a> or <a href="%2%">register</a> to see this profile.',
+                    $oUser->username,
+                    Uri::get('user', 'main', 'login'),
+                    Uri::get('user', 'signup', 'step1')
+                );
+            } else {
+                $this->view->error = t('Whoops! "%0%" profile is not available to you.', $oUser->username);
+            }
+        }
+
+        if (isset($this->view->error)) {
+            Http::setHeadersByCode(StatusCode::FORBIDDEN);
+            unset($oUserPrivacyViews);
+
+            return false;
         }
 
         if ($this->bUserAuth) {
             $this->updateProfileViews($oUserPrivacyViews);
         }
         unset($oUserPrivacyViews);
+
+        return true;
     }
 
-    protected function setMenuBar(string $sFirstName, stdClass $oUser): void
+    protected function setMenuBar(string $sFirstName, \stdClass $oUser): void
     {
         if (SysMod::isEnabled('mail')) {
             $this->view->mail_link = $this->getMailLink($sFirstName, $oUser);
@@ -149,12 +171,12 @@ abstract class ProfileBaseController extends Controller
     /**
      * Set the Google Maps code to the view.
      */
-    protected function setMap(string $sCity, string $sCountry, stdClass $oUser): void
+    protected function setMap(string $sCity, string $sCountry, \stdClass $oUser): void
     {
         $sFullAddress = $sCity . ' ' . t($sCountry);
         $sMarkerText = t('Meet <b>%0%</b> near here!', $oUser->username);
         $sApiKey = (string)DbConfig::getSetting('googleApiKey');
-        $oMap = new Map;
+        $oMap = new Map();
         $oMap->setKey($sApiKey);
 
         if ($oMap->isApiKeyNotSet()) {
@@ -181,12 +203,12 @@ abstract class ProfileBaseController extends Controller
     }
 
     /**
-     * @param string $sFirstName User's first name.
-     * @param stdClass $oUser User data from the DB.
+     * @param string    $sFirstName user's first name
+     * @param \stdClass $oUser      user data from the DB
      *
-     * @return string The anchor for the link.
+     * @return string the anchor for the link
      */
-    protected function getMailLink(string $sFirstName, stdClass $oUser): string
+    protected function getMailLink(string $sFirstName, \stdClass $oUser): string
     {
         if ($this->bUserAuth) {
             $sMailLink = Uri::get(
@@ -217,12 +239,12 @@ abstract class ProfileBaseController extends Controller
     }
 
     /**
-     * @param string $sFirstName User's first name.
-     * @param stdClass $oUser User data from the DB.
+     * @param string    $sFirstName user's first name
+     * @param \stdClass $oUser      user data from the DB
      *
-     * @return string The anchor for the link.
+     * @return string the anchor for the link
      */
-    protected function getMessengerLink($sFirstName, stdClass $oUser): string
+    protected function getMessengerLink($sFirstName, \stdClass $oUser): string
     {
         if ($this->bUserAuth) {
             $sMessengerLink = 'javascript:void(0)" onclick="Messenger.chatWith(\'' . $oUser->username . '\')';
@@ -248,14 +270,14 @@ abstract class ProfileBaseController extends Controller
     }
 
     /**
-     * @param string $sFirstName User's first name.
-     * @param stdClass $oUser User data from the DB.
+     * @param string    $sFirstName user's first name
+     * @param \stdClass $oUser      user data from the DB
      *
-     * @return string The correct anchor "Manage Friend" link.
+     * @return string the correct anchor "Manage Friend" link
      */
-    protected function getFriendLink(string $sFirstName, stdClass $oUser): string
+    protected function getFriendLink(string $sFirstName, \stdClass $oUser): string
     {
-        $sCsrfToken = (new Token)->generate('friend');
+        $sCsrfToken = (new Token())->generate('friend');
 
         if ($this->bUserAuth) {
             if ($this->isFriend(FriendCoreModel::PENDING_REQUEST)) {
@@ -294,7 +316,7 @@ abstract class ProfileBaseController extends Controller
     /**
      * Returns filtered user/field data.
      */
-    protected function getFilteredData(stdClass $oUser, stdClass $oFields): array
+    protected function getFilteredData(\stdClass $oUser, \stdClass $oFields): array
     {
         $sFirstName = !empty($oUser->firstName) ? $this->str->escape(
             $this->str->upperFirst($oUser->firstName),
@@ -325,11 +347,6 @@ abstract class ProfileBaseController extends Controller
         ];
     }
 
-    private function sanitizeDescription(string $sDescription): string
-    {
-        return Emoticon::init((new Filter)->xssClean(Ban::filterWord($sDescription)));
-    }
-
     /**
      * Add JS file for the Ajax Friend Adder feature.
      */
@@ -354,7 +371,7 @@ abstract class ProfileBaseController extends Controller
     /**
      * Enable the social meta tags (FB, Twitter, ...) with the profile photo.
      */
-    protected function imageToSocialMetaTags(stdClass $oUser): void
+    protected function imageToSocialMetaTags(\stdClass $oUser): void
     {
         $sAvatarImageUrl = $this->design->getUserAvatar(
             $oUser->username,
@@ -365,12 +382,17 @@ abstract class ProfileBaseController extends Controller
         $this->view->image_social_meta_tag = $sAvatarImageUrl;
     }
 
+    private function sanitizeDescription(string $sDescription): string
+    {
+        return Emoticon::init((new Filter())->xssClean(Ban::filterWord($sDescription)));
+    }
+
     /**
      * @param int One the these consts: FriendCoreModel::APPROVED_REQUEST, FriendCoreModel::PENDING_REQUEST, FriendCoreModel::ALL_REQUEST
      */
     private function isFriend(int $iStatus = FriendCoreModel::ALL_REQUEST): bool
     {
-        return (new FriendCoreModel)->inList(
+        return (new FriendCoreModel())->inList(
             $this->iVisitorId,
             $this->iProfileId,
             $iStatus
@@ -378,11 +400,9 @@ abstract class ProfileBaseController extends Controller
     }
 
     /**
-     * Update the "Who's Viewed Your Profile"
-     *
-     * @param stdClass $oUserPrivacyViews
+     * Update the "Who's Viewed Your Profile".
      */
-    private function updateProfileViews(stdClass $oUserPrivacyViews): void
+    private function updateProfileViews(\stdClass $oUserPrivacyViews): void
     {
         $oVisitor = new VisitorCore($this);
         $oVisitorPrivacyViews = $this->oUserModel->getPrivacySetting($this->iVisitorId);

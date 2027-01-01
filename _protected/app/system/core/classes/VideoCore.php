@@ -31,10 +31,14 @@ class VideoCore
             return false;
         }
 
-        $sAlbumPath = PH7_PATH_PUBLIC_DATA_SYS_MOD .
+        $sAlbumPath = ProtectedMediaCore::getDirectory('video', $sSafeUsername, $iAlbumId);
+        $sLegacyAlbumPath = PH7_PATH_PUBLIC_DATA_SYS_MOD .
             'video/file/' . $sSafeUsername . PH7_DS . $iAlbumId . PH7_DS;
 
-        return $oFile->deleteDir($sAlbumPath);
+        $bDeletedProtectedAlbum = $oFile->deleteDir($sAlbumPath);
+        $bDeletedLegacyAlbum = $oFile->deleteDir($sLegacyAlbumPath);
+
+        return $bDeletedProtectedAlbum || $bDeletedLegacyAlbum;
     }
 
     /**
@@ -75,23 +79,25 @@ class VideoCore
             return;
         }
 
-        $sDir = PH7_PATH_PUBLIC_DATA_SYS_MOD . 'video/file/' . $sSafeUsername . PH7_DS . $iAlbumId . PH7_DS;
-
         $oFile = new File();
         $sThumbName = $oFile->getFileWithoutExt($sSafeVideoLink);
+        $aDirectories = [
+            ProtectedMediaCore::getDirectory('video', $sSafeUsername, $iAlbumId),
+            PH7_PATH_PUBLIC_DATA_SYS_MOD . 'video/file/' . $sSafeUsername . PH7_DS . $iAlbumId . PH7_DS
+        ];
 
-        // Delete video file
-        $aVideoExt = explode(',', $sVideoExt);
-        foreach ($aVideoExt as $sExt) {
-            $oFile->deleteFile($sDir . $sSafeVideoLink . $sExt);
+        foreach ($aDirectories as $sDirectory) {
+            $aVideoExt = explode(',', $sVideoExt);
+            foreach ($aVideoExt as $sExt) {
+                $oFile->deleteFile($sDirectory . $sSafeVideoLink . $sExt);
+            }
+
+            $oFile->deleteFile($sDirectory . $sThumbName . $sThumbExt);
+            $oFile->deleteFile($sDirectory . $sThumbName . '-1' . $sThumbExt);
+            $oFile->deleteFile($sDirectory . $sThumbName . '-2' . $sThumbExt);
+            $oFile->deleteFile($sDirectory . $sThumbName . '-3' . $sThumbExt);
+            $oFile->deleteFile($sDirectory . $sThumbName . '-4' . $sThumbExt);
         }
-
-        // Delete thumbnail
-        $oFile->deleteFile($sDir . $sThumbName . $sThumbExt);
-        $oFile->deleteFile($sDir . $sThumbName . '-1' . $sThumbExt);
-        $oFile->deleteFile($sDir . $sThumbName . '-2' . $sThumbExt);
-        $oFile->deleteFile($sDir . $sThumbName . '-3' . $sThumbExt);
-        $oFile->deleteFile($sDir . $sThumbName . '-4' . $sThumbExt);
         unset($oFile);
     }
 

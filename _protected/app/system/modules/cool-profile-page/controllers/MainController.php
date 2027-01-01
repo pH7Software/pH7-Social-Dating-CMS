@@ -1,11 +1,11 @@
 <?php
+
 /**
  * @title          Profile Controller
  *
  * @author         Pierre-Henry Soria <hello@ph7builder.com>
  * @copyright      (c) 2012-2021, Pierre-Henry Soria. All Rights Reserved.
  * @license        MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
- * @package        PH7 / App / System / Module / Cool Profile Page / Controller
  */
 
 namespace PH7;
@@ -16,9 +16,9 @@ use PH7\Framework\Module\Various as SysMod;
 
 class MainController extends ProfileBaseController
 {
-    const MAP_ZOOM_LEVEL = 10;
-    const MAP_WIDTH_SIZE = '100%';
-    const MAP_HEIGHT_SIZE = '200px';
+    public const MAP_ZOOM_LEVEL = 10;
+    public const MAP_WIDTH_SIZE = '100%';
+    public const MAP_HEIGHT_SIZE = '200px';
 
     public function __construct()
     {
@@ -38,7 +38,11 @@ class MainController extends ProfileBaseController
         if ($oUser) {
             // The administrators can view all profiles and profile visits are not saved.
             if (!AdminCore::auth() || UserCore::isAdminLoggedAs()) {
-                $this->initPrivacy($oUser);
+                if (!$this->initPrivacy($oUser)) {
+                    $this->output();
+
+                    return;
+                }
             }
 
             // Assign the profile background image to the view

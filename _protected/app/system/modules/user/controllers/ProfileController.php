@@ -1,11 +1,11 @@
 <?php
+
 /**
  * @title          Profile Controller
  *
  * @author         Pierre-Henry Soria <hello@ph7builder.com>
  * @copyright      (c) 2012-2021, Pierre-Henry Soria. All Rights Reserved.
  * @license        MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
- * @package        PH7 / App / System / Module / User / Controller
  */
 
 namespace PH7;
@@ -18,13 +18,12 @@ use PH7\Framework\Module\Various as SysMod;
 use PH7\Framework\Mvc\Router\Uri;
 use PH7\Framework\Url\Header;
 use PH7\JustHttp\StatusCode;
-use stdClass;
 
 class ProfileController extends ProfileBaseController
 {
-    const MAP_ZOOM_LEVEL = 12;
-    const MAP_WIDTH_SIZE = '100%';
-    const MAP_HEIGHT_SIZE = '300px';
+    public const MAP_ZOOM_LEVEL = 12;
+    public const MAP_WIDTH_SIZE = '100%';
+    public const MAP_HEIGHT_SIZE = '300px';
 
     private string $sUsername;
 
@@ -54,7 +53,11 @@ class ProfileController extends ProfileBaseController
 
             // The admins can view all profiles. And profile views won't be increased when admins visit a profile
             if ($this->isNotAdmin()) {
-                $this->initPrivacy($oUser);
+                if (!$this->initPrivacy($oUser)) {
+                    $this->output();
+
+                    return;
+                }
             }
 
             // Assign the profile background image to the view
@@ -139,7 +142,7 @@ class ProfileController extends ProfileBaseController
         $this->output();
     }
 
-    protected function setMenuBar(string $sFirstName, stdClass $oUser): void
+    protected function setMenuBar(string $sFirstName, \stdClass $oUser): void
     {
         parent::setMenuBar($sFirstName, $oUser);
 
@@ -174,7 +177,7 @@ class ProfileController extends ProfileBaseController
 
     private function getMutualFriendLinkName(): string
     {
-        $iNbMutFriend = (new FriendCoreModel)->get(
+        $iNbMutFriend = (new FriendCoreModel())->get(
             $this->iVisitorId,
             $this->iProfileId,
             '',
@@ -190,14 +193,13 @@ class ProfileController extends ProfileBaseController
         return $sMutFriendTxt . $sNbMutFriend;
     }
 
-    private function doesProfileExist(stdClass $oUser): bool
+    private function doesProfileExist(\stdClass $oUser): bool
     {
         return !empty($oUser->username) && $this->str->equalsIgnoreCase($this->sUsername, $oUser->username);
     }
 
-
     /**
-     * @return bool TRUE if the admin is not logged in (TRUE as well if the admin use "login as user").
+     * @return bool TRUE if the admin is not logged in (TRUE as well if the admin use "login as user")
      */
     private function isNotAdmin(): bool
     {
@@ -229,7 +231,7 @@ class ProfileController extends ProfileBaseController
         Http::setHeadersByCode(StatusCode::NOT_FOUND);
 
         /**
-         * @internal We can include HTML tags in the title since the template will automatically escape them before displaying it.
+         * @internal we can include HTML tags in the title since the template will automatically escape them before displaying it
          */
         $sTitle = t('Whoops! "%0%" profile is not found.', substr($this->sUsername, 0, PH7_MAX_USERNAME_LENGTH), true);
         $this->view->page_title = $sTitle;

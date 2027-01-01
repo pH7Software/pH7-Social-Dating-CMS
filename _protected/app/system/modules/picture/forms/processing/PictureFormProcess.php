@@ -1,11 +1,12 @@
 <?php
+
 /**
  * @title          Picture Form Process Class
  *
  * @author         Pierre-Henry Soria <hello@ph7builder.com>
  * @copyright      (c) 2012-2019, Pierre-Henry Soria. All Rights Reserved.
  * @license        MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
- * @package        PH7 / App / System / Module / Picture / Form / Processing
+ *
  * @version        1.4
  */
 
@@ -24,14 +25,14 @@ use PH7\Framework\Util\Various;
 
 class PictureFormProcess extends Form implements NudityDetectable
 {
-    const MAX_IMAGE_WIDTH = 2500;
-    const MAX_IMAGE_HEIGHT = 2500;
+    public const MAX_IMAGE_WIDTH = 2500;
+    public const MAX_IMAGE_HEIGHT = 2500;
 
-    const PICTURE2_SIZE = 400;
-    const PICTURE3_SIZE = 600;
-    const PICTURE4_SIZE = 800;
-    const PICTURE5_SIZE = 1000;
-    const PICTURE6_SIZE = 1200;
+    public const PICTURE2_SIZE = 400;
+    public const PICTURE3_SIZE = 600;
+    public const PICTURE4_SIZE = 800;
+    public const PICTURE5_SIZE = 1000;
+    public const PICTURE6_SIZE = 1200;
 
     private array $aPhotos;
 
@@ -43,7 +44,7 @@ class PictureFormProcess extends Form implements NudityDetectable
     {
         parent::__construct();
 
-        /**
+        /*
          * Check if the photo album ID is valid. The value must be numeric.
          * This test is necessary because when the selection exists but that no option is available (this can when a user wants to add photos but he has no album)
          * the return value is of type "string" and the value is "1".
@@ -53,27 +54,29 @@ class PictureFormProcess extends Form implements NudityDetectable
                 'form_picture',
                 t('Please add a category before you add some photos.')
             );
+
             return; // Stop execution of the method.
         }
 
         $iProfileId = (int)$this->session->get('member_id');
         $iAlbumId = (int)$this->httpRequest->post('album_id');
-        $oPictureModel = new PictureModel;
+        $oPictureModel = new PictureModel();
         if (!$oPictureModel->doesAlbumBelongToProfile($iProfileId, $iAlbumId)) {
             \PFBC\Form::setError(
                 'form_picture',
                 t('Please choose one of your own albums.')
             );
+
             return;
         }
 
         $sAlbumTitle = MediaCore::cleanTitle($this->httpRequest->post('album_title'));
 
-        /**
+        /*
          * Resizing and saving some photos
          */
         $this->aPhotos = $_FILES['photos']['tmp_name'];
-        for ($this->iPhotoIndex = 0, $iNumPhotos = count($this->aPhotos); $this->iPhotoIndex < $iNumPhotos; $this->iPhotoIndex++) {
+        for ($this->iPhotoIndex = 0, $iNumPhotos = count($this->aPhotos); $this->iPhotoIndex < $iNumPhotos; ++$this->iPhotoIndex) {
             $oPicture1 = new FileStorageImage(
                 $this->aPhotos[$this->iPhotoIndex],
                 self::MAX_IMAGE_WIDTH,
@@ -82,6 +85,7 @@ class PictureFormProcess extends Form implements NudityDetectable
 
             if (!$oPicture1->validate()) {
                 \PFBC\Form::setError('form_picture', Form::wrongImgFileTypeMsg());
+
                 return; // Stop execution of the method.
             }
 
@@ -109,7 +113,12 @@ class PictureFormProcess extends Form implements NudityDetectable
                 $oPicture6->watermarkText($sWatermarkText, $iSizeWatermarkText);
             }
 
-            $sPath = PH7_PATH_PUBLIC_DATA_SYS_MOD . 'picture/img/' . $this->session->get('member_username') . PH7_DS . $iAlbumId . PH7_DS;
+            $sPath = ProtectedMediaCore::getDirectory(
+                'picture',
+                (string)$this->session->get('member_username'),
+                $iAlbumId
+            );
+            $this->file->createDir($sPath);
 
             $sFileName = Various::genRnd($oPicture1->getFileName(), 20);
 
@@ -127,7 +136,7 @@ class PictureFormProcess extends Form implements NudityDetectable
             $oPicture5->save($sPath . $sFile5);
             $oPicture6->save($sPath . $sFile6);
 
-            $this->sApproved = DbConfig::getSetting('pictureManualApproval') == 0 ? '1' : '0';
+            $this->sApproved = DbConfig::getSetting('pictureManualApproval') === 0 ? '1' : '0';
 
             if ($this->isNudityFilterEligible()) {
                 $this->checkNudityFilter();
@@ -192,8 +201,8 @@ class PictureFormProcess extends Form implements NudityDetectable
 
     private function isPhotoTitleEligible(): bool
     {
-        return $this->httpRequest->postExists('title') &&
-            $this->str->length($this->str->trim($this->httpRequest->post('title'))) > 2;
+        return $this->httpRequest->postExists('title')
+            && $this->str->length($this->str->trim($this->httpRequest->post('title'))) > 2;
     }
 
     private function getTitleFromFileName(FileStorageImage $oPicture): string

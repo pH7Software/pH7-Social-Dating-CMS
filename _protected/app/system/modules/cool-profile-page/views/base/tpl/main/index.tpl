@@ -1,6 +1,9 @@
-{if !empty($img_background)}
-    {main_include 'profile_background.inc.tpl'}
-{/if}
+{if !empty($error)}
+    <p class="center">{error}</p>
+{else}
+    {if !empty($img_background)}
+        {main_include 'profile_background.inc.tpl'}
+    {/if}
 
 <div class="col-xs-12 col-sm-12 col-md-11 col-lg-10 col-lg-offset-1">
   <div class="row" itemscope="itemscope" itemtype="http://schema.org/Person">
@@ -146,6 +149,7 @@
 
         {{ $design->socialMediaWidgets() }}
     </div>
+    {/if}
 
     <div class="col-xs-12 col-sm-6 col-md-6 animated fadeInDownBig">
         {if !empty($punchline)}
@@ -238,3 +242,4 @@
     </div>
   </div>
 </div>
+{/if}

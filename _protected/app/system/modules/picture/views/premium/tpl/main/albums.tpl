@@ -6,7 +6,7 @@
                 <h4>{% escape(Framework\Security\Ban\Ban::filterWord($album->name)) %}</h4>
                 <p>
                     <a href="{absolute_url}">
-                        <img src="{url_data_sys_mod}picture/img/{% $album->username %}/{% $album->albumId %}/{% $album->thumb %}" alt="{% $str->escapeAttribute($album->name) %}" title="{% $str->escapeAttribute($album->name) %}" loading="lazy" decoding="async" />
+                        <img src="{{ $design->url('picture','main','media', "$album->username,$album->albumId,$album->thumb") }}" alt="{% $str->escapeAttribute($album->name) %}" title="{% $str->escapeAttribute($album->name) %}" loading="lazy" decoding="async" />
                     </a>
                 </p>
                 <p>{% nl2br(escape(Framework\Security\Ban\Ban::filterWord($album->description))) %}</p>

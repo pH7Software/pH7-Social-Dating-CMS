@@ -1,9 +1,9 @@
 <?php
+
 /**
  * @author         Pierre-Henry Soria <hello@ph7builder.com>
  * @copyright      (c) 2012-2023, Pierre-Henry Soria. All Rights Reserved.
  * @license        MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
- * @package        PH7 / App / System / Module / Admin / Controller
  */
 
 namespace PH7;
@@ -40,9 +40,9 @@ class ModeratorController extends Controller
     {
         parent::__construct();
 
-        $this->oPage = new Page;
-        $this->oUserNotifier = new UserNotifier(new Mail, $this->view);
-        $this->oModeratorModel = new ModeratorModel;
+        $this->oPage = new Page();
+        $this->oUserNotifier = new UserNotifier(new Mail(), $this->view);
+        $this->oModeratorModel = new ModeratorModel();
     }
 
     public function index(): void
@@ -148,7 +148,7 @@ class ModeratorController extends Controller
             $this->oPage->getNbItemsPerPage()
         );
 
-        $this->view->avatarDesign = new AvatarDesignCore; // Avatar Design Class
+        $this->view->avatarDesign = new AvatarDesignCore(); // Avatar Design Class
 
         $this->output();
     }
@@ -528,12 +528,11 @@ class ModeratorController extends Controller
         $sSafeUsername = File::getFileBasename($sUsername);
 
         if (
-            (new PictureCoreModel)->deletePhoto($this->httpRequest->post('id'), $iAlbumId) &&
-            $this->oModeratorModel->deletePictureAlbum($iAlbumId)
+            (new PictureCoreModel())->deletePhoto($this->httpRequest->post('id'), $iAlbumId)
+            && $this->oModeratorModel->deletePictureAlbum($iAlbumId)
         ) {
             if ($sSafeUsername !== '' && $sSafeUsername === $sUsername && $iAlbumId > 0) {
-                $sDir = PH7_PATH_PUBLIC_DATA_SYS_MOD . 'picture/img/' . $sSafeUsername . PH7_DS . $iAlbumId . PH7_DS;
-                $this->file->deleteDir($sDir);
+                (new PictureCore())->deleteAlbum($iAlbumId, $sUsername, $this->file);
             }
             PictureCore::clearCache();
             $this->notifyUserForDisapprovedContent();
@@ -560,14 +559,14 @@ class ModeratorController extends Controller
     {
         $this->requireModeratorActionToken(__FUNCTION__);
 
-        $bPicture = (new PictureCoreModel)->deletePhoto(
+        $bPicture = (new PictureCoreModel())->deletePhoto(
             $this->httpRequest->post('id'),
             $this->httpRequest->post('album_id'),
             $this->httpRequest->post('picture_id')
         );
 
         if ($bPicture) {
-            (new PictureCore)->deletePhoto(
+            (new PictureCore())->deletePhoto(
                 $this->httpRequest->post('album_id'),
                 $this->httpRequest->post('username'),
                 $this->httpRequest->post('picture_link')
@@ -602,12 +601,11 @@ class ModeratorController extends Controller
         $sSafeUsername = File::getFileBasename($sUsername);
 
         if (
-            (new VideoCoreModel)->deleteVideo($this->httpRequest->post('id'), $iAlbumId) &&
-            $this->oModeratorModel->deleteVideoAlbum($iAlbumId)
+            (new VideoCoreModel())->deleteVideo($this->httpRequest->post('id'), $iAlbumId)
+            && $this->oModeratorModel->deleteVideoAlbum($iAlbumId)
         ) {
             if ($sSafeUsername !== '' && $sSafeUsername === $sUsername && $iAlbumId > 0) {
-                $sDir = PH7_PATH_PUBLIC_DATA_SYS_MOD . 'video/file/' . $sSafeUsername . PH7_DS . $iAlbumId . PH7_DS;
-                $this->file->deleteDir($sDir);
+                (new VideoCore())->deleteAlbum($iAlbumId, $sUsername, $this->file);
             }
             VideoCore::clearCache();
             $this->notifyUserForDisapprovedContent();
@@ -634,14 +632,14 @@ class ModeratorController extends Controller
     {
         $this->requireModeratorActionToken(__FUNCTION__);
 
-        $bVideo = (new VideoCoreModel)->deleteVideo(
+        $bVideo = (new VideoCoreModel())->deleteVideo(
             $this->httpRequest->post('id'),
             $this->httpRequest->post('album_id'),
             $this->httpRequest->post('video_id')
         );
 
         if ($bVideo) {
-            (new VideoCore)->deleteVideo(
+            (new VideoCore())->deleteVideo(
                 $this->httpRequest->post('album_id'),
                 $this->httpRequest->post('username'),
                 $this->httpRequest->post('video_link')
@@ -671,7 +669,7 @@ class ModeratorController extends Controller
     {
         $this->requireModeratorActionToken(__FUNCTION__);
 
-        (new Admin)->deleteAvatar(
+        (new Admin())->deleteAvatar(
             $this->httpRequest->post('id'),
             $this->httpRequest->post('username')
         );
@@ -693,7 +691,7 @@ class ModeratorController extends Controller
     {
         $this->requireModeratorActionToken(__FUNCTION__);
 
-        (new Admin)->deleteBackground(
+        (new Admin())->deleteBackground(
             $this->httpRequest->post('id'),
             $this->httpRequest->post('username')
         );
@@ -751,21 +749,21 @@ class ModeratorController extends Controller
     }
 
     /**
-     * Clear "Design Avatar" & "UserCoreModel Avatar" Cache
+     * Clear "Design Avatar" & "UserCoreModel Avatar" Cache.
      */
     private function clearAvatarCache(): void
     {
-        (new Cache)
+        (new Cache())
             ->start(Design::CACHE_AVATAR_GROUP . $this->httpRequest->post('username'), null, null)->clear()
             ->start(UserCoreModel::CACHE_GROUP, 'avatar' . $this->httpRequest->post('id'), null)->clear();
     }
 
     /**
-     * Clear UserCoreModel Background Cache
+     * Clear UserCoreModel Background Cache.
      */
     private function clearUserBgCache(): void
     {
-        (new Cache)->start(
+        (new Cache())->start(
             UserCoreModel::CACHE_GROUP,
             'background' . $this->httpRequest->post('id'),
             null
