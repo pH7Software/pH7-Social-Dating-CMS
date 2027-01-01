@@ -42,6 +42,14 @@ The report sends no reminders and changes no access.
 
 ## Check the first week after signup
 
+For a missing-access report, open the [free access checklist](https://ph7builder.com/tools/operator-review/#access)
+from the live checkout summary. Count reported cases once. A pending checkout
+alone does not prove payment. For example, if three of twelve cases still need
+verification and five have confirmed access errors, fixing two leaves three
+confirmed errors open. Check the promised feature before marking a fix complete.
+Keep identifiers in your own records. The checklist takes totals only and
+cannot change a membership or collect a payment.
+
 With a paid plan and live PayPal configured, open **Compare first-week PayPal
 payments from new members** on the admin dashboard to jump to this report.
 

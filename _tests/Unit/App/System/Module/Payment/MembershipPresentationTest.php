@@ -394,6 +394,28 @@ final class MembershipPresentationTest extends TestCase
         self::assertSame($bCheckCheckout, str_contains($sHtml, 'Test checkout in sandbox mode'));
     }
 
+    public function testAccessChecklistIsOptionalAndAppearsOnceAcrossActiveCurrencies(): void
+    {
+        $sTemplate = 'payment/views/base/tpl/admin/membershiplist.tpl';
+        $sLink = 'href="https://ph7builder.com/tools/operator-review/#access" target="_blank" rel="noopener noreferrer"';
+        $aView = $this->signupReport();
+        self::assertStringNotContainsString($sLink, $this->renderTemplate($sTemplate, $aView));
+
+        foreach (['USD', 'EUR'] as $sCurrency) {
+            $aView['checkout_activity'][] = (object)[
+                'currency' => $sCurrency, 'gross' => '0.00', 'attempts' => 1, 'pending' => 1,
+                'confirmed' => 0, 'payers' => 0, 'returning_payers' => 0
+            ];
+        }
+        $sHtml = $this->renderTemplate($sTemplate, $aView);
+        self::assertSame(1, substr_count($sHtml, $sLink));
+        self::assertStringContainsString('Pending includes visits that never reached PayPal.', $sHtml);
+        self::assertStringContainsString('Use totals only.', $sHtml);
+
+        $aView['checkout_available'] = false;
+        self::assertStringNotContainsString($sLink, $this->renderTemplate($sTemplate, $aView));
+    }
+
     public function testMonthlyComparisonShowsThePaymentSubsetWithoutClaimingARenewal(): void
     {
         $sTemplate = 'payment/views/base/tpl/admin/membershiplist.tpl';
