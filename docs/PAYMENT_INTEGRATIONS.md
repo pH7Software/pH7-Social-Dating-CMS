@@ -10,23 +10,20 @@ The existing payment providers must therefore remain payment gateways. A
 subscription billing platform must not be added to the gateway selector until
 the subscription domain described below exists.
 
-## Monthly support for site owners
+## Site owner tools and purchases
 
-Open **Admin → Help → Tools and support** to preview designs as a root administrator,
-check what help comes with a one-time module purchase or compare optional support from
-the maintainer. The [community forum](https://github.com/pH7Software/pH7-Social-Dating-CMS/discussions)
-is free. Priority replies and monthly calls are separate benefits. Check your
-tier’s price and benefits on [GitHub Sponsors](https://github.com/sponsors/pH-7)
-before confirming. To change or cancel, sign in with
-the sponsoring account and open **Sponsoring** on the maintainer profile.
+Open **Admin → Help → Tools and support** to check launch readiness, registrations
+and, when payments are enabled, upcoming membership expiries. Compare totals
+after changing one thing. Keep member details on your own site.
 
-For a monthly call, choose one question from the review checklist. For example,
-compare memberships expiring this week with confirmed renewals before deciding
-whether to send a reminder. Share only the totals you choose to discuss.
+For a small meetup, ask members to reply by message. If you regularly count
+replies by hand, [try a sample RSVP](https://ph7builder.com/marketplace/community-events-mini/#event-preview)
+and check the supported pH7Builder and PHP versions against your installation.
+You can recover a previous download and read the included help on the same admin page.
 
-GitHub manages the sponsorship. The helper sends no site or member data with
-the link. Sponsorship does not change member access, site payment
-settings, extension licences or access to the free core.
+A voluntary donation is separate from module purchases and member access.
+Existing sponsors can manage or cancel their sponsorship on GitHub under
+**Sponsoring**.
 
 ## Current integration boundary
 

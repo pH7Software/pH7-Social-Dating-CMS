@@ -46,7 +46,8 @@ final class HelperSupportTest extends TestCase
         $oDocument = new \DOMDocument();
         $oDocument->loadHTML($sHtml);
         $oXPath = new \DOMXPath($oDocument);
-        self::assertSame(1, $oXPath->query('//a[@href="https://ph7builder.com/marketplace/"]')->length);
+        self::assertSame(1, $oXPath->query('//a[@href="https://ph7builder.com/marketplace/#check-compatibility" and @rel="noopener noreferrer"]')->length);
+        self::assertSame(1, $oXPath->query('//a[@href="https://ph7builder.com/marketplace/community-events-mini/#event-preview" and @rel="noopener noreferrer"]')->length);
         self::assertSame(1, $oXPath->query('//a[@href="https://ph7builder.com/marketplace/recover/"]')->length);
         self::assertSame(1, $oXPath->query('//a[@href="https://ph7builder.com/marketplace/support/"]')->length);
         self::assertSame(1, $oXPath->query('//form[@action="https://www.paypal.com/cgi-bin/webscr" and @method="post"]')->length);

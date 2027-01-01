@@ -67,8 +67,8 @@
                 </span>
             </a>
             <div class="creator-actions">
-                <a href="https://ph7builder.com/services/custom-development/" target="_blank" rel="noopener noreferrer">{lang 'Hire Pierre-Henry'}</a>
-                <a href="https://github.com/sponsors/pH-7" target="_blank" rel="noopener noreferrer">{lang 'Support the project'}</a>
+                <a href="https://ph7builder.com/marketplace/#check-compatibility" target="_blank" rel="noopener noreferrer">{lang 'Check module compatibility'}</a>
+                <a href="{{ $design->url('ph7cms-helper', 'main', 'support') }}#contribution">{lang 'Support the project'}</a>
             </div>
         </aside>
     </div>

@@ -1,6 +1,6 @@
 <div class="owner-tools col-lg-10 offset-lg-1">
     <h1>{lang 'Tools and support for site owners'}</h1>
-    <p>{lang 'The core is free. You can run your site without buying a module or a support plan.'}</p>
+    <p>{lang 'Start with the free checks below. Add a module only when you know which task it will help you with.'}</p>
 
     {manual_include 'buyer_help.inc.tpl'}
 
@@ -18,33 +18,21 @@
         </div>
     </div>
 
-    <div class="panel panel-default">
+    <section id="site-review" class="panel panel-default" aria-labelledby="site-review-heading">
         <div class="panel-body">
-            <h2>{lang 'Monthly maintainer support'}</h2>
-            <p>{lang 'Benefits vary by tier. Choose priority support for a technical question or a monthly call to review your site.'}</p>
-            <details class="s_bMarg">
-                <summary class="fw-semibold">{lang 'Prepare a site review for free'}</summary>
-                <p>{lang 'Share totals only. Keep member details private.'}</p>
-                <ul>
-                    <li><a href="{{ $design->url(PH7_ADMIN_MOD, 'info', 'launchreadiness') }}">{lang 'What still needs attention before I invite members?'}</a></li>
-                    <li><a href="{{ $design->url(PH7_ADMIN_MOD, 'main', 'stat') }}#site-statistics-title">{lang 'How many people joined in the last seven days?'}</a></li>
-                    {if $is_payment_enabled}
-                        <li><a href="{{ $design->url('payment', 'admin', 'membershiplist') }}#membership-expiries">{lang 'Which memberships expire in the next seven days?'}</a></li>
-                    {/if}
-                </ul>
-            </details>
-            <p>{lang 'Need help building a custom feature?'} <a href="https://ph7builder.com/services/custom-development/" target="_blank" rel="noopener noreferrer">{lang 'Hire Pierre-Henry'}</a></p>
-            <p><strong>{lang 'Priority support'}</strong><br />
-                {lang 'Ask a technical question or discuss a feature request directly with the maintainer.'}</p>
-            <p><strong>{lang 'One-to-one review'}</strong><br />
-                {lang 'Use a 45-minute monthly call to choose one change. For example, decide how to help new members get their first reply, then review the results next month.'}</p>
-            <p><a class="btn btn-primary" href="https://github.com/sponsors/pH-7" target="_blank" rel="noopener noreferrer">{lang 'See monthly plans on GitHub'}</a></p>
-            <p><small>{lang 'Check the price and benefits on GitHub before confirming. Plans renew monthly until you cancel. Your site keeps working if you stop.'}</small></p>
-            <p><a href="https://github.com/pH-7" target="_blank" rel="noopener noreferrer">{lang 'Manage your sponsorship'}</a> {lang 'Select Sponsoring on the profile to change or cancel.'}</p>
+            <h2 id="site-review-heading">{lang 'Check your site'}</h2>
+            <p>{lang 'Pick one check today. Record the total and compare it next week after making one change.'}</p>
+            <ul>
+                <li><a href="{{ $design->url(PH7_ADMIN_MOD, 'info', 'launchreadiness') }}">{lang 'What still needs attention before I invite members?'}</a></li>
+                <li><a href="{{ $design->url(PH7_ADMIN_MOD, 'main', 'stat') }}#site-statistics-title">{lang 'How many people joined in the last seven days?'}</a></li>
+                {if $is_payment_enabled}
+                    <li><a href="{{ $design->url('payment', 'admin', 'membershiplist') }}#membership-expiries">{lang 'Which memberships expire in the next seven days?'}</a></li>
+                {/if}
+            </ul>
         </div>
-    </div>
+    </section>
 
-    <details class="s_tMarg">
+    <details id="contribution" class="s_tMarg">
         <summary class="fw-semibold">{lang 'Make a voluntary contribution'}</summary>
         {manual_include 'donation_form.inc.tpl'}
     </details>
