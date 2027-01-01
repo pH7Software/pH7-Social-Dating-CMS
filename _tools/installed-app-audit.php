@@ -219,7 +219,9 @@ function assertJourneyResponse(
     bool $bRequiresAuthentication
 ): void {
     if ($aResponse['status'] !== 200) {
-        fail(sprintf('%s returned HTTP %d.', ucfirst($sName), $aResponse['status']));
+        $sResponseExcerpt = trim(substr(strip_tags($aResponse['body']), 0, 500));
+        $sResponseDetail = $sResponseExcerpt !== '' ? ': ' . $sResponseExcerpt : '';
+        fail(sprintf('%s returned HTTP %d%s.', ucfirst($sName), $aResponse['status'], $sResponseDetail));
     }
     if (containsPhpFailure($aResponse['body'])) {
         fail(sprintf('%s exposed a PHP failure.', ucfirst($sName)));
