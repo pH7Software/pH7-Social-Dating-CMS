@@ -76,7 +76,7 @@ run_step() {
     if ! "$@"; then
         if [[ -n "${server_pid:-}" && -f "$WORK_DIRECTORY/php-server.log" ]]; then
             printf '\n==> PHP server log after failed step\n' >&2
-            tail -n 100 "$WORK_DIRECTORY/php-server.log" >&2
+            tail -n 500 "$WORK_DIRECTORY/php-server.log" >&2
         fi
         return 1
     fi
