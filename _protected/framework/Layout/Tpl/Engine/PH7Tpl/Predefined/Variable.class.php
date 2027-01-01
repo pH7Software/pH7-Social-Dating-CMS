@@ -11,6 +11,8 @@
 
 namespace PH7\Framework\Layout\Tpl\Engine\PH7Tpl\Predefined;
 
+use PH7\Framework\Layout\Html\PageDna;
+
 defined('PH7') or exit('Restricted access');
 
 class Variable extends Predefined
@@ -39,6 +41,7 @@ class Variable extends Predefined
 
     private function kernelVariables()
     {
+        $this->addVar('software_generator', '\\' . PageDna::class . '::generatorMeta()');
         $this->addVar('software_name', 'self::SOFTWARE_NAME');
         $this->addVar('software_url', 'self::SOFTWARE_WEBSITE');
         $this->addVar('software_doc_url', 'self::SOFTWARE_DOC_URL');

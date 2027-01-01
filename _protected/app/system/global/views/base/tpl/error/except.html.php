@@ -26,7 +26,7 @@ echo '<html><head><meta charset="utf-8" /><title>Fatal Error: Exception</title>'
 '<meta name="copyright" content="(c) 2012-2026, Pierre-Henry Soria. All Rights Reserved" />',
 '<meta name="creator" content="pH7Builder, Pierre-Henry Soria" />',
 '<meta name="designer" content="pH7Builder, Pierre-Henry Soria" />',
-PageDna::GENERATOR_META,
+PageDna::generatorMeta(),
 '<style>',
 '.debug_cont{font-family:Arial,Verdana,Helvetica,sans-serif;font-size:14px;color:#333;padding:15px 0;width:100%;margin:0 auto}',
 '.debug_body{background:#fff;border:4px double;padding:5px}',

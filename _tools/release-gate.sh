@@ -221,6 +221,7 @@ run_step 'Complete a fresh installation from the release archive' env \
 run_step 'Verify installed member journeys and performance' env \
     PH7_PERFORMANCE_BASE_URL="$INSTALL_ORIGIN" \
     PH7_PERFORMANCE_PACKAGE_ROOT="$PACKAGE_DIRECTORY" \
+    PH7_RELEASE_VERSION="$RELEASE_VERSION" \
     PH7_RELEASE_MEMBER_PASSWORD='Member-Smoke!72-Blue-Quartz' \
     php "$PROJECT_ROOT/_tools/installed-app-audit.php"
 

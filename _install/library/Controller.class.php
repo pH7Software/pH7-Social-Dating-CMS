@@ -76,6 +76,7 @@ abstract class Controller implements Controllable
 
         $this->oView->assign('LANG', $LANG);
         $this->oView->assign('software_name', self::SOFTWARE_NAME);
+        $this->oView->assign('software_major_version', explode('.', self::SOFTWARE_VERSION, 2)[0]);
         $this->oView->assign('software_version', self::SOFTWARE_VERSION . ' ' . self::SOFTWARE_VERSION_NAME . ' - Build ' . self::SOFTWARE_BUILD);
         $this->oView->assign('software_website', self::SOFTWARE_WEBSITE);
         $this->oView->assign('current_year', date('Y'));

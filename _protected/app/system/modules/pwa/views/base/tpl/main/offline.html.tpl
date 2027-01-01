@@ -2,7 +2,7 @@
 <html lang="{% $config->values['language']['lang'] %}">
 <head>
     <meta charset="utf-8" />
-    <meta name="generator" content="{software_name} ({software_url}/)" />
+    {software_generator}
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{lang 'You are offline'} | {site_name}</title>
     {* Self-contained on purpose: this page is served from the service worker cache with no network *}

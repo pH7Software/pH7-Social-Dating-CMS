@@ -20,10 +20,15 @@ cookie-settings include from the base layout. Remove duplicate tracking tags.
 The setting does not control other scripts, remove existing provider cookies
 or erase previously collected data. Check those integrations separately.
 
-pH7Tpl now adds the project name and URL to the HTML head when compiling
-`layout.tpl`. If your custom theme has its own pH7Builder generator tag,
-remove the duplicate and clear compiled templates and page caches. Check the
-page source for one `<meta name="generator" content="pH7Builder (https://ph7builder.com/)" />`.
+pH7Tpl adds the generator tag when compiling `layout.tpl`. Remove any duplicate
+pH7Builder generator tag from custom themes and clear the compiled templates
+and page caches. A 20.x site should have one tag in its HTML head.
+
+```html
+<meta name="generator" content="pH7Builder 20 (https://ph7builder.com/)" />
+```
+
+The project name, major version and URL come from the running software.
 Your site name, author and canonical URL still describe your community.
 
 ## Updating an optional module
