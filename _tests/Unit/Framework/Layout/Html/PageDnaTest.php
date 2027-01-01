@@ -22,6 +22,8 @@ final class PageDnaTest extends TestCase
             $sLayout = file_get_contents(dirname(PH7_PATH_PROTECTED) . '/templates/themes/' . $sTheme . '/tpl/layout.tpl');
             self::assertIsString($sLayout);
             $sHtml = PageDna::withGenerator($sLayout);
+            // All PH7Tpl expressions, including the dynamic charset, must survive intact.
+            self::assertSame($sLayout, str_replace('  ' . $sMeta . "\n  ", '', $sHtml));
             self::assertSame(1, substr_count($sHtml, 'name="generator"'));
             self::assertStringContainsString($sMeta, explode('</head>', $sHtml, 2)[0]);
             self::assertSame($sHtml, PageDna::withGenerator($sHtml));
@@ -33,7 +35,7 @@ final class PageDnaTest extends TestCase
         foreach ([$sLegacy, '<!-- ' . $sLegacy . ' -->'] as $sTag) {
             $sHtml = PageDna::withGenerator('<head>' . $sTag . '</head>');
             self::assertSame(1, substr_count($sHtml, 'name="generator"'));
-            self::assertStringContainsString("<head>\n    " . $sMeta, $sHtml);
+            self::assertStringContainsString($sMeta . "\n  </head>", $sHtml);
             self::assertStringNotContainsString('{software_version}', $sHtml);
         }
         self::assertSame('<header>Members</header>', PageDna::withGenerator('<header>Members</header>'));

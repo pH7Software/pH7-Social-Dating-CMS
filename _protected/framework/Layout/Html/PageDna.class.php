@@ -53,13 +53,13 @@ COMMENT;
             return $sLayout;
         }
 
-        // Keep the charset declaration first.
-        return preg_replace(
-            '~<head(?:\s[^>]*)?>(?:\s*<meta\s+charset\s*=[^>]*>)?~i',
-            '$0' . "\n    " . self::GENERATOR_META,
-            $sLayout,
-            1
-        ) ?? $sLayout;
+        // Opening tags can contain template expressions such as $config->values.
+        $iHeadEnd = stripos($sLayout, '</head>');
+        if ($iHeadEnd === false) {
+            return $sLayout;
+        }
+
+        return substr_replace($sLayout, '  ' . self::GENERATOR_META . "\n  ", $iHeadEnd, 0);
     }
 
     /**
