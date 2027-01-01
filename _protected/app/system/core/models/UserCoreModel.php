@@ -54,6 +54,9 @@ class UserCoreModel extends Model
     /** @var string */
     protected $iProfileId;
 
+    /** @var array<string, bool> Account status is cached only for the current PHP request. */
+    private static array $aAuthenticationStatusCache = [];
+
     public function __construct()
     {
         parent::__construct();
@@ -136,6 +139,77 @@ class UserCoreModel extends Model
         }
 
         return true;
+    }
+
+    /**
+     * Check the live account record used by an existing authentication session.
+     */
+    public static function isAccountEligibleForAuthentication(int $iProfileId, string $sTable = DbTableName::MEMBER): bool
+    {
+        self::assertAuthenticationTable($sTable);
+
+        $sCacheKey = $sTable . ':' . $iProfileId;
+        if (array_key_exists($sCacheKey, self::$aAuthenticationStatusCache)) {
+            return self::$aAuthenticationStatusCache[$sCacheKey];
+        }
+
+        $sFields = $sTable === DbTableName::ADMIN ? 'ban' : 'active, ban';
+        $rStmt = Db::getInstance()->prepare(
+            'SELECT ' . $sFields . ' FROM' . Db::prefix($sTable) . 'WHERE profileId = :profileId LIMIT 1'
+        );
+        $rStmt->bindValue(':profileId', $iProfileId, \PDO::PARAM_INT);
+        $rStmt->execute();
+        $oProfile = $rStmt->fetch(\PDO::FETCH_OBJ);
+        Db::free($rStmt);
+
+        return self::$aAuthenticationStatusCache[$sCacheKey] = self::isProfileEligibleForAuthentication(
+            $oProfile ?: null,
+            $sTable
+        );
+    }
+
+    /**
+     * Read an uncached profile record for authentication restoration.
+     */
+    public function readProfileForAuthentication(int $iProfileId, string $sTable = DbTableName::MEMBER): \stdClass|false
+    {
+        self::assertAuthenticationTable($sTable);
+
+        $rStmt = Db::getInstance()->prepare(
+            'SELECT * FROM' . Db::prefix($sTable) . 'WHERE profileId = :profileId LIMIT 1'
+        );
+        $rStmt->bindValue(':profileId', $iProfileId, \PDO::PARAM_INT);
+        $rStmt->execute();
+        $oProfile = $rStmt->fetch(\PDO::FETCH_OBJ);
+        Db::free($rStmt);
+
+        return $oProfile ?: false;
+    }
+
+    /**
+     * Determine whether a freshly loaded account may authenticate.
+     */
+    public static function isProfileEligibleForAuthentication(?\stdClass $oProfile, string $sTable): bool
+    {
+        if (
+            !in_array($sTable, [DbTableName::ADMIN, DbTableName::MEMBER, DbTableName::AFFILIATE], true)
+            || $oProfile === null
+            || !isset($oProfile->ban)
+            || (int)$oProfile->ban !== 0
+        ) {
+            return false;
+        }
+
+        return $sTable === DbTableName::ADMIN
+            || (isset($oProfile->active) && (int)$oProfile->active === RegistrationCore::NO_ACTIVATION);
+    }
+
+    /**
+     * Invalidate the request-local authentication status after an account change.
+     */
+    public static function clearAuthenticationStatusCache(string $sTable, int $iProfileId): void
+    {
+        unset(self::$aAuthenticationStatusCache[$sTable . ':' . $iProfileId]);
     }
 
     /**
@@ -1048,6 +1122,7 @@ class UserCoreModel extends Model
         $oDb->exec('DELETE FROM' . Db::prefix(DbTableName::MEMBER) . 'WHERE profileId = ' . $iProfileId . ' LIMIT 1');
 
         unset($oDb); // Destruction of the object
+        self::clearAuthenticationStatusCache(DbTableName::MEMBER, $iProfileId);
     }
 
     /**
@@ -1672,6 +1747,13 @@ class UserCoreModel extends Model
             $this->setKeyId('0');
 
             throw $oException;
+        }
+    }
+
+    private static function assertAuthenticationTable(string $sTable): void
+    {
+        if (!in_array($sTable, [DbTableName::ADMIN, DbTableName::MEMBER, DbTableName::AFFILIATE], true)) {
+            throw new \InvalidArgumentException('Unsupported account table for authentication.');
         }
     }
 

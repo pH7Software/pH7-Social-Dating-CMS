@@ -34,6 +34,25 @@ class AffiliateCore extends UserCore
         $bIsLogged = $oSession->exists('affiliate_id') &&
             $bSessionIpCheck &&
             $oSession->get('affiliate_http_user_agent') === (new Browser)->getUserAgent();
+
+        if ($bIsLogged && $oSession->exists('login_affiliate_as') && !AdminCore::auth()) {
+            $oSession->destroy();
+
+            return false;
+        }
+
+        if (
+            $bIsLogged
+            && !UserCoreModel::isAccountEligibleForAuthentication(
+                (int)$oSession->get('affiliate_id'),
+                DbTableName::AFFILIATE
+            )
+        ) {
+            $oSession->destroy();
+
+            return false;
+        }
+
         unset($oSession);
 
         return $bIsLogged;

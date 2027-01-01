@@ -123,7 +123,12 @@ class AdminCoreModel extends UserCoreModel
         $rStmt->bindValue(':profileId', $iProfileId, PDO::PARAM_INT);
         $rStmt->bindValue(':ban', $iBan, PDO::PARAM_INT);
 
-        return $rStmt->execute();
+        $bUpdated = $rStmt->execute();
+        if ($bUpdated) {
+            UserCoreModel::clearAuthenticationStatusCache($sTable, (int)$iProfileId);
+        }
+
+        return $bUpdated;
     }
 
     /**
