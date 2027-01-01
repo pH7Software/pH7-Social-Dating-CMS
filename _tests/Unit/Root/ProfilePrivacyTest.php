@@ -7,6 +7,7 @@ namespace PH7\Test\Unit\Root;
 use PDO;
 use PH7\Framework\Config\Config;
 use PH7\Framework\Layout\Tpl\Engine\PH7Tpl\PH7Tpl;
+use PH7\Framework\Layout\Tpl\Engine\PH7Tpl\Syntax\Curly;
 use PH7\Framework\Mvc\Model\Engine\Db;
 use PH7\Framework\Mvc\Router\FrontController;
 use PH7\Framework\Session\Session;
@@ -26,6 +27,18 @@ use ReflectionProperty;
 #[PreserveGlobalState(false)]
 final class ProfilePrivacyTest extends TestCase
 {
+    public function testBothProfileThemesCompileWithThePrivacyGuard(): void
+    {
+        foreach (['base', 'premium'] as $sTheme) {
+            $sFile = PH7_PATH_SYS_MOD . "cool-profile-page/views/$sTheme/tpl/main/index.tpl";
+            $oSyntax = new Curly();
+            $oSyntax->setCode(file_get_contents($sFile));
+            $oSyntax->parse();
+            $sCode = $oSyntax->getParsedCode();
+            self::assertNotEmpty(token_get_all('<?php namespace PH7; ?>' . $sCode, TOKEN_PARSE));
+        }
+    }
+
     protected function setUp(): void
     {
         define('PH7_DOMAIN_COOKIE', 'localhost');
