@@ -235,18 +235,21 @@ try {
     }
 
     // Both months have two payers. Only one paid in both, twice in the later month.
+    // MySQL can already be in the next month while the site is still on the last day.
+    $sMonthStart = $oToday->format('Y-m-01');
     $oMonthly = $oDatabase->prepare(
         "INSERT INTO {$sDatabasePrefix}payment_transactions
             (checkout_reference_hash, provider, profile_id, membership_id, membership_amount, expected_amount,
              expected_currency, merchant_account, sandbox, status, created_at, completed_at)
          SELECT :reference, 'paypal', profileId, 6, 20, 20, 'EUR', 'fixture@ph7builder.test',
              0, 'completed', paid - INTERVAL 1 HOUR, paid
-         FROM (SELECT profileId, DATE_FORMAT(CURRENT_DATE, '%Y-%m-01') - INTERVAL :months MONTH + INTERVAL :days DAY AS paid
+         FROM (SELECT profileId, CAST(:monthStart AS DATE) - INTERVAL :months MONTH + INTERVAL :days DAY AS paid
                FROM {$sDatabasePrefix}members WHERE profileId = :id) AS fixture"
     );
     foreach ([[3, 2, 8], [4, 2, 9], [3, 1, 7], [3, 1, 18], [5, 1, 8]] as $iRow => [$iMember, $iMonths, $iDays]) {
         $oMonthly->execute([
             'reference' => hash('sha256', 'monthly-' . $iRow),
+            'monthStart' => $sMonthStart,
             'months' => $iMonths,
             'days' => $iDays,
             'id' => $aMemberIds[$iMember]
