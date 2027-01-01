@@ -70,7 +70,25 @@ class UserCore
             && $bSessionIpCheck
             && $oSession->get('member_http_user_agent') === (new Browser())->getUserAgent();
 
-        /* Destroy the object to minimize the CPU resources * */
+        if ($bIsLogged && $oSession->exists('login_user_as') && !AdminCore::auth()) {
+            $oSession->destroy();
+
+            return false;
+        }
+
+        if (
+            $bIsLogged
+            && !UserCoreModel::isAccountEligibleForAuthentication(
+                (int)$oSession->get('member_id'),
+                DbTableName::MEMBER
+            )
+        ) {
+            $oSession->destroy();
+            (new self())->revokeRememberMeSession();
+
+            return false;
+        }
+
         unset($oSession);
 
         return $bIsLogged;

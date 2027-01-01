@@ -140,5 +140,6 @@ class AffiliateCoreModel extends AdminCoreModel
         $oDb->exec('DELETE FROM' . Db::prefix(DbTableName::AFFILIATE_INFO) . 'WHERE profileId = ' . $iProfileId . ' LIMIT 1');
         $oDb->exec('DELETE FROM' . Db::prefix(DbTableName::AFFILIATE) . 'WHERE profileId = ' . $iProfileId . ' LIMIT 1');
         unset($oDb);
+        UserCoreModel::clearAuthenticationStatusCache(DbTableName::AFFILIATE, $iProfileId);
     }
 }

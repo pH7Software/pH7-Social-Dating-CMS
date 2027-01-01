@@ -20,12 +20,17 @@ use PH7\Framework\Session\Session;
 if (!UserCore::auth() && Registry::getInstance()->action !== 'soon') {
     $oCookie = new Cookie;
     if ($oCookie->exists(['member_remember', 'member_id'])) {
-        if ((new ExistCoreModel)->id($oCookie->get('member_id'))) {
-            $oUserModel = new UserCoreModel;
-            $oUser = $oUserModel->readProfile($oCookie->get('member_id'));
-            if ($oCookie->get('member_remember') === Security::hashCookie($oUser->password)) {
-                (new UserCore)->setAuth($oUser, $oUserModel, new Session, new SecurityModel);
-            }
+        $oUserModel = new UserCoreModel;
+        $oUser = $oUserModel->readProfileForAuthentication((int)$oCookie->get('member_id'));
+
+        if (
+            $oUser
+            && UserCoreModel::isProfileEligibleForAuthentication($oUser, DbTableName::MEMBER)
+            && $oCookie->get('member_remember') === Security::hashCookie($oUser->password)
+        ) {
+            (new UserCore)->setAuth($oUser, $oUserModel, new Session, new SecurityModel);
+        } else {
+            $oCookie->remove(['member_remember', 'member_id']);
         }
     }
     unset($oCookie);
