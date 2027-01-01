@@ -15,6 +15,7 @@ namespace PH7;
 defined('PH7') or exit('Restricted access');
 
 use PH7\Framework\Core\Kernel;
+use PH7\Framework\Layout\Html\PageDna;
 use PH7\Framework\Security\Version;
 
 final class UpgradeCoreFile
@@ -40,6 +41,7 @@ final class UpgradeCoreFile
         echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>',
         t('Upgrade %software_name%'),
         '</title><meta name="viewport" content="width=device-width,initial-scale=1">',
+        PageDna::GENERATOR_META,
         '<meta name="robots" content="noindex"><style>',
         'body{background:#EFEFEF;color:#555;font:normal 11pt Arial,Helvetica,sans-serif;margin:0;padding:2rem}',
         '.center{margin:0 auto;max-width:760px}.notice{background:#fff;border:1px solid #ddd;border-radius:6px;padding:1.5rem}',

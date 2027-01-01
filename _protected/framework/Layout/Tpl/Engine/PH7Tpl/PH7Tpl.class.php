@@ -22,6 +22,7 @@ use PH7\Framework\Core\Kernel;
 use PH7\Framework\Error\CException\PH7InvalidArgumentException;
 use PH7\Framework\File\GenerableFile;
 use PH7\Framework\Layout\Html\Design;
+use PH7\Framework\Layout\Html\PageDna;
 use PH7\Framework\Layout\Html\Mail as MailLayout;
 use PH7\Framework\Layout\Tpl\Engine\PH7Tpl\Exception as TplException;
 use PH7\Framework\Layout\Tpl\Engine\PH7Tpl\Syntax\Syntax;
@@ -666,6 +667,10 @@ Template Engine: ' . self::NAME . ' version ' . self::VERSION . ' by ' . self::A
             throw new TplException(
                 sprintf('Impossible to fetch template file "%s"', $this->sTemplateDirFile)
             );
+        }
+
+        if ($this->sTplFile === $this->getMainPage()) {
+            $this->sCode = PageDna::withGenerator($this->sCode);
         }
 
         // Parser the predefined variables

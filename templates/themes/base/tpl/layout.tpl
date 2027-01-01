@@ -48,9 +48,6 @@
       {main_include 'pwa-icon-tags.inc.tpl'}
     {/if}
 
-    <!-- Software generator metadata -->
-    <meta name="generator" content="{software_name}, v{software_version}" />
-
     <!-- End Title and Meta -->
 
     <!-- Begin Sheet CSS -->

@@ -65,7 +65,7 @@ final class InstallerSmartyCompatibilityTest extends TestCase
             $oSmarty = $this->createSmarty($sInstaller . 'views/base', $sCompileDirectory);
             $oSmarty->assign([
                 'LANG' => $LANG, 'software_name' => 'pH7Builder', 'software_version' => 'test',
-                'software_author' => '', 'software_copyright' => '', 'software_website' => PH7_URL_ROOT,
+                'software_author' => '', 'software_copyright' => '', 'software_website' => \PH7\Controller::SOFTWARE_WEBSITE,
                 'tpl_name' => 'base', 'current_year' => '2026', 'action_token' => 'csrf-test',
                 'sept_number' => 4, 'total_install_steps' => 7
             ]);
@@ -77,6 +77,7 @@ final class InstallerSmartyCompatibilityTest extends TestCase
 
             $oSmarty->assign('compose_database', '');
             $sManual = $oSmarty->fetch('config_system.tpl');
+            self::assertSame(1, substr_count($sManual, '<meta name="generator" content="pH7Builder (https://ph7builder.com/)"'));
             self::assertStringContainsString('name="db_password"', $sManual);
             self::assertStringContainsString('value="db.test"', $sManual);
             self::assertStringNotContainsString('private-value', $sManual);
