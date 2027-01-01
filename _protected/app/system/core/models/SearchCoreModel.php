@@ -1,12 +1,14 @@
 <?php
+
 /**
  * @title          Search Core Model Class
+ *
  * @desc           Useful methods for the Search.
  *
  * @author         Pierre-Henry Soria <hello@ph7builder.com>
  * @copyright      (c) 2012-2019, Pierre-Henry Soria. All Rights Reserved.
  * @license        MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
- * @package        PH7 / App / System / Core / Model
+ *
  * @version        1.3
  */
 
@@ -16,29 +18,29 @@ use PH7\Framework\Mvc\Model\Engine\Db;
 
 class SearchCoreModel
 {
-    const ASC = 1;
-    const DESC = 2;
+    public const ASC = 1;
+    public const DESC = 2;
 
-    const NAME = 'name';
-    const TITLE = 'title';
-    const VIEWS = 'views';
-    const RATING = 'votes';
-    const DOWNLOADS = 'downloads';
-    const LATEST = 'joinDate';
-    const LAST_ACTIVITY = 'lastActivity';
-    const LAST_EDIT = 'lastEdit';
-    const LAST_VISIT = 'lastVisit';
-    const PENDING_APPROVAL = 'active';
-    const EMAIL = 'email';
-    const USERNAME = 'username';
-    const FIRST_NAME = 'firstName';
-    const LAST_NAME = 'lastName';
-    const CREATED = 'createdDate';
-    const SEND_DATE = 'sendDate';
-    const ADDED_DATE = 'addedDate';
-    const UPDATED = 'updatedDate';
-    const FEATURED = 'featured';
-    const IP = 'ip';
+    public const NAME = 'name';
+    public const TITLE = 'title';
+    public const VIEWS = 'views';
+    public const RATING = 'votes';
+    public const DOWNLOADS = 'downloads';
+    public const LATEST = 'joinDate';
+    public const LAST_ACTIVITY = 'lastActivity';
+    public const LAST_EDIT = 'lastEdit';
+    public const LAST_VISIT = 'lastVisit';
+    public const PENDING_APPROVAL = 'active';
+    public const EMAIL = 'email';
+    public const USERNAME = 'username';
+    public const FIRST_NAME = 'firstName';
+    public const LAST_NAME = 'lastName';
+    public const CREATED = 'createdDate';
+    public const SEND_DATE = 'sendDate';
+    public const ADDED_DATE = 'addedDate';
+    public const UPDATED = 'updatedDate';
+    public const FEATURED = 'featured';
+    public const IP = 'ip';
 
     /**
      * Private constructor to prevent instantiation of class since it's a static class.
@@ -50,8 +52,8 @@ class SearchCoreModel
     /**
      * Order By method.
      *
-     * @param string $sColumn Table Column
-     * @param int $iSort SearchCoreModel::ASC OR SearchCoreModel::DESC
+     * @param string      $sColumn  Table Column
+     * @param int         $iSort    SearchCoreModel::ASC OR SearchCoreModel::DESC
      * @param string|null $sAsTable The Alias Table, this prevents the ambiguous clause
      *
      * @return string SQL order by query
@@ -83,13 +85,17 @@ class SearchCoreModel
                 $sAsTable = !empty($sAsTable) ? $sAsTable . '.' : '';
                 $sOrderBy = $sColumn;
                 break;
-
             default:
                 $sAsTable = ''; // No Alias because it is an SQL function
                 $sOrderBy = Db::RAND; // Default value is RAND()
         }
 
         return ' ORDER BY ' . $sAsTable . $sOrderBy . static::sort($iSort);
+    }
+
+    public static function escapeLikeWildcards(string $sValue): string
+    {
+        return strtr($sValue, ['!' => '!!', '%' => '!%', '_' => '!_']);
     }
 
     /**

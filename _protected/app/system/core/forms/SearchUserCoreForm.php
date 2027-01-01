@@ -1,11 +1,11 @@
 <?php
+
 /**
  * @title          Search User Core Form
  *
  * @author         Pierre-Henry Soria <hello@ph7builder.com>
  * @copyright      (c) 2012-2020, Pierre-Henry Soria. All Rights Reserved.
  * @license        MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
- * @package        PH7 / App / System / Core / Form
  */
 
 namespace PH7;
@@ -13,7 +13,6 @@ namespace PH7;
 use PFBC\Element\Age;
 use PFBC\Element\Button;
 use PFBC\Element\Checkbox;
-use PFBC\Element\Email;
 use PFBC\Element\Hidden;
 use PFBC\Element\HTMLExternal;
 use PFBC\Element\Select;
@@ -40,10 +39,10 @@ class SearchUserCoreForm
     private static $aOnlineOnly = [];
 
     /**
-     * @param int $iWidth Width of the form in pixel. If null, will be 100%
+     * @param int  $iWidth      Width of the form in pixel. If null, will be 100%
      * @param bool $bSetDefVals Set default values in the form fields, or not...
      *
-     * @return void HTML output.
+     * @return void HTML output
      */
     public static function quick($iWidth = null, $bSetDefVals = true)
     {
@@ -161,10 +160,10 @@ class SearchUserCoreForm
     }
 
     /**
-     * @param int $iWidth Width of the form in pixel. If null, will be 100%
+     * @param int  $iWidth      Width of the form in pixel. If null, will be 100%
      * @param bool $bSetDefVals Set default values in the form fields, or not...
      *
-     * @return void HTML output.
+     * @return void HTML output
      */
     public static function advanced($iWidth = null, $bSetDefVals = true)
     {
@@ -246,12 +245,6 @@ class SearchUserCoreForm
             )
         );
         $oForm->addElement(
-            new Email(
-                t('Email Address:'),
-                SearchQueryCore::EMAIL
-            )
-        );
-        $oForm->addElement(
             new Checkbox(
                 '',
                 SearchQueryCore::AVATAR,
@@ -280,8 +273,7 @@ class SearchUserCoreForm
                     SearchCoreModel::RATING => t('Top Rated'),
                     SearchCoreModel::USERNAME => t('Username'),
                     SearchCoreModel::FIRST_NAME => t('First Name'),
-                    SearchCoreModel::LAST_NAME => t('Last Name'),
-                    SearchCoreModel::EMAIL => t('Email')
+                    SearchCoreModel::LAST_NAME => t('Last Name')
                 ]
             )
         );
@@ -313,9 +305,6 @@ class SearchUserCoreForm
     /**
      * If a user is logged, get the relative 'user_sex' and 'match_sex' for better and more intuitive search.
      *
-     * @param UserCoreModel $oUserModel
-     * @param Session $oSession
-     *
      * @return array The 'user_sex' and 'match_sex'
      */
     protected static function getGenderVals(UserCoreModel $oUserModel, Session $oSession)
@@ -338,10 +327,7 @@ class SearchUserCoreForm
     /**
      * If a user is logged, get "approximately" the relative age for better and more intuitive searches.
      *
-     * @param UserCoreModel $oUserModel
-     * @param Session $oSession
-     *
-     * @return array 'min_age' and 'max_age' which is the approximately age the user is looking for.
+     * @return array 'min_age' and 'max_age' which is the approximately age the user is looking for
      */
     protected static function getAgeVals(UserCoreModel $oUserModel, Session $oSession)
     {
@@ -366,9 +352,9 @@ class SearchUserCoreForm
      */
     protected static function setAttrVals()
     {
-        $oHttpRequest = new HttpRequest;
-        $oSession = new Session;
-        $oUserModel = new UserCoreModel;
+        $oHttpRequest = new HttpRequest();
+        $oSession = new Session();
+        $oUserModel = new UserCoreModel();
 
         if ($oHttpRequest->getExists(SearchQueryCore::MATCH_SEX)) {
             self::$aSexOption += ['value' => $oHttpRequest->get(SearchQueryCore::MATCH_SEX)];
