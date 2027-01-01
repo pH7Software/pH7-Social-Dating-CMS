@@ -122,6 +122,8 @@ class UserCore
             $oFile->deleteDir(PH7_PATH_PUBLIC_DATA_SYS_MOD . 'user/background/' . PH7_IMG . $sSafeUsername);
             $oFile->deleteDir(PH7_PATH_PUBLIC_DATA_SYS_MOD . 'picture/' . PH7_IMG . $sSafeUsername);
             $oFile->deleteDir(PH7_PATH_PUBLIC_DATA_SYS_MOD . 'video/file/' . $sSafeUsername);
+            $oFile->deleteDir(PH7_PATH_DATA . 'media/picture/' . $sSafeUsername);
+            $oFile->deleteDir(PH7_PATH_DATA . 'media/video/' . $sSafeUsername);
             $oFile->deleteDir(PH7_PATH_PUBLIC_DATA_SYS_MOD . 'note/' . PH7_IMG . $sSafeUsername);
             unset($oFile);
         }

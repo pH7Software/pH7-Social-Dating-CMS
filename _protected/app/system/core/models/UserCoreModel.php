@@ -1221,13 +1221,14 @@ class UserCoreModel extends Model
         $sSqlLimit = (!$bCount || $bLimit) ? 'LIMIT :offset, :limit' : '';
         $sSqlSelect = !$bCount ? '*' : 'COUNT(m.profileId)';
 
-        $sSqlCity = !empty($sCity) ? 'AND (city LIKE :city)' : '';
+        $sSqlCity = !empty($sCity) ? 'AND (city LIKE :city ESCAPE \'!\')' : '';
 
         $rStmt = Db::getInstance()->prepare(
-            'SELECT ' . $sSqlSelect . ' FROM' . Db::prefix(DbTableName::MEMBER) . 'AS m LEFT JOIN' . Db::prefix(DbTableName::MEMBER_INFO) . 'AS i USING(profileId)
+            'SELECT ' . $sSqlSelect . ' FROM' . Db::prefix(DbTableName::MEMBER) . 'AS m LEFT JOIN' . Db::prefix(DbTableName::MEMBER_INFO) . 'AS i USING(profileId) INNER JOIN' .
+            Db::prefix(DbTableName::MEMBER_PRIVACY) . 'AS p USING(profileId)
             WHERE (username <> :ghostUsername) AND (country = :country) ' . $sSqlCity . ' AND (username IS NOT NULL)
             AND (firstName IS NOT NULL) AND (sex IS NOT NULL) AND (matchSex IS NOT NULL) AND (country IS NOT NULL)
-            AND (city IS NOT NULL) AND (groupId <> :visitorGroup) AND (groupId <> :pendingGroup) AND (ban = 0)' . $sOrder . $sSqlLimit
+            AND (city IS NOT NULL) AND (p.searchProfile = \'' . PrivacyCore::YES . '\') AND (groupId <> :visitorGroup) AND (groupId <> :pendingGroup) AND (ban = 0)' . $sOrder . $sSqlLimit
         );
 
         $rStmt->bindValue(':ghostUsername', PH7_GHOST_USERNAME, \PDO::PARAM_STR);
@@ -1237,7 +1238,7 @@ class UserCoreModel extends Model
         $rStmt->bindParam(':country', $sCountryCode, \PDO::PARAM_STR, 2);
 
         if (!empty($sCity)) {
-            $rStmt->bindValue(':city', '%' . $sCity . '%', \PDO::PARAM_STR);
+            $rStmt->bindValue(':city', '%' . SearchCoreModel::escapeLikeWildcards($sCity) . '%', \PDO::PARAM_STR);
         }
 
         if (!$bCount || $bLimit) {

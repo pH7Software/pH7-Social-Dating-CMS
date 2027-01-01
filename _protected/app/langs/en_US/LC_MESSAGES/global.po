@@ -7674,6 +7674,10 @@ msgstr ""
 msgid "Only me."
 msgstr ""
 
+#: _protected/app/system/modules/user/forms/PrivacyForm.php
+msgid "This setting also controls who can view your photo and video albums and media."
+msgstr ""
+
 #: _protected/app/system/modules/user/forms/PrivacyForm.php:52
 msgid "Web search engine:"
 msgstr ""

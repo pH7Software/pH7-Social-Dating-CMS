@@ -1,9 +1,9 @@
 <?php
+
 /**
  * @author         Pierre-Henry Soria <hello@ph7builder.com>
  * @copyright      (c) 2012-2019, Pierre-Henry Soria. All Rights Reserved.
  * @license        MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
- * @package        PH7 / App / System / Module / User / Form
  */
 
 namespace PH7;
@@ -22,8 +22,8 @@ class PrivacyForm
 {
     public static function display()
     {
-        $oUserModel = new UserCoreModel;
-        $iProfileId = (int)(new Session)->get('member_id');
+        $oUserModel = new UserCoreModel();
+        $iProfileId = (int)(new Session())->get('member_id');
 
         if (isset($_POST['submit_privacy_account'])) {
             if (\PFBC\Form::isValid('form_privacy_account')) {
@@ -55,6 +55,7 @@ class PrivacyForm
                 ]
             )
         );
+        $oForm->addElement(new HTMLExternal('<p>' . t('This setting also controls who can view your photo and video albums and media.') . '</p>'));
         $oForm->addElement(new HTMLExternal('<h3><u>' . t('Web search engine:') . '</u></h3>'));
         $oForm->addElement(
             new Radio(
@@ -105,7 +106,7 @@ class PrivacyForm
             )
         );
         $oForm->addElement(new HTMLExternal('<script>$(function(){ init_status() });</script>'));
-        $oForm->addElement(new Button);
+        $oForm->addElement(new Button());
         $oForm->render();
     }
 }

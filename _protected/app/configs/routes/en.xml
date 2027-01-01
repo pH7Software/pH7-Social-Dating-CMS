@@ -51,6 +51,7 @@
 
     <!-- Picture -->
       <route url="photo-gallery" path="system/modules" module="picture" controller="main" action="index" />
+      <route url="picture/media/([a-zA-Z0-9_-]+)/([0-9]+)/([^/]+)" path="system/modules" module="picture" controller="main" action="media" vars="username,album_id,filename" />
 
       <route url="user/add-album" path="system/modules" module="picture" controller="main" action="addalbum" />
       <route url="user/add-photo/?([0-9]+)?" path="system/modules" module="picture" controller="main" action="addphoto" vars="album_id" />
@@ -62,6 +63,7 @@
 
     <!-- Video -->
       <route url="video" path="system/modules" module="video" controller="main" action="index" />
+      <route url="video/media/([a-zA-Z0-9_-]+)/([0-9]+)/([^/]+)" path="system/modules" module="video" controller="main" action="media" vars="username,album_id,filename" />
 
       <route url="video/add-album" path="system/modules" module="video" controller="main" action="addalbum" />
       <route url="video/add-video/?([0-9]+)?" path="system/modules" module="video" controller="main" action="addvideo" vars="album_id" />

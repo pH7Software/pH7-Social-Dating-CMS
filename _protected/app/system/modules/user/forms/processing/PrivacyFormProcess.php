@@ -1,9 +1,9 @@
 <?php
+
 /**
  * @author         Pierre-Henry Soria <hello@ph7builder.com>
  * @copyright      (c) 2012-2019, Pierre-Henry Soria. All Rights Reserved.
  * @license        MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
- * @package        PH7 / App / System / Module / User / Form / Processing
  */
 
 namespace PH7;
@@ -16,7 +16,6 @@ class PrivacyFormProcess extends Form
 {
     /**
      * @param int $iProfileId
-     * @param UserCoreModel $oUserModel
      */
     public function __construct($iProfileId, UserCoreModel $oUserModel)
     {
@@ -50,8 +49,11 @@ class PrivacyFormProcess extends Form
      */
     private function clearCache($iProfileId)
     {
-        (new Cache)
+        (new Cache())
             ->start(UserCoreModel::CACHE_GROUP, 'privacySetting' . $iProfileId, null)->clear()
             ->start(UserCoreModel::CACHE_GROUP, 'userStatus' . $iProfileId, null)->clear();
+
+        PictureCore::clearCache();
+        VideoCore::clearCache();
     }
 }

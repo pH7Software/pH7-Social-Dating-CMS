@@ -1,5 +1,6 @@
-<div class="col-md-11 col-sm-11 col-xs-12 col-md-offset-1 col-sm-offset-1" itemscope="itemscope"
-     itemtype="http://schema.org/Person">
+{if empty($error)}
+    <div class="col-md-11 col-sm-11 col-xs-12 col-md-offset-1 col-sm-offset-1" itemscope="itemscope"
+         itemtype="http://schema.org/Person">
 
     <div class="row">
         <div class="col-md-4 col-sm-3 col-xs-12 animated fadeInLeftBig">
@@ -244,3 +245,6 @@
         </div>
     </div>
 </div>
+{else}
+    <p class="center">{error}</p>
+{/if}
