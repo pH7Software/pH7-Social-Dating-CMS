@@ -16,9 +16,7 @@ defined('PH7') or exit('Restricted access');
 
 final class PageDna
 {
-    // Keep the project recognisable without tying detection to a release or build number.
-    public const GENERATOR_META = '<meta name="generator" content="'
-        . Kernel::SOFTWARE_NAME . ' (' . Kernel::SOFTWARE_WEBSITE . '/)" />';
+    private const GENERATOR_TEMPLATE = '{software_generator}';
 
     const COMMENT_PH7BUILDER = <<<COMMENT
         \n<!--
@@ -39,19 +37,35 @@ COMMENT;
     ];
 
     /**
+     * Identify the release family without publishing the patch or build number.
+     */
+    public static function generatorMeta(): string
+    {
+        return sprintf(
+            '<meta name="generator" content="%s %s (%s/)" />',
+            Kernel::SOFTWARE_NAME,
+            explode('.', Kernel::SOFTWARE_VERSION, 2)[0],
+            Kernel::SOFTWARE_WEBSITE
+        );
+    }
+
+    /**
      * Attribute the main document once at compile time, independently of theme settings.
      */
     public static function withGenerator(string $sLayout): string
     {
-        // Retire the bundled tag even in copied themes that commented it out.
+        // Reinsert the tag in the head even if a copied layout commented it out.
+        $sTag = '  ' . self::GENERATOR_TEMPLATE . "\n  ";
         $sLayout = str_replace(
-            '<meta name="generator" content="{software_name}, v{software_version}" />',
+            [
+                '<meta name="generator" content="{software_name}, v{software_version}" />',
+                '<meta name="generator" content="{software_name} ({software_url}/)" />',
+                $sTag,
+                self::GENERATOR_TEMPLATE,
+            ],
             '',
             $sLayout
         );
-        if (str_contains($sLayout, self::GENERATOR_META)) {
-            return $sLayout;
-        }
 
         // Opening tags can contain template expressions such as $config->values.
         $iHeadEnd = stripos($sLayout, '</head>');
@@ -59,7 +73,7 @@ COMMENT;
             return $sLayout;
         }
 
-        return substr_replace($sLayout, '  ' . self::GENERATOR_META . "\n  ", $iHeadEnd, 0);
+        return substr_replace($sLayout, $sTag, $iHeadEnd, 0);
     }
 
     /**

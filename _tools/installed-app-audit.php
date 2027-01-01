@@ -144,9 +144,10 @@ function auditPage(
 
     if ($sName === 'homepage') {
         $oHome = htmlXPath($aResponse['body']);
+        $sMajor = explode('.', requiredEnvironment('PH7_RELEASE_VERSION'), 2)[0];
         $sGenerator = '/html/head/meta[@name="generator"]';
         if ($oHome->query($sGenerator)->length !== 1
-            || $oHome->evaluate('string(' . $sGenerator . '/@content)') !== 'pH7Builder (https://ph7builder.com/)'
+            || $oHome->evaluate('string(' . $sGenerator . '/@content)') !== "pH7Builder $sMajor (https://ph7builder.com/)"
         ) {
             fail('The homepage must identify pH7Builder and its project URL exactly once in the head.');
         }
