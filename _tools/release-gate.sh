@@ -73,7 +73,13 @@ run_step() {
     local sDescription="$1"
     shift
     printf '\n==> %s\n' "$sDescription"
-    "$@"
+    if ! "$@"; then
+        if [[ -n "${server_pid:-}" && -f "$WORK_DIRECTORY/php-server.log" ]]; then
+            printf '\n==> PHP server log after failed step\n' >&2
+            tail -n 500 "$WORK_DIRECTORY/php-server.log" >&2
+        fi
+        return 1
+    fi
 }
 
 install_locked_dependencies() {

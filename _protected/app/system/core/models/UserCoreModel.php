@@ -54,6 +54,9 @@ class UserCoreModel extends Model
     /** @var string */
     protected $iProfileId;
 
+    /** @var array<string, bool> Account status is cached only for the current PHP request. */
+    private static array $aAuthenticationStatusCache = [];
+
     public function __construct()
     {
         parent::__construct();
@@ -136,6 +139,77 @@ class UserCoreModel extends Model
         }
 
         return true;
+    }
+
+    /**
+     * Check the live account record used by an existing authentication session.
+     */
+    public static function isAccountEligibleForAuthentication(int $iProfileId, string $sTable = DbTableName::MEMBER): bool
+    {
+        self::assertAuthenticationTable($sTable);
+
+        $sCacheKey = $sTable . ':' . $iProfileId;
+        if (array_key_exists($sCacheKey, self::$aAuthenticationStatusCache)) {
+            return self::$aAuthenticationStatusCache[$sCacheKey];
+        }
+
+        $sFields = $sTable === DbTableName::ADMIN ? 'ban' : 'active, ban';
+        $rStmt = Db::getInstance()->prepare(
+            'SELECT ' . $sFields . ' FROM' . Db::prefix($sTable) . 'WHERE profileId = :profileId LIMIT 1'
+        );
+        $rStmt->bindValue(':profileId', $iProfileId, \PDO::PARAM_INT);
+        $rStmt->execute();
+        $oProfile = $rStmt->fetch(\PDO::FETCH_OBJ);
+        Db::free($rStmt);
+
+        return self::$aAuthenticationStatusCache[$sCacheKey] = self::isProfileEligibleForAuthentication(
+            $oProfile ?: null,
+            $sTable
+        );
+    }
+
+    /**
+     * Read an uncached profile record for authentication restoration.
+     */
+    public function readProfileForAuthentication(int $iProfileId, string $sTable = DbTableName::MEMBER): \stdClass|false
+    {
+        self::assertAuthenticationTable($sTable);
+
+        $rStmt = Db::getInstance()->prepare(
+            'SELECT * FROM' . Db::prefix($sTable) . 'WHERE profileId = :profileId LIMIT 1'
+        );
+        $rStmt->bindValue(':profileId', $iProfileId, \PDO::PARAM_INT);
+        $rStmt->execute();
+        $oProfile = $rStmt->fetch(\PDO::FETCH_OBJ);
+        Db::free($rStmt);
+
+        return $oProfile ?: false;
+    }
+
+    /**
+     * Determine whether a freshly loaded account may authenticate.
+     */
+    public static function isProfileEligibleForAuthentication(?\stdClass $oProfile, string $sTable): bool
+    {
+        if (
+            !in_array($sTable, [DbTableName::ADMIN, DbTableName::MEMBER, DbTableName::AFFILIATE], true)
+            || $oProfile === null
+            || !isset($oProfile->ban)
+            || (int)$oProfile->ban !== 0
+        ) {
+            return false;
+        }
+
+        return $sTable === DbTableName::ADMIN
+            || (isset($oProfile->active) && (int)$oProfile->active === RegistrationCore::NO_ACTIVATION);
+    }
+
+    /**
+     * Invalidate the request-local authentication status after an account change.
+     */
+    public static function clearAuthenticationStatusCache(string $sTable, int $iProfileId): void
+    {
+        unset(self::$aAuthenticationStatusCache[$sTable . ':' . $iProfileId]);
     }
 
     /**
@@ -349,38 +423,36 @@ class UserCoreModel extends Model
         $iLimit = (int)$iLimit;
 
         $bIsKeyword = !empty($aParams[SearchQueryCore::KEYWORD]) && Str::noSpaces($aParams[SearchQueryCore::KEYWORD]);
-        $bIsMail = !empty($aParams[SearchQueryCore::EMAIL]) && Str::noSpaces($aParams[SearchQueryCore::EMAIL]);
-        $bIsFirstName = !$bIsMail && !empty($aParams[SearchQueryCore::FIRST_NAME]) && Str::noSpaces($aParams[SearchQueryCore::FIRST_NAME]);
-        $bIsMiddleName = !$bIsMail && !empty($aParams[SearchQueryCore::MIDDLE_NAME]) && Str::noSpaces($aParams[SearchQueryCore::MIDDLE_NAME]);
-        $bIsLastName = !$bIsMail && !empty($aParams[SearchQueryCore::LAST_NAME]) && Str::noSpaces($aParams[SearchQueryCore::LAST_NAME]);
-        $bIsSingleAge = !$bIsMail && !empty($aParams[SearchQueryCore::AGE]);
-        $bIsAge = !$bIsMail && empty($aParams[SearchQueryCore::AGE]) && !empty($aParams[SearchQueryCore::MIN_AGE]) && !empty($aParams[SearchQueryCore::MAX_AGE]);
-        $bIsHeight = !$bIsMail && !empty($aParams[SearchQueryCore::HEIGHT]);
-        $bIsWeight = !$bIsMail && !empty($aParams[SearchQueryCore::WEIGHT]);
-        $bIsCountry = !$bIsMail && !empty($aParams[SearchQueryCore::COUNTRY]) && Str::noSpaces($aParams[SearchQueryCore::COUNTRY]);
-        $bIsCity = !$bIsMail && !empty($aParams[SearchQueryCore::CITY]) && Str::noSpaces($aParams[SearchQueryCore::CITY]);
-        $bIsState = !$bIsMail && !empty($aParams[SearchQueryCore::STATE]) && Str::noSpaces($aParams[SearchQueryCore::STATE]);
-        $bIsZipCode = !$bIsMail && !empty($aParams[SearchQueryCore::ZIP_CODE]) && Str::noSpaces($aParams[SearchQueryCore::ZIP_CODE]);
-        $bIsSex = !$bIsMail && !empty($aParams[SearchQueryCore::SEX]) && is_array($aParams[SearchQueryCore::SEX]);
-        $bIsMatchSex = !$bIsMail && !empty($aParams[SearchQueryCore::MATCH_SEX]);
-        $bIsOnline = !$bIsMail && !empty($aParams[SearchQueryCore::ONLINE]);
-        $bIsAvatar = !$bIsMail && !empty($aParams[SearchQueryCore::AVATAR]);
-        $bHideUserLogged = !$bIsMail && !empty($this->iProfileId);
+        $bIsFirstName = !empty($aParams[SearchQueryCore::FIRST_NAME]) && Str::noSpaces($aParams[SearchQueryCore::FIRST_NAME]);
+        $bIsMiddleName = !empty($aParams[SearchQueryCore::MIDDLE_NAME]) && Str::noSpaces($aParams[SearchQueryCore::MIDDLE_NAME]);
+        $bIsLastName = !empty($aParams[SearchQueryCore::LAST_NAME]) && Str::noSpaces($aParams[SearchQueryCore::LAST_NAME]);
+        $bIsSingleAge = !empty($aParams[SearchQueryCore::AGE]);
+        $bIsAge = empty($aParams[SearchQueryCore::AGE]) && !empty($aParams[SearchQueryCore::MIN_AGE]) && !empty($aParams[SearchQueryCore::MAX_AGE]);
+        $bIsHeight = !empty($aParams[SearchQueryCore::HEIGHT]);
+        $bIsWeight = !empty($aParams[SearchQueryCore::WEIGHT]);
+        $bIsCountry = !empty($aParams[SearchQueryCore::COUNTRY]) && Str::noSpaces($aParams[SearchQueryCore::COUNTRY]);
+        $bIsCity = !empty($aParams[SearchQueryCore::CITY]) && Str::noSpaces($aParams[SearchQueryCore::CITY]);
+        $bIsState = !empty($aParams[SearchQueryCore::STATE]) && Str::noSpaces($aParams[SearchQueryCore::STATE]);
+        $bIsZipCode = !empty($aParams[SearchQueryCore::ZIP_CODE]) && Str::noSpaces($aParams[SearchQueryCore::ZIP_CODE]);
+        $bIsSex = !empty($aParams[SearchQueryCore::SEX]) && is_array($aParams[SearchQueryCore::SEX]);
+        $bIsMatchSex = !empty($aParams[SearchQueryCore::MATCH_SEX]);
+        $bIsOnline = !empty($aParams[SearchQueryCore::ONLINE]);
+        $bIsAvatar = !empty($aParams[SearchQueryCore::AVATAR]);
+        $bHideUserLogged = !empty($this->iProfileId);
 
         $sSqlLimit = !$bCount ? 'LIMIT :offset, :limit' : '';
         $sSqlSelect = !$bCount ? '*' : 'COUNT(m.profileId)';
-        $sSqlFirstName = $bIsFirstName ? ' AND LOWER(firstName) LIKE LOWER(:firstName)' : '';
-        $sSqlMiddleName = $bIsMiddleName ? ' AND LOWER(middleName) LIKE LOWER(:middleName)' : '';
-        $sSqlLastName = $bIsLastName ? ' AND LOWER(lastName) LIKE LOWER(:lastName)' : '';
-        $sSqlSingleAge = $bIsSingleAge ? ' AND birthDate LIKE :birthDate ' : '';
+        $sSqlFirstName = $bIsFirstName ? ' AND LOWER(firstName) LIKE LOWER(:firstName) ESCAPE \'!\'' : '';
+        $sSqlMiddleName = $bIsMiddleName ? ' AND LOWER(middleName) LIKE LOWER(:middleName) ESCAPE \'!\'' : '';
+        $sSqlLastName = $bIsLastName ? ' AND LOWER(lastName) LIKE LOWER(:lastName) ESCAPE \'!\'' : '';
+        $sSqlSingleAge = $bIsSingleAge ? ' AND birthDate LIKE :birthDate ESCAPE \'!\' ' : '';
         $sSqlAge = $bIsAge ? ' AND birthDate BETWEEN DATE_SUB(\'' . $this->sCurrentDate . '\', INTERVAL :maxAge YEAR) AND DATE_SUB(\'' . $this->sCurrentDate . '\', INTERVAL :minAge YEAR) ' : '';
         $sSqlHeight = $bIsHeight ? ' AND height = :height ' : '';
         $sSqlWeight = $bIsWeight ? ' AND weight = :weight ' : '';
         $sSqlCountry = $bIsCountry ? ' AND country = :country ' : '';
-        $sSqlCity = $bIsCity ? ' AND LOWER(city) LIKE LOWER(:city) ' : '';
-        $sSqlState = $bIsState ? ' AND LOWER(state) LIKE LOWER(:state) ' : '';
-        $sSqlZipCode = $bIsZipCode ? ' AND LOWER(zipCode) LIKE LOWER(:zipCode) ' : '';
-        $sSqlEmail = $bIsMail ? ' AND email LIKE :email ' : '';
+        $sSqlCity = $bIsCity ? ' AND LOWER(city) LIKE LOWER(:city) ESCAPE \'!\' ' : '';
+        $sSqlState = $bIsState ? ' AND LOWER(state) LIKE LOWER(:state) ESCAPE \'!\' ' : '';
+        $sSqlZipCode = $bIsZipCode ? ' AND LOWER(zipCode) LIKE LOWER(:zipCode) ESCAPE \'!\' ' : '';
         $sSqlOnline = $bIsOnline ? ' AND userStatus = :userStatus AND lastActivity > DATE_SUB(\'' . $this->sCurrentDate . '\', INTERVAL ' . DbConfig::getSetting('userTimeout') . ' MINUTE) ' : '';
         $sSqlAvatar = $bIsAvatar ? $this->getUserWithAvatarOnlySql() : '';
         $sSqlHideLoggedProfile = $bHideUserLogged ? ' AND (m.profileId <> :profileId)' : '';
@@ -394,6 +466,9 @@ class UserCoreModel extends Model
         if (empty($aParams[SearchQueryCore::ORDER])) {
             $aParams[SearchQueryCore::ORDER] = SearchCoreModel::LATEST; // Default is "ORDER BY joinDate"
         }
+        if ($aParams[SearchQueryCore::ORDER] === SearchCoreModel::EMAIL) {
+            $aParams[SearchQueryCore::ORDER] = SearchCoreModel::LATEST;
+        }
         if (empty($aParams[SearchQueryCore::SORT])) {
             $aParams[SearchQueryCore::SORT] = SearchCoreModel::DESC; // Default is "descending"
         }
@@ -404,13 +479,13 @@ class UserCoreModel extends Model
 
         if ($bIsKeyword) {
             $sSqlQuery .= ' AND (
-                LOWER(username) LIKE LOWER(:keyword) OR LOWER(firstName) LIKE LOWER(:keyword) OR LOWER(lastName) LIKE LOWER(:keyword)
-                OR LOWER(city) LIKE LOWER(:keyword) OR LOWER(state) LIKE LOWER(:keyword) OR LOWER(zipCode) LIKE LOWER(:keyword)
-                OR sex LIKE :keyword OR LOWER(punchline) LIKE LOWER(:keyword) OR email LIKE :keyword
+                LOWER(username) LIKE LOWER(:keyword) ESCAPE \'!\' OR LOWER(firstName) LIKE LOWER(:keyword) ESCAPE \'!\' OR LOWER(lastName) LIKE LOWER(:keyword) ESCAPE \'!\'
+                OR LOWER(city) LIKE LOWER(:keyword) ESCAPE \'!\' OR LOWER(state) LIKE LOWER(:keyword) ESCAPE \'!\' OR LOWER(zipCode) LIKE LOWER(:keyword) ESCAPE \'!\'
+                OR sex LIKE :keyword ESCAPE \'!\' OR LOWER(punchline) LIKE LOWER(:keyword) ESCAPE \'!\'
             )';
         } else {
             $sSqlQuery .= $sSqlHideLoggedProfile . $sSqlFirstName . $sSqlMiddleName . $sSqlLastName . $sSqlMatchSex . $sSqlSex . $sSqlSingleAge . $sSqlAge . $sSqlCountry . $sSqlCity . $sSqlState .
-            $sSqlZipCode . $sSqlHeight . $sSqlWeight . $sSqlEmail . $sSqlOnline . $sSqlAvatar;
+            $sSqlZipCode . $sSqlHeight . $sSqlWeight . $sSqlOnline . $sSqlAvatar;
         }
 
         $rStmt = Db::getInstance()->prepare($sSqlQuery . $sSqlOrder . $sSqlLimit);
@@ -420,22 +495,22 @@ class UserCoreModel extends Model
         $rStmt->bindValue(':pendingGroup', self::PENDING_GROUP, \PDO::PARAM_INT);
 
         if ($bIsKeyword) {
-            $rStmt->bindValue(':keyword', '%' . $aParams[SearchQueryCore::KEYWORD] . '%', \PDO::PARAM_STR);
+            $rStmt->bindValue(':keyword', '%' . SearchCoreModel::escapeLikeWildcards($aParams[SearchQueryCore::KEYWORD]) . '%', \PDO::PARAM_STR);
         } else {
             if ($bIsMatchSex) {
                 $rStmt->bindValue(':matchSex', $aParams[SearchQueryCore::MATCH_SEX], \PDO::PARAM_STR);
             }
             if ($bIsFirstName) {
-                $rStmt->bindValue(':firstName', '%' . $aParams[SearchQueryCore::FIRST_NAME] . '%', \PDO::PARAM_STR);
+                $rStmt->bindValue(':firstName', '%' . SearchCoreModel::escapeLikeWildcards($aParams[SearchQueryCore::FIRST_NAME]) . '%', \PDO::PARAM_STR);
             }
             if ($bIsMiddleName) {
-                $rStmt->bindValue(':middleName', '%' . $aParams[SearchQueryCore::MIDDLE_NAME] . '%', \PDO::PARAM_STR);
+                $rStmt->bindValue(':middleName', '%' . SearchCoreModel::escapeLikeWildcards($aParams[SearchQueryCore::MIDDLE_NAME]) . '%', \PDO::PARAM_STR);
             }
             if ($bIsLastName) {
-                $rStmt->bindValue(':lastName', '%' . $aParams[SearchQueryCore::LAST_NAME] . '%', \PDO::PARAM_STR);
+                $rStmt->bindValue(':lastName', '%' . SearchCoreModel::escapeLikeWildcards($aParams[SearchQueryCore::LAST_NAME]) . '%', \PDO::PARAM_STR);
             }
             if ($bIsSingleAge) {
-                $rStmt->bindValue(':birthDate', '%' . $aParams[SearchQueryCore::AGE] . '%', \PDO::PARAM_STR);
+                $rStmt->bindValue(':birthDate', '%' . SearchCoreModel::escapeLikeWildcards($aParams[SearchQueryCore::AGE]) . '%', \PDO::PARAM_STR);
             }
             if ($bIsAge) {
                 $rStmt->bindValue(':minAge', $aParams[SearchQueryCore::MIN_AGE], \PDO::PARAM_INT);
@@ -451,16 +526,13 @@ class UserCoreModel extends Model
                 $rStmt->bindParam(':country', $aParams[SearchQueryCore::COUNTRY], \PDO::PARAM_STR, 2);
             }
             if ($bIsCity) {
-                $rStmt->bindValue(':city', '%' . str_replace('-', ' ', $aParams[SearchQueryCore::CITY]) . '%', \PDO::PARAM_STR);
+                $rStmt->bindValue(':city', '%' . SearchCoreModel::escapeLikeWildcards(str_replace('-', ' ', $aParams[SearchQueryCore::CITY])) . '%', \PDO::PARAM_STR);
             }
             if ($bIsState) {
-                $rStmt->bindValue(':state', '%' . str_replace('-', ' ', $aParams[SearchQueryCore::STATE]) . '%', \PDO::PARAM_STR);
+                $rStmt->bindValue(':state', '%' . SearchCoreModel::escapeLikeWildcards(str_replace('-', ' ', $aParams[SearchQueryCore::STATE])) . '%', \PDO::PARAM_STR);
             }
             if ($bIsZipCode) {
-                $rStmt->bindValue(':zipCode', '%' . $aParams[SearchQueryCore::ZIP_CODE] . '%', \PDO::PARAM_STR);
-            }
-            if ($bIsMail) {
-                $rStmt->bindValue(':email', '%' . $aParams[SearchQueryCore::EMAIL] . '%', \PDO::PARAM_STR);
+                $rStmt->bindValue(':zipCode', '%' . SearchCoreModel::escapeLikeWildcards($aParams[SearchQueryCore::ZIP_CODE]) . '%', \PDO::PARAM_STR);
             }
             if ($bIsOnline) {
                 $rStmt->bindValue(':userStatus', self::ONLINE_STATUS, \PDO::PARAM_INT);
@@ -1048,6 +1120,7 @@ class UserCoreModel extends Model
         $oDb->exec('DELETE FROM' . Db::prefix(DbTableName::MEMBER) . 'WHERE profileId = ' . $iProfileId . ' LIMIT 1');
 
         unset($oDb); // Destruction of the object
+        self::clearAuthenticationStatusCache(DbTableName::MEMBER, $iProfileId);
     }
 
     /**
@@ -1146,13 +1219,14 @@ class UserCoreModel extends Model
         $sSqlLimit = (!$bCount || $bLimit) ? 'LIMIT :offset, :limit' : '';
         $sSqlSelect = !$bCount ? '*' : 'COUNT(m.profileId)';
 
-        $sSqlCity = !empty($sCity) ? 'AND (city LIKE :city)' : '';
+        $sSqlCity = !empty($sCity) ? 'AND (city LIKE :city ESCAPE \'!\')' : '';
 
         $rStmt = Db::getInstance()->prepare(
-            'SELECT ' . $sSqlSelect . ' FROM' . Db::prefix(DbTableName::MEMBER) . 'AS m LEFT JOIN' . Db::prefix(DbTableName::MEMBER_INFO) . 'AS i USING(profileId)
+            'SELECT ' . $sSqlSelect . ' FROM' . Db::prefix(DbTableName::MEMBER) . 'AS m LEFT JOIN' . Db::prefix(DbTableName::MEMBER_INFO) . 'AS i USING(profileId) INNER JOIN' .
+            Db::prefix(DbTableName::MEMBER_PRIVACY) . 'AS p USING(profileId)
             WHERE (username <> :ghostUsername) AND (country = :country) ' . $sSqlCity . ' AND (username IS NOT NULL)
             AND (firstName IS NOT NULL) AND (sex IS NOT NULL) AND (matchSex IS NOT NULL) AND (country IS NOT NULL)
-            AND (city IS NOT NULL) AND (groupId <> :visitorGroup) AND (groupId <> :pendingGroup) AND (ban = 0)' . $sOrder . $sSqlLimit
+            AND (city IS NOT NULL) AND (p.searchProfile = \'' . PrivacyCore::YES . '\') AND (groupId <> :visitorGroup) AND (groupId <> :pendingGroup) AND (ban = 0)' . $sOrder . $sSqlLimit
         );
 
         $rStmt->bindValue(':ghostUsername', PH7_GHOST_USERNAME, \PDO::PARAM_STR);
@@ -1162,7 +1236,7 @@ class UserCoreModel extends Model
         $rStmt->bindParam(':country', $sCountryCode, \PDO::PARAM_STR, 2);
 
         if (!empty($sCity)) {
-            $rStmt->bindValue(':city', '%' . $sCity . '%', \PDO::PARAM_STR);
+            $rStmt->bindValue(':city', '%' . SearchCoreModel::escapeLikeWildcards($sCity) . '%', \PDO::PARAM_STR);
         }
 
         if (!$bCount || $bLimit) {
@@ -1672,6 +1746,13 @@ class UserCoreModel extends Model
             $this->setKeyId('0');
 
             throw $oException;
+        }
+    }
+
+    private static function assertAuthenticationTable(string $sTable): void
+    {
+        if (!in_array($sTable, [DbTableName::ADMIN, DbTableName::MEMBER, DbTableName::AFFILIATE], true)) {
+            throw new \InvalidArgumentException('Unsupported account table for authentication.');
         }
     }
 

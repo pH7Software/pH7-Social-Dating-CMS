@@ -23,10 +23,14 @@ class PictureCore
             return false;
         }
 
-        $sAlbumPath = PH7_PATH_PUBLIC_DATA_SYS_MOD .
+        $sAlbumPath = ProtectedMediaCore::getDirectory('picture', $sSafeUsername, $iAlbumId);
+        $sLegacyAlbumPath = PH7_PATH_PUBLIC_DATA_SYS_MOD .
             'picture/img/' . $sSafeUsername . PH7_DS . $iAlbumId . PH7_DS;
 
-        return $oFile->deleteDir($sAlbumPath);
+        $bDeletedProtectedAlbum = $oFile->deleteDir($sAlbumPath);
+        $bDeletedLegacyAlbum = $oFile->deleteDir($sLegacyAlbumPath);
+
+        return $bDeletedProtectedAlbum || $bDeletedLegacyAlbum;
     }
 
     /**
@@ -54,17 +58,21 @@ class PictureCore
             return;
         }
 
-        $sDir = PH7_PATH_PUBLIC_DATA_SYS_MOD . 'picture/img/' . $sSafeUsername . PH7_DS . $iAlbumId . PH7_DS;
-
-        /** Array to the new format (>= PHP5.4) **/
-        $aFiles = [
-            $sDir . $sSafePictureLink, // Original
-            $sDir . str_replace('original', '400', $sSafePictureLink),
-            $sDir . str_replace('original', '600', $sSafePictureLink),
-            $sDir . str_replace('original', '800', $sSafePictureLink),
-            $sDir . str_replace('original', '1000', $sSafePictureLink),
-            $sDir . str_replace('original', '1200', $sSafePictureLink)
+        $aDirectories = [
+            ProtectedMediaCore::getDirectory('picture', $sSafeUsername, $iAlbumId),
+            PH7_PATH_PUBLIC_DATA_SYS_MOD . 'picture/img/' . $sSafeUsername . PH7_DS . $iAlbumId . PH7_DS
         ];
+        $aFiles = [];
+        foreach ($aDirectories as $sDirectory) {
+            $aFiles = array_merge($aFiles, [
+                $sDirectory . $sSafePictureLink,
+                $sDirectory . str_replace('original', '400', $sSafePictureLink),
+                $sDirectory . str_replace('original', '600', $sSafePictureLink),
+                $sDirectory . str_replace('original', '800', $sSafePictureLink),
+                $sDirectory . str_replace('original', '1000', $sSafePictureLink),
+                $sDirectory . str_replace('original', '1200', $sSafePictureLink)
+            ]);
+        }
 
         (new File())->deleteFile($aFiles);
         unset($aFiles);

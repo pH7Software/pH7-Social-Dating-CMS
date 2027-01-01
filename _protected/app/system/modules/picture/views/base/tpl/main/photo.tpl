@@ -2,8 +2,8 @@
     {if empty($error)}
         <h2>{% escape(Framework\Security\Ban\Ban::filterWord($picture->title)) %}</h2>
         <div class="picture_block">
-            <a href="{url_data_sys_mod}picture/img/{% $picture->username %}/{% $picture->albumId %}/{% str_replace('original', 1200, $picture->file) %}" title="{% $str->escapeAttribute($picture->title) %}" data-popup="image">
-                <img src="{url_data_sys_mod}picture/img/{% $picture->username %}/{% $picture->albumId %}/{% str_replace('original', '600', $picture->file) %}" alt="{% $str->escapeAttribute($picture->title) %}" title="{% $str->escapeAttribute($picture->title) %}" class="thumb" />
+            <a href="{{ $design->url('picture','main','media', "$picture->username,$picture->albumId," . str_replace('original', '1200', $picture->file)) }}" title="{% $str->escapeAttribute($picture->title) %}" data-popup="image">
+                <img src="{{ $design->url('picture','main','media', "$picture->username,$picture->albumId," . str_replace('original', '600', $picture->file)) }}" alt="{% $str->escapeAttribute($picture->title) %}" title="{% $str->escapeAttribute($picture->title) %}" class="thumb" />
             </a>
         </div>
 

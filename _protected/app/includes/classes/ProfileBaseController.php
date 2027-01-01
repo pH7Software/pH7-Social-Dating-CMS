@@ -113,7 +113,17 @@ abstract class ProfileBaseController extends Controller
         }
 
         $oUserPrivacyViews = $this->oUserModel->getPrivacySetting($this->iProfileId);
-        $sVisibility = $oUserPrivacyViews->privacyProfile ?? null;
+        if (!$oUserPrivacyViews instanceof stdClass
+            || !isset($oUserPrivacyViews->privacyProfile, $oUserPrivacyViews->searchProfile)) {
+            Http::setHeadersByCode(StatusCode::FORBIDDEN);
+            $this->view->page_title = t('Access Denied!');
+            $this->view->error_desc = t('Whoops! "%0%" profile is not available to you.', $this->str->escape($oUser->username));
+            $this->view->pOH_not_found = 1;
+
+            return false;
+        }
+
+        $sVisibility = $oUserPrivacyViews->privacyProfile;
 
         $bAllowed = match ($sVisibility) {
             PrivacyCore::ALL => true,
@@ -414,6 +424,14 @@ abstract class ProfileBaseController extends Controller
     {
         $oVisitor = new VisitorCore($this);
         $oVisitorPrivacyViews = $this->oUserModel->getPrivacySetting($this->iVisitorId);
+
+        if (!$oVisitorPrivacyViews instanceof stdClass
+            || !isset($oVisitorPrivacyViews->userSaveViews)
+            || !isset($oUserPrivacyViews->userSaveViews)) {
+            unset($oVisitor, $oVisitorPrivacyViews);
+
+            return;
+        }
 
         if ($oVisitor->isViewUpdateEligible($oUserPrivacyViews, $oVisitorPrivacyViews)) {
             $oVisitor->updateViews();

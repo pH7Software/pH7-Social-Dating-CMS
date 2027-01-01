@@ -4,7 +4,7 @@
             <div class="thumb_photo">
                 <p>
                     <a href="{{ $design->url('picture', 'main', 'albums', $album->username) }}">
-                        <img src="{url_data_sys_mod}picture/img/{% $album->username %}/{% $album->albumId %}/{% $album->thumb %}" alt="{% $str->escapeAttribute($album->name) %}" title="{% $str->escapeAttribute($album->name) %}" loading="lazy" decoding="async" />
+                        <img src="{{ $design->url('picture','main','media', "$album->username,$album->albumId,$album->thumb") }}" alt="{% $str->escapeAttribute($album->name) %}" title="{% $str->escapeAttribute($album->name) %}" loading="lazy" decoding="async" />
                     </a>
                 </p>
 

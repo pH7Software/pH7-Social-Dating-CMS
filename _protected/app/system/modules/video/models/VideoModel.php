@@ -1,21 +1,19 @@
 <?php
+
 /**
  * @author         Pierre-Henry Soria <hello@ph7builder.com>
  * @copyright      (c) 2012-2019, Pierre-Henry Soria. All Rights Reserved.
  * @license        MIT License; See LICENSE.md and COPYRIGHT.md in the root directory.
- * @package        PH7 / App / System / Module / Video / Model
  */
 
 namespace PH7;
 
-use PDO;
 use PH7\Framework\Mvc\Model\Engine\Db;
-use stdClass;
 
 class VideoModel extends VideoCoreModel
 {
     /**
-     * @param int $iProfileId
+     * @param int    $iProfileId
      * @param string $sTitle
      * @param string $sDescription
      * @param string $sThumb
@@ -29,19 +27,19 @@ class VideoModel extends VideoCoreModel
         $rStmt = Db::getInstance()->prepare('INSERT INTO' . Db::prefix(DbTableName::ALBUM_VIDEO) . '(profileId, name, description, thumb, createdDate, approved)
             VALUES (:profileId, :name, :description, :thumb, :createdDate, :approved)');
 
-        $rStmt->bindValue(':profileId', $iProfileId, PDO::PARAM_INT);
-        $rStmt->bindValue(':name', $sTitle, PDO::PARAM_STR);
-        $rStmt->bindValue(':description', $sDescription, PDO::PARAM_STR);
-        $rStmt->bindValue(':thumb', $sThumb, PDO::PARAM_STR);
-        $rStmt->bindValue(':createdDate', $sCreatedDate, PDO::PARAM_STR);
-        $rStmt->bindValue(':approved', $sApproved, PDO::PARAM_STR);
+        $rStmt->bindValue(':profileId', $iProfileId, \PDO::PARAM_INT);
+        $rStmt->bindValue(':name', $sTitle, \PDO::PARAM_STR);
+        $rStmt->bindValue(':description', $sDescription, \PDO::PARAM_STR);
+        $rStmt->bindValue(':thumb', $sThumb, \PDO::PARAM_STR);
+        $rStmt->bindValue(':createdDate', $sCreatedDate, \PDO::PARAM_STR);
+        $rStmt->bindValue(':approved', $sApproved, \PDO::PARAM_STR);
 
         return $rStmt->execute();
     }
 
     /**
-     * @param int $iProfileId
-     * @param int $iAlbumId
+     * @param int    $iProfileId
+     * @param int    $iAlbumId
      * @param string $sTitle
      * @param string $sDescription
      * @param string $sFile
@@ -57,15 +55,15 @@ class VideoModel extends VideoCoreModel
         $rStmt = Db::getInstance()->prepare('INSERT INTO' . Db::prefix(DbTableName::VIDEO) . '(profileId, albumId, title, description, file, thumb, duration, createdDate, approved)
             VALUES (:profileId, :albumId, :title, :description, :file, :thumb, :duration, :createdDate, :approved)');
 
-        $rStmt->bindValue(':profileId', $iProfileId, PDO::PARAM_INT);
-        $rStmt->bindValue(':albumId', $iAlbumId, PDO::PARAM_INT);
-        $rStmt->bindValue(':title', $sTitle, PDO::PARAM_STR);
-        $rStmt->bindValue(':description', $sDescription, PDO::PARAM_STR);
-        $rStmt->bindValue(':file', $sFile, PDO::PARAM_STR);
-        $rStmt->bindValue(':thumb', $sThumb, PDO::PARAM_STR);
-        $rStmt->bindValue(':duration', $sDuration, PDO::PARAM_STR);
-        $rStmt->bindValue(':createdDate', $sCreatedDate, PDO::PARAM_STR);
-        $rStmt->bindValue(':approved', $sApproved, PDO::PARAM_STR);
+        $rStmt->bindValue(':profileId', $iProfileId, \PDO::PARAM_INT);
+        $rStmt->bindValue(':albumId', $iAlbumId, \PDO::PARAM_INT);
+        $rStmt->bindValue(':title', $sTitle, \PDO::PARAM_STR);
+        $rStmt->bindValue(':description', $sDescription, \PDO::PARAM_STR);
+        $rStmt->bindValue(':file', $sFile, \PDO::PARAM_STR);
+        $rStmt->bindValue(':thumb', $sThumb, \PDO::PARAM_STR);
+        $rStmt->bindValue(':duration', $sDuration, \PDO::PARAM_STR);
+        $rStmt->bindValue(':createdDate', $sCreatedDate, \PDO::PARAM_STR);
+        $rStmt->bindValue(':approved', $sApproved, \PDO::PARAM_STR);
 
         return $rStmt->execute();
     }
@@ -82,8 +80,8 @@ class VideoModel extends VideoCoreModel
             'SELECT COUNT(albumId) FROM' . Db::prefix(DbTableName::ALBUM_VIDEO) .
             'WHERE profileId = :profileId AND albumId = :albumId'
         );
-        $rStmt->bindValue(':profileId', $iProfileId, PDO::PARAM_INT);
-        $rStmt->bindValue(':albumId', $iAlbumId, PDO::PARAM_INT);
+        $rStmt->bindValue(':profileId', $iProfileId, \PDO::PARAM_INT);
+        $rStmt->bindValue(':albumId', $iAlbumId, \PDO::PARAM_INT);
         $rStmt->execute();
         $bOwnsAlbum = (bool)$rStmt->fetchColumn();
         Db::free($rStmt);
@@ -100,8 +98,8 @@ class VideoModel extends VideoCoreModel
     public function deleteAlbum($iProfileId, $iAlbumId)
     {
         $rStmt = Db::getInstance()->prepare('DELETE FROM' . Db::prefix(DbTableName::ALBUM_VIDEO) . 'WHERE profileId = :profileId AND albumId = :albumId');
-        $rStmt->bindValue(':profileId', $iProfileId, PDO::PARAM_INT);
-        $rStmt->bindValue(':albumId', $iAlbumId, PDO::PARAM_INT);
+        $rStmt->bindValue(':profileId', $iProfileId, \PDO::PARAM_INT);
+        $rStmt->bindValue(':albumId', $iAlbumId, \PDO::PARAM_INT);
 
         return $rStmt->execute();
     }
@@ -117,9 +115,9 @@ class VideoModel extends VideoCoreModel
 
         if (!$aData = $this->cache->get()) {
             $rStmt = Db::getInstance()->prepare('SELECT albumId, name FROM' . Db::prefix(DbTableName::ALBUM_VIDEO) . ' WHERE profileId = :profileId');
-            $rStmt->bindValue(':profileId', $iProfileId, PDO::PARAM_INT);
+            $rStmt->bindValue(':profileId', $iProfileId, \PDO::PARAM_INT);
             $rStmt->execute();
-            $aData = $rStmt->fetchAll(PDO::FETCH_OBJ);
+            $aData = $rStmt->fetchAll(\PDO::FETCH_OBJ);
             Db::free($rStmt);
             $this->cache->put($aData);
         }
@@ -128,14 +126,14 @@ class VideoModel extends VideoCoreModel
     }
 
     /**
-     * @param int $iProfileId
-     * @param int $iAlbumId
+     * @param int      $iProfileId
+     * @param int      $iAlbumId
      * @param int|null $iVideoId
-     * @param string $sApproved '1' = Approved | '0' = Pending
-     * @param int $iOffset
-     * @param int $iLimit
+     * @param string   $sApproved  '1' = Approved | '0' = Pending
+     * @param int      $iOffset
+     * @param int      $iLimit
      *
-     * @return array|stdClass
+     * @return array|\stdClass
      */
     public function video($iProfileId, $iAlbumId, $iVideoId, $sApproved, $iOffset, $iLimit)
     {
@@ -150,17 +148,17 @@ class VideoModel extends VideoCoreModel
                 . Db::prefix(DbTableName::ALBUM_VIDEO) . 'AS a ON v.albumId = a.albumId INNER JOIN' . Db::prefix(DbTableName::MEMBER) .
                 'AS m ON v.profileId = m.profileId WHERE v.profileId = :profileId AND v.albumId = :albumId AND' . $sSqlVideoId . 'v.approved = :approved LIMIT :offset, :limit');
 
-            $rStmt->bindValue(':profileId', $iProfileId, PDO::PARAM_INT);
-            $rStmt->bindValue(':albumId', $iAlbumId, PDO::PARAM_INT);
+            $rStmt->bindValue(':profileId', $iProfileId, \PDO::PARAM_INT);
+            $rStmt->bindValue(':albumId', $iAlbumId, \PDO::PARAM_INT);
             if (!empty($iVideoId)) {
-                $rStmt->bindValue(':videoId', $iVideoId, PDO::PARAM_INT);
+                $rStmt->bindValue(':videoId', $iVideoId, \PDO::PARAM_INT);
             }
-            $rStmt->bindValue(':approved', $sApproved, PDO::PARAM_STR);
-            $rStmt->bindParam(':offset', $iOffset, PDO::PARAM_INT);
-            $rStmt->bindParam(':limit', $iLimit, PDO::PARAM_INT);
+            $rStmt->bindValue(':approved', $sApproved, \PDO::PARAM_STR);
+            $rStmt->bindParam(':offset', $iOffset, \PDO::PARAM_INT);
+            $rStmt->bindParam(':limit', $iLimit, \PDO::PARAM_INT);
             $rStmt->execute();
 
-            $mData = !empty($iVideoId) ? $rStmt->fetch(PDO::FETCH_OBJ) : $rStmt->fetchAll(PDO::FETCH_OBJ);
+            $mData = !empty($iVideoId) ? $rStmt->fetch(\PDO::FETCH_OBJ) : $rStmt->fetchAll(\PDO::FETCH_OBJ);
             Db::free($rStmt);
             $this->cache->put($mData);
         }
@@ -173,15 +171,33 @@ class VideoModel extends VideoCoreModel
      *
      * @return int
      */
-    public function totalAlbums($iProfileId = null)
+    public function totalAlbums($iProfileId = null, $iViewerId = 0, $bIsAdmin = false)
     {
-        $this->cache->start(self::CACHE_GROUP, 'totalAlbums' . $iProfileId, static::CACHE_TIME);
+        $this->cache->start(self::CACHE_GROUP, 'totalAlbums' . $iProfileId . $iViewerId . (int)$bIsAdmin, static::CACHE_TIME);
 
         if (!$iTotalAlbums = $this->cache->get()) {
-            $sSqlProfileId = $iProfileId !== null ? ' WHERE profileId = :profileId' : '';
-            $rStmt = Db::getInstance()->prepare('SELECT COUNT(albumId) FROM' . Db::prefix(DbTableName::ALBUM_VIDEO) . $sSqlProfileId);
+            $bIsProfileId = $iProfileId !== null;
+            $sSqlProfileId = $bIsProfileId ? ' AND a.profileId = :profileId' : '';
+            $sSqlPrivacy = $bIsAdmin ? '' : ' AND (p.privacyProfile = :privacyAll OR (:viewerId > 0 AND p.privacyProfile = :privacyMembers) OR (a.profileId = :ownerViewerId AND p.privacyProfile = :privacyOnlyMe))';
+            $sSqlSearchable = $bIsProfileId ? '' : ' AND p.searchProfile = :searchProfile';
+            $rStmt = Db::getInstance()->prepare(
+                'SELECT COUNT(a.albumId) FROM' . Db::prefix(DbTableName::ALBUM_VIDEO) . 'AS a INNER JOIN' .
+                Db::prefix(DbTableName::MEMBER_PRIVACY) . 'AS p ON p.profileId = a.profileId WHERE a.approved = :approved' .
+                $sSqlProfileId . $sSqlPrivacy . $sSqlSearchable
+            );
             if ($iProfileId !== null) {
-                $rStmt->bindValue(':profileId', $iProfileId, PDO::PARAM_INT);
+                $rStmt->bindValue(':profileId', $iProfileId, \PDO::PARAM_INT);
+            }
+            $rStmt->bindValue(':approved', '1', \PDO::PARAM_STR);
+            if (!$bIsAdmin) {
+                $rStmt->bindValue(':privacyAll', PrivacyCore::ALL, \PDO::PARAM_STR);
+                $rStmt->bindValue(':privacyMembers', PrivacyCore::ONLY_USERS, \PDO::PARAM_STR);
+                $rStmt->bindValue(':privacyOnlyMe', PrivacyCore::ONLY_ME, \PDO::PARAM_STR);
+                $rStmt->bindValue(':viewerId', $iViewerId, \PDO::PARAM_INT);
+                $rStmt->bindValue(':ownerViewerId', $iViewerId, \PDO::PARAM_INT);
+            }
+            if (!$bIsProfileId) {
+                $rStmt->bindValue(':searchProfile', PrivacyCore::YES, \PDO::PARAM_STR);
             }
             $rStmt->execute();
             $iTotalAlbums = (int)$rStmt->fetchColumn();
@@ -203,7 +219,7 @@ class VideoModel extends VideoCoreModel
 
         if (!$iTotalVideos = $this->cache->get()) {
             $rStmt = Db::getInstance()->prepare('SELECT COUNT(videoId) FROM' . Db::prefix(DbTableName::VIDEO) . 'WHERE profileId = :profileId');
-            $rStmt->bindValue(':profileId', $iProfileId, PDO::PARAM_INT);
+            $rStmt->bindValue(':profileId', $iProfileId, \PDO::PARAM_INT);
             $rStmt->execute();
             $iTotalVideos = (int)$rStmt->fetchColumn();
             Db::free($rStmt);
@@ -214,8 +230,8 @@ class VideoModel extends VideoCoreModel
     }
 
     /**
-     * @param int $iProfileId
-     * @param int $iAlbumId
+     * @param int    $iProfileId
+     * @param int    $iAlbumId
      * @param string $sTitle
      * @param string $sDescription
      * @param string $sUpdatedDate
@@ -227,19 +243,19 @@ class VideoModel extends VideoCoreModel
         $rStmt = Db::getInstance()->prepare('UPDATE' . Db::prefix(DbTableName::ALBUM_VIDEO) . 'SET name = :name, description = :description, updatedDate = :updatedDate
             WHERE profileId = :profileId AND albumId = :albumId');
 
-        $rStmt->bindValue(':profileId', $iProfileId, PDO::PARAM_INT);
-        $rStmt->bindValue(':albumId', $iAlbumId, PDO::PARAM_INT);
-        $rStmt->bindValue(':name', $sTitle, PDO::PARAM_STR);
-        $rStmt->bindValue(':description', $sDescription, PDO::PARAM_STR);
-        $rStmt->bindValue(':updatedDate', $sUpdatedDate, PDO::PARAM_STR);
+        $rStmt->bindValue(':profileId', $iProfileId, \PDO::PARAM_INT);
+        $rStmt->bindValue(':albumId', $iAlbumId, \PDO::PARAM_INT);
+        $rStmt->bindValue(':name', $sTitle, \PDO::PARAM_STR);
+        $rStmt->bindValue(':description', $sDescription, \PDO::PARAM_STR);
+        $rStmt->bindValue(':updatedDate', $sUpdatedDate, \PDO::PARAM_STR);
 
         return $rStmt->execute();
     }
 
     /**
-     * @param int $iProfileId
-     * @param int $iAlbumId
-     * @param int $iVideoId
+     * @param int    $iProfileId
+     * @param int    $iAlbumId
+     * @param int    $iVideoId
      * @param string $sTitle
      * @param string $sDescription
      * @param string $sUpdatedDate
@@ -251,26 +267,26 @@ class VideoModel extends VideoCoreModel
         $rStmt = Db::getInstance()->prepare('UPDATE' . Db::prefix(DbTableName::VIDEO) . 'SET title = :title, description = :description, updatedDate = :updatedDate
             WHERE profileId = :profileId AND albumId = :albumId AND videoId = :videoId');
 
-        $rStmt->bindValue(':profileId', $iProfileId, PDO::PARAM_INT);
-        $rStmt->bindValue(':albumId', $iAlbumId, PDO::PARAM_INT);
-        $rStmt->bindValue(':videoId', $iVideoId, PDO::PARAM_INT);
-        $rStmt->bindValue(':title', $sTitle, PDO::PARAM_STR);
-        $rStmt->bindValue(':description', $sDescription, PDO::PARAM_STR);
-        $rStmt->bindValue(':updatedDate', $sUpdatedDate, PDO::PARAM_STR);
+        $rStmt->bindValue(':profileId', $iProfileId, \PDO::PARAM_INT);
+        $rStmt->bindValue(':albumId', $iAlbumId, \PDO::PARAM_INT);
+        $rStmt->bindValue(':videoId', $iVideoId, \PDO::PARAM_INT);
+        $rStmt->bindValue(':title', $sTitle, \PDO::PARAM_STR);
+        $rStmt->bindValue(':description', $sDescription, \PDO::PARAM_STR);
+        $rStmt->bindValue(':updatedDate', $sUpdatedDate, \PDO::PARAM_STR);
 
         return $rStmt->execute();
     }
 
     /**
      * @param int|string $mLooking
-     * @param bool $bCount
-     * @param string $sOrderBy
-     * @param int $iSort
-     * @param int $iOffset
-     * @param int $iLimit
-     * @param string $sApproved
+     * @param bool       $bCount
+     * @param string     $sOrderBy
+     * @param int        $iSort
+     * @param int        $iOffset
+     * @param int        $iLimit
+     * @param string     $sApproved
      *
-     * @return int|stdClass
+     * @return int|\stdClass
      */
     public function search($mLooking, $bCount, $sOrderBy, $iSort, $iOffset, $iLimit, $sApproved = '1')
     {
@@ -293,22 +309,22 @@ class VideoModel extends VideoCoreModel
         );
 
         if ($bDigitSearch) {
-            $rStmt->bindValue(':looking', $mLooking, PDO::PARAM_INT);
+            $rStmt->bindValue(':looking', $mLooking, \PDO::PARAM_INT);
         } else {
-            $rStmt->bindValue(':looking', '%' . $mLooking . '%', PDO::PARAM_STR);
+            $rStmt->bindValue(':looking', '%' . $mLooking . '%', \PDO::PARAM_STR);
         }
 
-        $rStmt->bindValue(':approved', $sApproved, PDO::PARAM_STR);
+        $rStmt->bindValue(':approved', $sApproved, \PDO::PARAM_STR);
 
         if (!$bCount) {
-            $rStmt->bindParam(':offset', $iOffset, PDO::PARAM_INT);
-            $rStmt->bindParam(':limit', $iLimit, PDO::PARAM_INT);
+            $rStmt->bindParam(':offset', $iOffset, \PDO::PARAM_INT);
+            $rStmt->bindParam(':limit', $iLimit, \PDO::PARAM_INT);
         }
 
         $rStmt->execute();
 
         if (!$bCount) {
-            $mData = $rStmt->fetchAll(PDO::FETCH_OBJ);
+            $mData = $rStmt->fetchAll(\PDO::FETCH_OBJ);
         } else {
             $mData = (int)$rStmt->fetchColumn();
         }

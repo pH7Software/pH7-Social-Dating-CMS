@@ -91,9 +91,25 @@ class MainController extends Controller
 
     public function albums()
     {
-        $iProfileId = $this->httpRequest->getExists('username') ? $this->iProfileId : null;
+        $bIsProfileAlbumList = $this->httpRequest->getExists('username');
+        if ($bIsProfileAlbumList && $this->iProfileId < 1) {
+            $this->notFound();
+            $this->output();
+
+            return;
+        }
+
+        $iProfileId = $bIsProfileAlbumList ? $this->iProfileId : null;
+        $iViewerId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
+        $bIsAdmin = AdminCore::auth();
+        if ($iProfileId && !$this->hasCurrentProfileAccess($iViewerId, $bIsAdmin)) {
+            $this->denyPrivateProfile();
+
+            return;
+        }
+
         $this->view->total_pages = $this->oPage->getTotalPages(
-            $this->oVideoModel->totalAlbums($iProfileId), self::ALBUMS_PER_PAGE
+            $this->oVideoModel->totalAlbums($iProfileId, $iViewerId, $bIsAdmin), self::ALBUMS_PER_PAGE
         );
         $this->view->current_page = $this->oPage->getCurrentPage();
         $oAlbums = $this->oVideoModel->album(
@@ -101,7 +117,10 @@ class MainController extends Controller
             null,
             '1',
             $this->oPage->getFirstItem(),
-            $this->oPage->getNbItemsPerPage()
+            $this->oPage->getNbItemsPerPage(),
+            SearchCoreModel::CREATED,
+            $iViewerId,
+            $bIsAdmin
         );
 
         $this->view->is_add_album_btn_shown = $this->httpRequest->get('show_add_album_btn', Type::BOOL);
@@ -127,6 +146,21 @@ class MainController extends Controller
 
     public function album()
     {
+        $iViewerId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
+        $bIsAdmin = AdminCore::auth();
+        if (!$this->hasCurrentProfileAccess($iViewerId, $bIsAdmin)) {
+            $this->denyPrivateProfile();
+
+            return;
+        }
+        $iAlbumId = $this->httpRequest->get('album_id', Type::INTEGER);
+        if (!$this->oVideoModel->isAlbumApproved($this->iProfileId, $iAlbumId) && !$bIsAdmin) {
+            $this->notFound();
+            $this->output();
+
+            return;
+        }
+
         // Adding the JS Video Player and "video_duration" CSS class
         $this->design->addJs(PH7_LAYOUT . PH7_SYS . PH7_MOD . $this->registry->module . PH7_SH . PH7_TPL . PH7_TPL_MOD_NAME . PH7_SH . PH7_JS, 'Video.js');
         $this->design->addCss(PH7_LAYOUT . PH7_SYS . PH7_MOD . $this->registry->module . PH7_SH . PH7_TPL . PH7_TPL_MOD_NAME . PH7_SH . PH7_CSS, 'common.css');
@@ -137,7 +171,7 @@ class MainController extends Controller
         $this->view->current_page = $this->oPage->getCurrentPage();
         $oAlbum = $this->oVideoModel->video(
             $this->iProfileId,
-            $this->httpRequest->get('album_id', Type::INTEGER),
+            $iAlbumId,
             null,
             1,
             $this->oPage->getFirstItem(),
@@ -165,12 +199,27 @@ class MainController extends Controller
 
     public function video()
     {
+        $iViewerId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
+        $bIsAdmin = AdminCore::auth();
+        if (!$this->hasCurrentProfileAccess($iViewerId, $bIsAdmin)) {
+            $this->denyPrivateProfile();
+
+            return;
+        }
+        $iAlbumId = $this->httpRequest->get('album_id', Type::INTEGER);
+        if (!$this->oVideoModel->isAlbumApproved($this->iProfileId, $iAlbumId) && !$bIsAdmin) {
+            $this->notFound();
+            $this->output();
+
+            return;
+        }
+
         // Adding the JS Video Player file.
         $this->design->addJs(PH7_LAYOUT . PH7_SYS . PH7_MOD . $this->registry->module . PH7_SH . PH7_TPL . PH7_TPL_MOD_NAME . PH7_SH . PH7_JS, 'Video.js');
 
         $oVideo = $this->oVideoModel->video(
             $this->iProfileId,
-            $this->httpRequest->get('album_id', Type::INTEGER),
+            $iAlbumId,
             $this->httpRequest->get('video_id', Type::INTEGER),
             1,
             0,
@@ -195,6 +244,41 @@ class MainController extends Controller
         }
 
         $this->output();
+    }
+
+    public function media(): never
+    {
+        $iViewerId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
+        $bIsAdmin = AdminCore::auth();
+        if (!$this->hasCurrentProfileAccess($iViewerId, $bIsAdmin)) {
+            Http::setHeadersByCode(StatusCode::FORBIDDEN);
+            exit;
+        }
+
+        $iAlbumId = (int)$this->httpRequest->get('album_id', Type::INTEGER);
+        $sFilename = $this->httpRequest->get('filename', Type::STRING);
+        if (
+            $iAlbumId < 1
+            || !is_string($sFilename)
+            || !$this->oVideoModel->isApprovedMediaAsset(
+                $this->iProfileId,
+                $iAlbumId,
+                $sFilename,
+                ProtectedMediaCore::getVideoSourceFileName($sFilename),
+                $bIsAdmin
+            )
+        ) {
+            Http::setHeadersByCode(StatusCode::NOT_FOUND);
+            exit;
+        }
+
+        $sPath = ProtectedMediaCore::getFilePath('video', $this->sUsername, $iAlbumId, $sFilename);
+        if ($sPath === false) {
+            Http::setHeadersByCode(StatusCode::NOT_FOUND);
+            exit;
+        }
+
+        ProtectedMediaCore::serve($sPath);
     }
 
     public function deleteVideo()
@@ -317,8 +401,36 @@ class MainController extends Controller
 
     protected function imageToSocialMetaTags(\stdClass $oVideo): void
     {
-        $sImageUrl = PH7_URL_DATA_SYS_MOD . 'video/file/' . $oVideo->username . '/' . $oVideo->albumId . '/' . $oVideo->thumb;
-        $this->view->image_social_meta_tag = $sImageUrl;
+        $this->view->image_social_meta_tag = Uri::get(
+            'video',
+            'main',
+            'media',
+            "$oVideo->username,$oVideo->albumId,$oVideo->thumb"
+        );
+    }
+
+    private function hasCurrentProfileAccess(int $iViewerId, bool $bIsAdmin): bool
+    {
+        if ($this->iProfileId < 1) {
+            return false;
+        }
+
+        $oPrivacy = (new UserCoreModel())->getPrivacySetting($this->iProfileId);
+
+        return PrivacyCore::canViewProfile(
+            $oPrivacy->privacyProfile ?? null,
+            $this->iProfileId,
+            $iViewerId,
+            $bIsAdmin
+        );
+    }
+
+    private function denyPrivateProfile(): void
+    {
+        Http::setHeadersByCode(StatusCode::FORBIDDEN);
+        $this->view->page_title = t('Profile not available');
+        $this->view->error = t('Whoops! "%0%" profile is not available to you.', $this->sUsername);
+        $this->output();
     }
 
     /**

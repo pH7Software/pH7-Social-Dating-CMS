@@ -70,7 +70,25 @@ class UserCore
             && $bSessionIpCheck
             && $oSession->get('member_http_user_agent') === (new Browser())->getUserAgent();
 
-        /* Destroy the object to minimize the CPU resources * */
+        if ($bIsLogged && $oSession->exists('login_user_as') && !AdminCore::auth()) {
+            $oSession->destroy();
+
+            return false;
+        }
+
+        if (
+            $bIsLogged
+            && !UserCoreModel::isAccountEligibleForAuthentication(
+                (int)$oSession->get('member_id'),
+                DbTableName::MEMBER
+            )
+        ) {
+            $oSession->destroy();
+            (new self())->revokeRememberMeSession();
+
+            return false;
+        }
+
         unset($oSession);
 
         return $bIsLogged;
@@ -104,6 +122,8 @@ class UserCore
             $oFile->deleteDir(PH7_PATH_PUBLIC_DATA_SYS_MOD . 'user/background/' . PH7_IMG . $sSafeUsername);
             $oFile->deleteDir(PH7_PATH_PUBLIC_DATA_SYS_MOD . 'picture/' . PH7_IMG . $sSafeUsername);
             $oFile->deleteDir(PH7_PATH_PUBLIC_DATA_SYS_MOD . 'video/file/' . $sSafeUsername);
+            $oFile->deleteDir(PH7_PATH_DATA . 'media/picture/' . $sSafeUsername);
+            $oFile->deleteDir(PH7_PATH_DATA . 'media/video/' . $sSafeUsername);
             $oFile->deleteDir(PH7_PATH_PUBLIC_DATA_SYS_MOD . 'note/' . PH7_IMG . $sSafeUsername);
             unset($oFile);
         }

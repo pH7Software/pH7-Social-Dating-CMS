@@ -35,6 +35,19 @@ class AdminCore extends UserCore
         $bIsLogged = $oSession->exists('admin_id') &&
             $bSessionIpCheck &&
             $oSession->get('admin_http_user_agent') === (new Browser)->getUserAgent();
+
+        if (
+            $bIsLogged
+            && !UserCoreModel::isAccountEligibleForAuthentication(
+                (int)$oSession->get('admin_id'),
+                DbTableName::ADMIN
+            )
+        ) {
+            $oSession->destroy();
+
+            return false;
+        }
+
         unset($oSession);
 
         return $bIsLogged;
@@ -77,7 +90,7 @@ class AdminCore extends UserCore
      * @param SecurityModel $oSecurityModel
      */
     public function setAuth(
-        stdClass $oAdminData,
+        \stdClass $oAdminData,
         UserCoreModel $oAdminModel,
         Session $oSession,
         SecurityModel $oSecurityModel

@@ -91,9 +91,25 @@ class MainController extends Controller
 
     public function albums()
     {
-        $iProfileId = $this->httpRequest->getExists('username') ? $this->iProfileId : null;
+        $bIsProfileAlbumList = $this->httpRequest->getExists('username');
+        if ($bIsProfileAlbumList && $this->iProfileId < 1) {
+            $this->notFound();
+            $this->output();
+
+            return;
+        }
+
+        $iProfileId = $bIsProfileAlbumList ? $this->iProfileId : null;
+        $iViewerId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
+        $bIsAdmin = AdminCore::auth();
+        if ($iProfileId && !$this->hasCurrentProfileAccess($iViewerId, $bIsAdmin)) {
+            $this->denyPrivateProfile();
+
+            return;
+        }
+
         $this->view->total_pages = $this->oPage->getTotalPages(
-            $this->oPictureModel->totalAlbums($iProfileId),
+            $this->oPictureModel->totalAlbums($iProfileId, $iViewerId, $bIsAdmin),
             self::ALBUMS_PER_PAGE
         );
         $this->view->current_page = $this->oPage->getCurrentPage();
@@ -102,7 +118,10 @@ class MainController extends Controller
             null,
             '1',
             $this->oPage->getFirstItem(),
-            $this->oPage->getNbItemsPerPage()
+            $this->oPage->getNbItemsPerPage(),
+            SearchCoreModel::CREATED,
+            $iViewerId,
+            $bIsAdmin
         );
 
         $this->view->is_add_album_btn_shown = $this->httpRequest->get('show_add_album_btn', 'bool');
@@ -128,6 +147,21 @@ class MainController extends Controller
 
     public function album()
     {
+        $iViewerId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
+        $bIsAdmin = AdminCore::auth();
+        $iAlbumId = $this->httpRequest->get('album_id', Type::INTEGER);
+        if (!$this->hasCurrentProfileAccess($iViewerId, $bIsAdmin)) {
+            $this->denyPrivateProfile();
+
+            return;
+        }
+        if (!$this->oPictureModel->isAlbumApproved($this->iProfileId, $iAlbumId) && !$bIsAdmin) {
+            $this->notFound();
+            $this->output();
+
+            return;
+        }
+
         $this->view->total_pages = $this->oPage->getTotalPages(
             $this->oPictureModel->totalPhotos($this->iProfileId),
             self::ALBUMS_PER_PAGE
@@ -135,7 +169,7 @@ class MainController extends Controller
         $this->view->current_page = $this->oPage->getCurrentPage();
         $oAlbum = $this->oPictureModel->photo(
             $this->iProfileId,
-            $this->httpRequest->get('album_id', Type::INTEGER),
+            $iAlbumId,
             null,
             1,
             $this->oPage->getFirstItem(),
@@ -162,9 +196,24 @@ class MainController extends Controller
 
     public function photo()
     {
+        $iViewerId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
+        $bIsAdmin = AdminCore::auth();
+        if (!$this->hasCurrentProfileAccess($iViewerId, $bIsAdmin)) {
+            $this->denyPrivateProfile();
+
+            return;
+        }
+        $iAlbumId = $this->httpRequest->get('album_id', Type::INTEGER);
+        if (!$this->oPictureModel->isAlbumApproved($this->iProfileId, $iAlbumId) && !$bIsAdmin) {
+            $this->notFound();
+            $this->output();
+
+            return;
+        }
+
         $oPicture = $this->oPictureModel->photo(
             $this->iProfileId,
-            $this->httpRequest->get('album_id', Type::INTEGER),
+            $iAlbumId,
             $this->httpRequest->get('picture_id', Type::INTEGER),
             1,
             0,
@@ -189,6 +238,41 @@ class MainController extends Controller
         }
 
         $this->output();
+    }
+
+    public function media(): never
+    {
+        $iViewerId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
+        $bIsAdmin = AdminCore::auth();
+        if (!$this->hasCurrentProfileAccess($iViewerId, $bIsAdmin)) {
+            Http::setHeadersByCode(StatusCode::FORBIDDEN);
+            exit;
+        }
+
+        $iAlbumId = (int)$this->httpRequest->get('album_id', Type::INTEGER);
+        $sFilename = $this->httpRequest->get('filename', Type::STRING);
+        if (
+            $iAlbumId < 1
+            || !is_string($sFilename)
+            || !$this->oPictureModel->isApprovedMediaAsset(
+                $this->iProfileId,
+                $iAlbumId,
+                $sFilename,
+                ProtectedMediaCore::getPictureSourceFileName($sFilename),
+                $bIsAdmin
+            )
+        ) {
+            Http::setHeadersByCode(StatusCode::NOT_FOUND);
+            exit;
+        }
+
+        $sPath = ProtectedMediaCore::getFilePath('picture', $this->sUsername, $iAlbumId, $sFilename);
+        if ($sPath === false) {
+            Http::setHeadersByCode(StatusCode::NOT_FOUND);
+            exit;
+        }
+
+        ProtectedMediaCore::serve($sPath);
     }
 
     public function deletePhoto()
@@ -323,8 +407,36 @@ class MainController extends Controller
     protected function imageToSocialMetaTags(\stdClass $oPicture): void
     {
         $sFilename = str_replace('original', '600', $oPicture->file);
-        $sImageUrl = PH7_URL_DATA_SYS_MOD . 'picture/img/' . $oPicture->username . '/' . $oPicture->albumId . '/' . $sFilename;
-        $this->view->image_social_meta_tag = $sImageUrl;
+        $this->view->image_social_meta_tag = Uri::get(
+            'picture',
+            'main',
+            'media',
+            "$oPicture->username,$oPicture->albumId,$sFilename"
+        );
+    }
+
+    private function hasCurrentProfileAccess(int $iViewerId, bool $bIsAdmin): bool
+    {
+        if ($this->iProfileId < 1) {
+            return false;
+        }
+
+        $oPrivacy = (new UserCoreModel())->getPrivacySetting($this->iProfileId);
+
+        return PrivacyCore::canViewProfile(
+            $oPrivacy->privacyProfile ?? null,
+            $this->iProfileId,
+            $iViewerId,
+            $bIsAdmin
+        );
+    }
+
+    private function denyPrivateProfile(): void
+    {
+        Http::setHeadersByCode(StatusCode::FORBIDDEN);
+        $this->view->page_title = t('Profile not available');
+        $this->view->error = t('Whoops! "%0%" profile is not available to you.', $this->sUsername);
+        $this->output();
     }
 
     private function getActionTokenName(string $sAction): string

@@ -1,5 +1,10 @@
 # Deny unwanted file extensions to prevent compromised files to be executed
 # Use a negative lookahead assertion to deny everything that is NOT listed
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^system/modules/(?:picture/img|video/file)(?:/|$) - [F,L,NC]
+</IfModule>
+
 <FilesMatch "^(?!.*\.(jpe?g|png|gif|webp|mp3|mp4|flv|webm)$).*$">
     <IfModule mod_authz_core.c>
         # Apache >= 2.4
