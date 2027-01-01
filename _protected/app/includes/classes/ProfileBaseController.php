@@ -425,6 +425,14 @@ abstract class ProfileBaseController extends Controller
         $oVisitor = new VisitorCore($this);
         $oVisitorPrivacyViews = $this->oUserModel->getPrivacySetting($this->iVisitorId);
 
+        if (!$oVisitorPrivacyViews instanceof stdClass
+            || !isset($oVisitorPrivacyViews->userSaveViews)
+            || !isset($oUserPrivacyViews->userSaveViews)) {
+            unset($oVisitor, $oVisitorPrivacyViews);
+
+            return;
+        }
+
         if ($oVisitor->isViewUpdateEligible($oUserPrivacyViews, $oVisitorPrivacyViews)) {
             $oVisitor->updateViews();
         }
