@@ -568,6 +568,14 @@ function auditAdminJourneys(string $sBaseUrl): void
     }
 
     try {
+        $sSupportUrl = $sBaseUrl . '/ph7cms-helper/main/support';
+        $aGuest = request($sSupportUrl, $sAdminCookie);
+        assertJourneyResponse('guest support redirect', $aGuest, ['marker' => 'form_login_user'], false);
+        if (str_contains($aGuest['body'], 'id="site-review"')
+            || str_contains($aGuest['body'], 'https://www.linkedin.com/in/ph7enry/')) {
+            fail('Keep the site review and creator profile in the admin panel.');
+        }
+
         $sAdminUrl = $sBaseUrl . '/admin123/main/login';
         $aPage = request($sAdminUrl, $sAdminCookie);
         $aFields = hiddenFormFields($aPage['body'], '//input[@name="submit_admin_login"]/ancestor::form[1]');
@@ -659,6 +667,7 @@ function auditAdminJourneys(string $sBaseUrl): void
 
         auditOwnerAppearance($sBaseUrl, $sAdminCookie, $oSettings);
         auditDesignStudio($sBaseUrl, $sAdminCookie);
+        auditOwnerSupport($sBaseUrl, $sAdminCookie, $sSupportUrl);
 
         $aReadiness = request($sBaseUrl . '/admin123/info/launchreadiness', $sAdminCookie);
         assertJourneyResponse('launch readiness', $aReadiness, ['marker' => 'Public signup link'], false);
@@ -908,6 +917,43 @@ function saveOwnerAppearance(string $sUrl, string $sAdminCookie, DOMXPath $oForm
     }
     $aReply = request($sUrl, $sAdminCookie, $aOverrides + $aPost);
     assertJourneyResponse('save appearance', $aReply, ['marker' => 'form_setting'], false);
+}
+
+function auditOwnerSupport(string $sBaseUrl, string $sAdminCookie, string $sSupportUrl): void
+{
+    $aSupport = request($sSupportUrl, $sAdminCookie);
+    assertJourneyResponse('owner support', $aSupport, ['marker' => 'Check your site'], false);
+    $oSupport = htmlXPath($aSupport['body']);
+    if (!str_contains($aSupport['body'], 'PHP ' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION)) {
+        fail('Owners need the installed PHP series to check module compatibility.');
+    }
+    $sBuyerHelp = '//a[@href="https://ph7builder.com/marketplace/recover/"]/following::a[@href="https://ph7builder.com/marketplace/support/"]';
+    $sPreview = 'a[@href="https://ph7builder.com/marketplace/community-events-mini/#event-preview" and @rel="noopener noreferrer"]';
+    $sCompatibility = '//a[@href="https://ph7builder.com/marketplace/#check-compatibility" and @rel="noopener noreferrer"]';
+    $sServices = '//a[contains(@href, "/services/") or contains(@href, "/sponsors/")]';
+    $sCommunity = '//a[@href="https://github.com/pH7Software/pH7-Social-Dating-CMS/discussions" and @rel="noopener noreferrer"]';
+    if (!$oSupport->query('//a[contains(@href, "/setting/studio")]')->length
+        || !$oSupport->query($sBuyerHelp . '/following::' . $sPreview)->length
+        || $oSupport->query($sServices)->length
+        || !$oSupport->query('//section[@id="site-review"]//a[contains(@href, "/info/launchreadiness")]')->length
+        || !$oSupport->query($sCommunity)->length
+        || !$oSupport->query('//a[contains(@href, "#membership-expiries")]')->length
+        || !$oSupport->query('//a[contains(@href, "/main/stat#site-statistics-title")]')->length
+        || !$oSupport->query('//form[@action="https://www.paypal.com/cgi-bin/webscr"]')->length
+        || $oSupport->query($sCompatibility)->length !== 1) {
+        fail('Check the site review, module preview, buyer help and voluntary donation.');
+    }
+
+    $aSoftware = request($sBaseUrl . '/admin123/info/software', $sAdminCookie);
+    assertJourneyResponse('software information', $aSoftware, ['marker' => 'Built independently by Pierre-Henry'], false);
+    $oSoftware = htmlXPath($aSoftware['body']);
+    $sLinkedIn = '//a[@href="https://www.linkedin.com/in/ph7enry/"]';
+    if ($oSoftware->query($sLinkedIn)->length !== 1 || $oSoftware->query($sCompatibility)->length !== 1
+        || $oSoftware->query($sServices)->length || !$oSoftware->query('//a[contains(@href, "/main/support#contribution")]')->length) {
+        fail('Check the creator profile, module check and voluntary contribution link.');
+    }
+
+    fwrite(STDOUT, "PASS: site owners can find purchase recovery and support links.\n");
 }
 
 function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $oSettings): void

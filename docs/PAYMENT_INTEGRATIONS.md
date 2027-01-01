@@ -10,6 +10,21 @@ The existing payment providers must therefore remain payment gateways. A
 subscription billing platform must not be added to the gateway selector until
 the subscription domain described below exists.
 
+## Site owner tools and purchases
+
+Open **Admin → Help → Tools and support** to check launch readiness, registrations
+and, when payments are enabled, upcoming membership expiries. Compare totals
+after changing one thing. Keep member details on your own site.
+
+For a small meetup, ask members to reply by message. If you regularly count
+replies by hand, [try a sample RSVP](https://ph7builder.com/marketplace/community-events-mini/#event-preview)
+and check the supported pH7Builder and PHP versions against your installation.
+You can recover a previous download and read the included help on the same admin page.
+
+A voluntary donation is separate from module purchases and member access.
+Existing sponsors can manage or cancel their sponsorship on GitHub under
+**Sponsoring**.
+
 ## Current integration boundary
 
 - PayPal is the only bundled checkout that can currently be exposed after its

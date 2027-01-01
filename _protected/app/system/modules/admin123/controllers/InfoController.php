@@ -82,6 +82,7 @@ class InfoController extends Controller
 
     public function software(): void
     {
+        $this->design->addCss(PH7_STATIC . PH7_CSS, 'owner_tools.css');
         $this->sTitle = t('%software_name% Information');
         $this->view->page_title = $this->sTitle;
         $this->view->h1_title = $this->sTitle;

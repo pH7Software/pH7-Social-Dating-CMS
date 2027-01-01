@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace PH7;
 
 use PH7\Framework\Layout\Tpl\Engine\PH7Tpl\PH7Tpl;
+use PH7\Framework\Module\Various as SysMod;
 use PH7\Framework\Url\Header;
 
 class MainController extends Controller
@@ -26,6 +27,17 @@ class MainController extends Controller
         'seemebox',
         'reviewboxrecall'
     ];
+
+    public function support(): void
+    {
+        $this->setPageVisit();
+        $this->design->addCss(PH7_STATIC . PH7_CSS, 'owner_tools.css');
+        $this->view->setCaching(false);
+        $this->view->page_title = t('Tools and support for site owners');
+        $this->view->can_use_studio = AdminCore::isRootProfileId((int)$this->session->get('admin_id'));
+        $this->view->is_payment_enabled = SysMod::isEnabled('payment');
+        $this->output();
+    }
 
     public function suggestionBox(): void
     {

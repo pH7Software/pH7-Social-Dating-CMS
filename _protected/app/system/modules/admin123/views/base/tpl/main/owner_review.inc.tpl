@@ -19,5 +19,8 @@
                 </li>
             {/each}
         </ul>
+        <div class="panel-footer">
+            <a href="{{ $design->url('ph7cms-helper', 'main', 'support') }}#site-review">{lang 'Check my site'}</a>
+        </div>
     </section>
 {/if}
