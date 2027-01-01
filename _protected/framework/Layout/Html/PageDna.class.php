@@ -1,6 +1,6 @@
 <?php
 /**
- * @title            Page attribution comment generator
+ * @title            Page attribution metadata and comments
  *
  * @author           Pierre-Henry Soria <hello@ph7builder.com>
  * @copyright        (c) 2018-2026, Pierre-Henry Soria and pH7Builder contributors.
@@ -10,10 +10,16 @@
 
 namespace PH7\Framework\Layout\Html;
 
+use PH7\Framework\Core\Kernel;
+
 defined('PH7') or exit('Restricted access');
 
 final class PageDna
 {
+    // Keep the project recognisable without tying detection to a release or build number.
+    public const GENERATOR_META = '<meta name="generator" content="'
+        . Kernel::SOFTWARE_NAME . ' (' . Kernel::SOFTWARE_WEBSITE . '/)" />';
+
     const COMMENT_PH7BUILDER = <<<COMMENT
         \n<!--
     Built with pH7Builder — self-hosted, open-source social dating software.
@@ -31,6 +37,30 @@ COMMENT;
     const COMMENTS = [
         self::COMMENT_PH7BUILDER
     ];
+
+    /**
+     * Attribute the main document once at compile time, independently of theme settings.
+     */
+    public static function withGenerator(string $sLayout): string
+    {
+        // Retire the bundled tag even in copied themes that commented it out.
+        $sLayout = str_replace(
+            '<meta name="generator" content="{software_name}, v{software_version}" />',
+            '',
+            $sLayout
+        );
+        if (str_contains($sLayout, self::GENERATOR_META)) {
+            return $sLayout;
+        }
+
+        // Keep the charset declaration first.
+        return preg_replace(
+            '~<head(?:\s[^>]*)?>(?:\s*<meta\s+charset\s*=[^>]*>)?~i',
+            '$0' . "\n    " . self::GENERATOR_META,
+            $sLayout,
+            1
+        ) ?? $sLayout;
+    }
 
     /**
      * Generates the standard HTML attribution comment.

@@ -13,7 +13,7 @@
         <meta name="copyright" content="{$software_copyright}" />
         <meta name="creator" content="pH7Builder (Pierre-Henry Soria)" />
         <meta name="designer" content="pH7Builder (Pierre-Henry Soria)" />
-        <meta name="generator" content="{$software_name} {$software_version}" />
+        <meta name="generator" content="{$software_name} ({$software_website}/)" />
         <!-- End Title and Meta -->
         <link rel="stylesheet" media="all" href="{$smarty.const.PH7_URL_INSTALL}themes/{$tpl_name}/css/common.css" />
     </head>

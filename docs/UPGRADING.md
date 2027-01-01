@@ -20,6 +20,12 @@ cookie-settings include from the base layout. Remove duplicate tracking tags.
 The setting does not control other scripts, remove existing provider cookies
 or erase previously collected data. Check those integrations separately.
 
+pH7Tpl now adds the project name and URL to the HTML head when compiling
+`layout.tpl`. If your custom theme has its own pH7Builder generator tag,
+remove the duplicate and clear compiled templates and page caches. Check the
+page source for one `<meta name="generator" content="pH7Builder (https://ph7builder.com/)" />`.
+Your site name, author and canonical URL still describe your community.
+
 ## Updating an optional module
 
 Back up the files and database together. Restore that backup to a private
