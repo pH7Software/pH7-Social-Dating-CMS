@@ -78,7 +78,7 @@ final class ProtectedMediaCore
             return $aMatches[1];
         }
 
-        if (preg_match('/\A([A-Za-z0-9._-]+)(?:-[1-4])?\.jpg\z/i', $sFilename, $aMatches)) {
+        if (preg_match('/\A([A-Za-z0-9._-]+?)(?:-[1-4])?\.jpg\z/i', $sFilename, $aMatches)) {
             return $aMatches[1];
         }
 

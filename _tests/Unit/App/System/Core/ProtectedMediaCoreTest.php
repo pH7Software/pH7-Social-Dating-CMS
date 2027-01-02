@@ -29,6 +29,13 @@ final class ProtectedMediaCoreTest extends TestCase
         ];
     }
 
+    public function testVideoPostersAndStreamsShareTheStoredVideoName(): void
+    {
+        foreach (['.jpg', '-1.jpg', '-2.jpg', '-3.jpg', '-4.jpg', '.mp4', '.webm'] as $sVariant) {
+            self::assertSame('clip', ProtectedMediaCore::getVideoSourceFileName('clip' . $sVariant));
+        }
+    }
+
     public function testUnsafeMediaFilenameCannotResolveToAFile(): void
     {
         self::assertFalse(ProtectedMediaCore::getFilePath('picture', 'member', 1, '../secret.jpg'));

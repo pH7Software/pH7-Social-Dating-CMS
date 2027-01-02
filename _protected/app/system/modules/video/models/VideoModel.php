@@ -173,7 +173,13 @@ class VideoModel extends VideoCoreModel
      */
     public function totalAlbums($iProfileId = null, $iViewerId = 0, $bIsAdmin = false)
     {
-        $this->cache->start(self::CACHE_GROUP, 'totalAlbums' . $iProfileId . $iViewerId . (int)$bIsAdmin, static::CACHE_TIME);
+        $sCacheId = implode('_', [
+            'totalAlbums',
+            $iProfileId ?? 'all',
+            $iViewerId,
+            (int)$bIsAdmin
+        ]);
+        $this->cache->start(self::CACHE_GROUP, $sCacheId, static::CACHE_TIME);
 
         if (!$iTotalAlbums = $this->cache->get()) {
             $bIsProfileId = $iProfileId !== null;
