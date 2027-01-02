@@ -100,17 +100,17 @@ class MainController extends Controller
         }
 
         $iProfileId = $bIsProfileAlbumList ? $this->iProfileId : null;
-        $iViewerId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
+        $iViewerId = $this->getCurrentViewerId();
         $bIsAdmin = AdminCore::auth();
-        $bCanBypassPrivacy = PrivacyCore::canBypassProfilePrivacy($bIsAdmin);
-        if ($iProfileId && !$this->hasCurrentProfileAccess($iViewerId, $bCanBypassPrivacy)) {
+        $bCanBypassProfilePrivacy = PrivacyCore::canBypassProfilePrivacy($bIsAdmin);
+        if ($iProfileId && !$this->canViewerAccessCurrentProfile($iViewerId, $bCanBypassProfilePrivacy)) {
             $this->denyPrivateProfile();
 
             return;
         }
 
         $this->view->total_pages = $this->oPage->getTotalPages(
-            $this->oVideoModel->totalAlbums($iProfileId, $iViewerId, $bCanBypassPrivacy), self::ALBUMS_PER_PAGE
+            $this->oVideoModel->totalAlbums($iProfileId, $iViewerId, $bCanBypassProfilePrivacy), self::ALBUMS_PER_PAGE
         );
         $this->view->current_page = $this->oPage->getCurrentPage();
         $oAlbums = $this->oVideoModel->album(
@@ -121,7 +121,7 @@ class MainController extends Controller
             $this->oPage->getNbItemsPerPage(),
             SearchCoreModel::CREATED,
             $iViewerId,
-            $bCanBypassPrivacy
+            $bCanBypassProfilePrivacy
         );
 
         $this->view->is_add_album_btn_shown = $this->httpRequest->get('show_add_album_btn', Type::BOOL);
@@ -147,10 +147,10 @@ class MainController extends Controller
 
     public function album()
     {
-        $iViewerId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
+        $iViewerId = $this->getCurrentViewerId();
         $bIsAdmin = AdminCore::auth();
-        $bCanBypassPrivacy = PrivacyCore::canBypassProfilePrivacy($bIsAdmin);
-        if (!$this->hasCurrentProfileAccess($iViewerId, $bCanBypassPrivacy)) {
+        $bCanBypassProfilePrivacy = PrivacyCore::canBypassProfilePrivacy($bIsAdmin);
+        if (!$this->canViewerAccessCurrentProfile($iViewerId, $bCanBypassProfilePrivacy)) {
             $this->denyPrivateProfile();
 
             return;
@@ -201,10 +201,10 @@ class MainController extends Controller
 
     public function video()
     {
-        $iViewerId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
+        $iViewerId = $this->getCurrentViewerId();
         $bIsAdmin = AdminCore::auth();
-        $bCanBypassPrivacy = PrivacyCore::canBypassProfilePrivacy($bIsAdmin);
-        if (!$this->hasCurrentProfileAccess($iViewerId, $bCanBypassPrivacy)) {
+        $bCanBypassProfilePrivacy = PrivacyCore::canBypassProfilePrivacy($bIsAdmin);
+        if (!$this->canViewerAccessCurrentProfile($iViewerId, $bCanBypassProfilePrivacy)) {
             $this->denyPrivateProfile();
 
             return;
@@ -251,10 +251,10 @@ class MainController extends Controller
 
     public function media(): never
     {
-        $iViewerId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
+        $iViewerId = $this->getCurrentViewerId();
         $bIsAdmin = AdminCore::auth();
-        $bCanBypassPrivacy = PrivacyCore::canBypassProfilePrivacy($bIsAdmin);
-        if (!$this->hasCurrentProfileAccess($iViewerId, $bCanBypassPrivacy)) {
+        $bCanBypassProfilePrivacy = PrivacyCore::canBypassProfilePrivacy($bIsAdmin);
+        if (!$this->canViewerAccessCurrentProfile($iViewerId, $bCanBypassProfilePrivacy)) {
             Http::setHeadersByCode(StatusCode::FORBIDDEN);
             exit;
         }
@@ -365,36 +365,7 @@ class MainController extends Controller
 
     public function result()
     {
-        $iViewerId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
-        $bIsAdmin = AdminCore::auth();
-        $bCanBypassPrivacy = PrivacyCore::canBypassProfilePrivacy($bIsAdmin);
-        $this->iTotalVideos = $this->oVideoModel->search(
-            $this->httpRequest->get('looking', Type::STRING),
-            true,
-            $this->httpRequest->get('order'),
-            $this->httpRequest->get('sort'),
-            null,
-            null,
-            '1',
-            $iViewerId,
-            $bCanBypassPrivacy
-        );
-        $this->view->total_pages = $this->oPage->getTotalPages(
-            $this->iTotalVideos, self::VIDEOS_PER_PAGE
-        );
-        $this->view->current_page = $this->oPage->getCurrentPage();
-
-        $oSearch = $this->oVideoModel->search(
-            $this->httpRequest->get('looking', Type::STRING),
-            false,
-            $this->httpRequest->get('order'),
-            $this->httpRequest->get('sort'),
-            $this->oPage->getFirstItem(),
-            $this->oPage->getNbItemsPerPage(),
-            '1',
-            $iViewerId,
-            $bCanBypassPrivacy
-        );
+        $oSearch = $this->findVisibleVideoSearchResults();
 
         if (empty($oSearch)) {
             $this->sTitle = t('Sorry, Your search returned no results!');
@@ -422,7 +393,55 @@ class MainController extends Controller
         );
     }
 
-    private function hasCurrentProfileAccess(int $iViewerId, bool $bIsAdmin): bool
+    private function getCurrentViewerId(): int
+    {
+        return UserCore::auth() ? (int)$this->session->get('member_id') : 0;
+    }
+
+    private function findVisibleVideoSearchResults(): array
+    {
+        $sLooking = $this->httpRequest->get('looking', Type::STRING);
+        $sOrderBy = $this->httpRequest->get('order');
+        $iSort = $this->httpRequest->get('sort');
+        $iViewerId = $this->getCurrentViewerId();
+        $bCanBypassProfilePrivacy = PrivacyCore::canBypassProfilePrivacy(AdminCore::auth());
+        $mTotalVideos = $this->oVideoModel->search(
+            $sLooking,
+            true,
+            $sOrderBy,
+            $iSort,
+            null,
+            null,
+            MediaSearchCoreModel::APPROVED_STATUS,
+            $iViewerId,
+            $bCanBypassProfilePrivacy
+        );
+        if (!is_int($mTotalVideos)) {
+            throw new \UnexpectedValueException('Video search count must be an integer.');
+        }
+
+        $this->iTotalVideos = $mTotalVideos;
+        $this->view->total_pages = $this->oPage->getTotalPages($this->iTotalVideos, self::VIDEOS_PER_PAGE);
+        $this->view->current_page = $this->oPage->getCurrentPage();
+        $mVideos = $this->oVideoModel->search(
+            $sLooking,
+            false,
+            $sOrderBy,
+            $iSort,
+            $this->oPage->getFirstItem(),
+            $this->oPage->getNbItemsPerPage(),
+            MediaSearchCoreModel::APPROVED_STATUS,
+            $iViewerId,
+            $bCanBypassProfilePrivacy
+        );
+        if (!is_array($mVideos)) {
+            throw new \UnexpectedValueException('Video search results must be an array.');
+        }
+
+        return $mVideos;
+    }
+
+    private function canViewerAccessCurrentProfile(int $iViewerId, bool $bCanBypassProfilePrivacy): bool
     {
         if ($this->iProfileId < 1) {
             return false;
@@ -434,7 +453,7 @@ class MainController extends Controller
             $oPrivacy->privacyProfile ?? null,
             $this->iProfileId,
             $iViewerId,
-            $bIsAdmin
+            $bCanBypassProfilePrivacy
         );
     }
 

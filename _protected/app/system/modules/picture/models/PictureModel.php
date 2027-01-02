@@ -282,64 +282,20 @@ class PictureModel extends PictureCoreModel
      * @param int        $iOffset
      * @param int        $iLimit
      * @param string     $sApproved
-     *
-     * @return int|\stdClass
      */
-    public function search($mLooking, $bCount, $sOrderBy, $iSort, $iOffset, $iLimit, $sApproved = '1', int $iViewerId = 0, bool $bIsAdmin = false)
+    public function search($mLooking, $bCount, $sOrderBy, $iSort, $iOffset, $iLimit, $sApproved = '1', int $iViewerId = 0, bool $bCanBypassProfilePrivacy = false): int|array
     {
-        $bCount = (bool)$bCount;
-        $iOffset = (int)$iOffset;
-        $iLimit = (int)$iLimit;
-        $mLooking = trim($mLooking);
-        $bDigitSearch = ctype_digit($mLooking);
-
-        $sSqlOrder = SearchCoreModel::order($sOrderBy, $iSort, 'p');
-
-        $sSqlSelect = !$bCount ? 'p.*, a.name, m.username, m.firstName, m.sex' : 'COUNT(p.pictureId)';
-        $sSqlLimit = !$bCount ? 'LIMIT :offset, :limit' : '';
-        $sSqlLooking = $bDigitSearch ? 'p.pictureId = :looking' : '(p.title LIKE :looking OR p.description LIKE :looking)';
-        $sSqlPrivacy = $bIsAdmin ? '' : ' AND (mp.privacyProfile = :privacyAll OR (:viewerId > 0 AND mp.privacyProfile = :privacyMembers) OR (p.profileId = :ownerViewerId AND mp.privacyProfile = :privacyOnlyMe))';
-
-        $rStmt = Db::getInstance()->prepare(
-            'SELECT ' . $sSqlSelect . ' FROM' . Db::prefix(DbTableName::PICTURE) . 'AS p INNER JOIN' .
-            Db::prefix(DbTableName::ALBUM_PICTURE) . 'AS a ON p.albumId = a.albumId AND p.profileId = a.profileId INNER JOIN' .
-            Db::prefix(DbTableName::MEMBER) . 'AS m ON p.profileId = m.profileId INNER JOIN' .
-            Db::prefix(DbTableName::MEMBER_PRIVACY) . 'AS mp ON p.profileId = mp.profileId WHERE ' . $sSqlLooking .
-            ' AND p.approved = :approved AND a.approved = :albumApproved AND mp.searchProfile = :searchProfile' .
-            $sSqlPrivacy . $sSqlOrder . $sSqlLimit
+        return MediaSearchCoreModel::search(
+            MediaSearchCoreModel::PICTURE,
+            $mLooking,
+            $bCount,
+            $sOrderBy,
+            $iSort,
+            $iOffset,
+            $iLimit,
+            $sApproved,
+            $iViewerId,
+            $bCanBypassProfilePrivacy
         );
-
-        if ($bDigitSearch) {
-            $rStmt->bindValue(':looking', $mLooking, \PDO::PARAM_INT);
-        } else {
-            $rStmt->bindValue(':looking', '%' . $mLooking . '%', \PDO::PARAM_STR);
-        }
-        $rStmt->bindValue(':approved', $sApproved, \PDO::PARAM_STR);
-        $rStmt->bindValue(':albumApproved', '1', \PDO::PARAM_STR);
-        $rStmt->bindValue(':searchProfile', PrivacyCore::YES, \PDO::PARAM_STR);
-        if (!$bIsAdmin) {
-            $rStmt->bindValue(':privacyAll', PrivacyCore::ALL, \PDO::PARAM_STR);
-            $rStmt->bindValue(':privacyMembers', PrivacyCore::ONLY_USERS, \PDO::PARAM_STR);
-            $rStmt->bindValue(':privacyOnlyMe', PrivacyCore::ONLY_ME, \PDO::PARAM_STR);
-            $rStmt->bindValue(':viewerId', $iViewerId, \PDO::PARAM_INT);
-            $rStmt->bindValue(':ownerViewerId', $iViewerId, \PDO::PARAM_INT);
-        }
-
-        if (!$bCount) {
-            $rStmt->bindParam(':offset', $iOffset, \PDO::PARAM_INT);
-            $rStmt->bindParam(':limit', $iLimit, \PDO::PARAM_INT);
-        }
-
-        $rStmt->execute();
-
-        if (!$bCount) {
-            $mData = $rStmt->fetchAll(\PDO::FETCH_OBJ);
-        } else {
-            $mData = (int)$rStmt->fetchColumn();
-        }
-
-        Db::free($rStmt);
-
-        return $mData;
     }
 }
