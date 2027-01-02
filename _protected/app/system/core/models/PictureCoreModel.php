@@ -91,7 +91,18 @@ class PictureCoreModel extends Model
      */
     public function album($iProfileId, $iAlbumId, $sApproved, $iOffset, $iLimit, $sOrder = self::CREATED, $iViewerId = 0, $bIsAdmin = false)
     {
-        $this->cache->start(self::CACHE_GROUP, 'album' . $iProfileId . $iAlbumId . $sApproved . $iOffset . $iLimit . $sOrder . $iViewerId . (int)$bIsAdmin, static::CACHE_TIME);
+        $sCacheId = implode('_', [
+            'album',
+            $iProfileId ?? 'all',
+            $iAlbumId ?? 'all',
+            $sApproved,
+            $iOffset,
+            $iLimit,
+            $sOrder,
+            $iViewerId,
+            (int)$bIsAdmin
+        ]);
+        $this->cache->start(self::CACHE_GROUP, $sCacheId, static::CACHE_TIME);
 
         if (!$mData = $this->cache->get()) {
             $iOffset = (int)$iOffset;
