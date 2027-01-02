@@ -45,9 +45,11 @@ final class ProfilePrivacyTest extends TestCase
         $oSession->remove('login_user_as');
         self::assertFalse(PrivacyCore::canBypassProfilePrivacy(false));
         self::assertTrue(PrivacyCore::canBypassProfilePrivacy(true));
+        self::assertTrue(PrivacyCore::canViewProfile(PrivacyCore::ONLY_ME, 42, 0, true));
 
         $oSession->set('login_user_as', 42);
         self::assertFalse(PrivacyCore::canBypassProfilePrivacy(true));
+        self::assertFalse(PrivacyCore::canViewProfile(PrivacyCore::ONLY_ME, 42, 0, true));
     }
 
     protected function setUp(): void

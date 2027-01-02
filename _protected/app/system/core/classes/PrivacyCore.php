@@ -27,7 +27,7 @@ final class PrivacyCore
         int $iVisitorId,
         bool $bIsAdmin = false
     ): bool {
-        if ($bIsAdmin || ($iProfileId > 0 && $iProfileId === $iVisitorId)) {
+        if (self::canBypassProfilePrivacy($bIsAdmin) || ($iProfileId > 0 && $iProfileId === $iVisitorId)) {
             return true;
         }
 
