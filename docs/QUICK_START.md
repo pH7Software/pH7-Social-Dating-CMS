@@ -439,6 +439,10 @@ prove inbox delivery.
 
 1. Admin → Settings → General: site name, theme, homepage behavior, language,
    registration, security, spam, and moderation defaults.
+   Set **Welcome page background** to **Photo**, **Video** or **Theme default**.
+   New sites start with a still photo and show up to six member profiles.
+   Upgrades keep the saved background, profile count and visitor copy.
+   A published Design Studio cover takes priority over the built-in media.
    Under **Visitor headings**, edit the homepage headline, slogan and signup
    headings and member login and signup button labels for the language shown.
    Use up to 16 characters for login and 36 for signup, for example “Join the

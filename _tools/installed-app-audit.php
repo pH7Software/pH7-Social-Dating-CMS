@@ -929,6 +929,7 @@ function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $
     $sSettings = $sBaseUrl . '/admin123/setting/general';
     $sButtonStyle = 'string(//select[@name="button_style"]/option[@selected]/@value)';
     $aRestore = [
+        'bg_splash_vid' => $oSettings->evaluate('string(//select[@name="bg_splash_vid"]/option[@selected]/@value)'),
         'button_style' => $oSettings->evaluate($sButtonStyle) ?: 'theme',
         'owner_approval_threshold' => $oSettings->evaluate('string(//select[@name="owner_approval_threshold"]/option[@selected]/@value)') ?: '1'
     ];
@@ -936,6 +937,7 @@ function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $
         $aRestore[$sField] = $oSettings->evaluate(sprintf('string(//input[@name="%s"]/@value)', $sField));
     }
     $aChanges = [
+        'bg_splash_vid' => '1',
         'headline' => 'Join the neighbourhood photo club',
         'signup_title' => 'Create your photo club profile',
         'login_button_label' => 'Sign in & post',
@@ -954,6 +956,11 @@ function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $
         $sPalette = 'string(//link[contains(@href,"asset/css/color.css")]/@href)';
         $aBefore = request($sBaseUrl . '/', $sGuest);
         $sBefore = htmlXPath($aBefore['body'])->evaluate($sPalette);
+        $sPhoto = '//img[@class="splash-photo" and @alt="" and contains(@src, "/static/img/welcome.webp")]';
+        $bUsesPhoto = $aRestore['bg_splash_vid'] === '2';
+        if ($bUsesPhoto !== (htmlXPath($aBefore['body'])->query($sPhoto)->length === 1)) {
+            fail('The welcome photo must follow the saved background setting.');
+        }
         saveOwnerAppearance($sSettings, $sAdminCookie, $oSettings, $aChanges);
         $aHome = request($sBaseUrl . '/', $sGuest);
         assertJourneyResponse('owner homepage', $aHome, ['marker' => $aChanges['headline']], false);
@@ -961,6 +968,9 @@ function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $
         assertJourneyResponse('custom signup title', $aSignup, ['marker' => $aChanges['signup_title']], false);
         $aLogin = request($sBaseUrl . '/login', $sGuest);
         assertJourneyResponse('custom login', $aLogin, ['marker' => 'form_login_user'], false);
+        if (htmlXPath($aHome['body'])->query($sPhoto)->length !== 0 || !str_contains($aHome['body'], '_vid.jpg')) {
+            fail('Selecting video must replace the welcome photograph.');
+        }
         $sLink = htmlXPath($aHome['body'])->evaluate('normalize-space(//div[contains(@class,"login_button")]/a)');
         if ($sLink !== $aChanges['login_button_label']) {
             fail('The compact login link lost its saved label.');
@@ -1010,6 +1020,9 @@ function auditOwnerAppearance(string $sBaseUrl, string $sAdminCookie, DOMXPath $
         $aAfter = request($sBaseUrl . '/', $sGuest);
         $aSignup = request($sBaseUrl . '/signup', $sGuest);
         assertJourneyResponse('restored homepage', $aAfter, ['marker' => $sBefore], false);
+        if ($bUsesPhoto !== (htmlXPath($aAfter['body'])->query($sPhoto)->length === 1)) {
+            fail('Restore the original welcome background after testing video.');
+        }
         assertJourneyResponse('restored signup', $aSignup, ['marker' => 'form_join_user'], false);
         if (str_contains($aAfter['body'], $aChanges['headline'])
             || str_contains($aAfter['body'], $aChanges['signup_button_label'])

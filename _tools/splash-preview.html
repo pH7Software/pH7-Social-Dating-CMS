@@ -13,7 +13,15 @@
 <link rel="stylesheet" href="/templates/themes/base/css/color.css">
 <link rel="stylesheet" href="/templates/themes/base/css/form.css">
 <link rel="stylesheet" href="/templates/themes/base/css/design_system.css">
-<link rel="stylesheet" href="/templates/themes/base/css/video_splash.css">
+<script>
+const parameters = new URLSearchParams(window.location.search);
+if (parameters.has('video')) {
+    const videoStyles = document.createElement('link');
+    videoStyles.rel = 'stylesheet';
+    videoStyles.href = '/templates/themes/base/css/video_splash.css';
+    document.head.append(videoStyles);
+}
+</script>
 <link rel="stylesheet" href="/templates/themes/base/css/splash.css">
 <style>body.ph7-studio * { transition: none !important; }</style>
 </head>
@@ -26,7 +34,7 @@
     </div>
 </header>
 <main role="main" class="container" id="content">
-    <video id="bgvid" poster="/templates/themes/base/file/splash/1_vid.jpg" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+    <img class="splash-photo" src="/static/img/welcome.webp" alt="" fetchpriority="high">
     <div class="col-md-8 login_block">
         <form id="form_login_user">
             <div class="pfbc-element"><input class="pfbc-textbox" type="email" placeholder="Email" aria-label="Your Email"></div>
@@ -51,15 +59,21 @@
         </form>
     </div>
     <div class="pull-left col-lg-7 col-md-8 col-sm-7 col-xs-12">
-        <h1 class="red3 italic underline">Meet people. Build genuine connections.</h1>
-        <div class="center profiles_window thumb pic_block" aria-hidden="true">
-            <img src="/templates/themes/base/img/icon/couple_no_picture-100.svg" alt="" width="100" height="100">
-            <img src="/templates/themes/base/img/icon/female_no_picture-100.svg" alt="" width="100" height="100">
-            <img src="/templates/themes/base/img/icon/male_no_picture-100.svg" alt="" width="100" height="100">
-        </div>
+        <h1 class="red3 italic underline">It starts with a hello.</h1>
         <div class="s_tMarg" id="promo_text">
-            <h2>Meet people near your area who share your interests</h2>
-            <p>Create your profile, discover people nearby, and start a conversation.</p>
+            <h2>Meet people in your area who share your interests</h2>
+            <p>Share something you love. Ask someone about their favourite place to spend a Sunday.</p>
+        </div>
+        <div class="center profiles_window thumb pic_block">
+            <a class="pic" href="#preview-name" aria-label="Alex" data-initial="A">
+                <img src="/templates/themes/base/img/icon/couple_no_picture-100.svg" alt="Alex" class="avatar" width="64" height="64">
+            </a>
+            <a class="pic" href="#preview-name" aria-label="Lou" data-initial="L">
+                <img src="/templates/themes/base/img/icon/female_no_picture-100.svg" alt="Lou" class="avatar" width="64" height="64">
+            </a>
+            <a class="pic" href="#preview-name" aria-label="Sample image">
+                <img src="/templates/themes/base/img/logo.png" alt="Sample image" class="avatar" width="64" height="64">
+            </a>
         </div>
     </div>
     <div class="right col-lg-4 col-md-4 col-sm-5 col-xs-11 splash_signup_block">
@@ -118,7 +132,14 @@
 </footer>
 <div class="clear"></div>
 <script>
-const parameters = new URLSearchParams(window.location.search);
+if (parameters.has('video')) {
+    const video = document.createElement('video');
+    video.id = 'bgvid';
+    video.poster = '/templates/themes/base/file/splash/1_vid.jpg';
+    video.setAttribute('aria-hidden', 'true');
+    video.tabIndex = -1;
+    document.querySelector('.splash-photo').replaceWith(video);
+}
 if (parameters.has('studio')) {
     document.body.classList.add('ph7-studio', 'studio-hero-classic');
     document.documentElement.style.setProperty('--ph7-gap', '24px');
@@ -140,11 +161,19 @@ window.addEventListener('load', () => {
     const assert = (condition, message) => {
         if (!condition) failures.push(message);
     };
-    const backdrop = document.querySelector('#bgvid');
+    const backdrop = document.querySelector(parameters.has('video') ? '#bgvid' : '.splash-photo');
     const bounds = backdrop.getBoundingClientRect();
-    assert(getComputedStyle(backdrop).objectFit === 'cover'
-        && Math.abs(bounds.width - innerWidth) <= 1 && Math.abs(bounds.height - innerHeight) <= 1,
-        'The splash video should fill the viewport without showing bands of its poster behind it.');
+    const isPhoto = backdrop instanceof HTMLImageElement;
+    if (isPhoto) {
+        assert(backdrop.naturalWidth > 0 && backdrop.alt === '', 'Load the decorative welcome photo.');
+    }
+    assert(getComputedStyle(backdrop).objectFit === 'cover' && Math.abs(bounds.width - innerWidth) <= 1,
+        'Fill the width without stretching the background.');
+    if (isPhoto && innerWidth < 768) {
+        assert(bounds.height > 0 && bounds.height <= 180, 'Keep the phone photo compact.');
+    } else {
+        assert(Math.abs(bounds.height - innerHeight) <= 1, 'Fill the height of the viewport.');
+    }
     const logo = document.querySelector('#logo').getBoundingClientRect();
     const form = document.querySelector('#form_join_user').getBoundingClientRect();
     const footer = document.querySelector('footer').getBoundingClientRect();
@@ -203,7 +232,33 @@ window.addEventListener('load', () => {
     assert(consent.checked, 'Clicking the agreement must select its checkbox.');
     consent.checked = false;
     if (twoColumns) {
-        assert(signIn.height === 0, 'Use only the inline login form when the forms sit side by side.');
+        assert(signIn.height === 0, 'Show one sign-in form above signup.');
+        const gallery = introBlock.querySelector('.profiles_window');
+        const message = introBlock.querySelector('#promo_text');
+        assert(message.getBoundingClientRect().bottom <= gallery.getBoundingClientRect().top,
+            'Show the welcome copy before the profile links.');
+        const fallback = gallery.querySelector('[data-initial]');
+        assert(getComputedStyle(fallback, '::before').content.includes('A')
+            && getComputedStyle(fallback.querySelector('img')).display === 'none',
+            'A missing photo should show the member initial instead of a stock icon.');
+        const portrait = gallery.querySelector('.pic:not([data-initial]) img').getBoundingClientRect();
+        assert(portrait.width >= 40 && Math.abs(portrait.width - portrait.height) < 1,
+            'Keep member photos square and visible.');
+
+        const profiles = Array.from(gallery.children);
+        while (gallery.childElementCount < 44) gallery.append(fallback.cloneNode(true));
+        assert(gallery.scrollWidth <= gallery.clientWidth + 1
+            && gallery.lastElementChild.getBoundingClientRect().bottom <= gallery.getBoundingClientRect().bottom + 1,
+            'A full gallery must wrap without clipping the last profile.');
+        gallery.replaceChildren();
+        assert(gallery.getBoundingClientRect().height === 0, 'An empty gallery should leave no border or gap.');
+        gallery.append(...profiles);
+
+        if (isPhoto && !parameters.has('studio')) {
+            assert(getComputedStyle(introBlock).color === 'rgb(255, 255, 255)'
+                && getComputedStyle(introBlock.querySelector('h1')).color === getComputedStyle(introBlock).color,
+                'Keep the visitor introduction readable over the photo.');
+        }
         const recovery = getComputedStyle(document.querySelector('#form_login_user .bt_login_forgot a'));
         const remember = getComputedStyle(document.querySelector('.bt_login_remember label'));
         assert(recovery.color === remember.color && recovery.textDecorationLine.includes('underline'),
@@ -211,16 +266,17 @@ window.addEventListener('load', () => {
         const login = document.querySelector('.login_block').getBoundingClientRect();
         const card = document.getElementById('form_login_user').getBoundingClientRect();
         const signup = signupBlock.getBoundingClientRect();
-        const heading = signupBlock.querySelector('h1').getBoundingClientRect();
         const promo = introBlock.getBoundingClientRect();
-        assert(login.right < signup.left && Math.abs(card.top - heading.top) <= 2 && Math.abs(card.top - login.top) < 1,
-            'Sign-in must sit alongside signup at the top left.');
-        assert(promo.top >= login.bottom, `The introduction starts at ${promo.top} but login ends at ${login.bottom}.`);
-        assert(promo.right < signup.left, `The introduction ends at ${promo.right} but signup starts at ${signup.left}.`);
+        assert(Math.abs(card.left - signup.left) <= 1 && Math.abs(card.right - signup.right) <= 1
+            && card.bottom < signup.top && signup.top - card.bottom <= 20,
+            'Align sign-in directly above signup in the right column.');
+        assert(promo.right < login.left && login.left - promo.right <= 37,
+            'Keep the introduction to the left of both account forms.');
         const email = document.querySelector('#form_login_user input[type=email]').getBoundingClientRect();
         const password = document.querySelector('#form_login_user input[type=password]').getBoundingClientRect();
         const reveal = document.querySelector('#form_login_user .pwd_toggle').getBoundingClientRect();
-        const submit = document.querySelector('#form_login_user button[type=submit]').getBoundingClientRect();
+        const button = document.querySelector('#form_login_user button[type=submit]');
+        const submit = button.getBoundingClientRect();
         assert(email.width >= 112 && email.right <= password.left && password.right <= submit.left && submit.right <= login.right,
             'Keep both sign-in fields and the submit button inside the card without overlap.');
         assert(reveal.left - password.left >= 86 && reveal.right <= password.right && form.width >= 300,
@@ -232,8 +288,16 @@ window.addEventListener('load', () => {
         const helpers = document.querySelector('.bt_login_remember').getBoundingClientRect();
         assert(login.height <= 108 && login.bottom - helpers.bottom <= 12 && login.bottom - card.bottom < 1,
             'Keep sign-in compact without a spare row below the secondary actions.');
-        assert(Math.abs(login.right - promo.right) < 1 && signup.left - login.right <= 37,
-            'Align the sign-in card with the introduction and keep the columns close.');
+
+        const originalLabel = button.textContent;
+        button.textContent = 'Sign in securely';
+        const custom = button.getBoundingClientRect();
+        assert(custom.right <= card.right
+            && button.scrollWidth <= button.clientWidth + 1
+            && document.querySelector('#form_login_user .pwd_toggle').getBoundingClientRect().right <= custom.left
+            && custom.bottom < signupBlock.getBoundingClientRect().top,
+            'A custom sign-in label must fit above signup without covering the password control.');
+        button.textContent = originalLabel;
     }
     assert(
         footerChildren.every((child) => child.left >= footer.left && child.right <= footer.right

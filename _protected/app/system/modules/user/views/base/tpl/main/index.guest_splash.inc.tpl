@@ -1,5 +1,6 @@
-{if $is_bg_video}
-    {* If Splash Video Background is enabled in the admin panel *}
+{if !empty($is_bg_photo)}
+    <img class="splash-photo" src="{url_static}img/welcome.webp" alt="" fetchpriority="high" />
+{elseif $is_bg_video}
     {manual_include 'splash_video_background.inc.tpl'}
 {/if}
 

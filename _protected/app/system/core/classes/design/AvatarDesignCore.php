@@ -54,8 +54,22 @@ class AvatarDesignCore extends Design
             echo '<style scoped="scoped">.rollover img{width:', $iSize / 1, 'px;height:', $iSize / 1, 'px;transition:all 0.3s ease-in-out;-webkit-transition:all 0.3s ease-in-out;-moz-transition:all 0.3s ease-in-out;-o-transition:all 0.3s ease-in-out;-ms-transition:all 0.3s ease-in-out;-khtml-transition:all 0.3s ease-in-out;z-index:0}.rollover a:hover >img{width:', $iSize, 'px;height:', $iSize, 'px;border:1px solid #eee;box-shadow:4px 4px 4px rgba(0,0,0,0.2);transform:scale(1.5,1.5);-webkit-transform:scale(1.5,1.5);-moz-transform:scale(1.5,1.5);-o-transform:scale(1.5,1.5);-ms-transform:scale(1.5,1.5);-khtml-transform:scale(1.5,1.5);transition:all 0.5s ease;-webkit-transition:all 0.5s ease;-moz-transition:all 0.5s ease;-o-transition:all 0.5s ease;-ms-transition:all 0.5s ease;-khtml-transition:all 0.5s ease;z-index:999}</style>';
             echo '<div class="rollover" itemscope="itemscope" itemtype="http://schema.org/Person"><a itemprop="image" aria-hidden="true" href="', $this->oUser->getProfileSignupLink($sUsername, $sFirstName, $sSex), '"><img src="', $this->getUserAvatar($sUsername, $sSex, $iSize), '" alt="', ucfirst($sUsername), '" title="', ucfirst($sFirstName), '" loading="lazy" decoding="async" /></a></div>';
         } else {
-            echo '<a itemscope="itemscope" itemtype="http://schema.org/Person" itemprop="image" aria-hidden="true" class="pic" href="', $this->oUser->getProfileSignupLink($sUsername, $sFirstName, $sSex), '">';
-            echo '<img src="', $this->getUserAvatar($sUsername, $sSex, $iSize), '" alt="', ucfirst($sUsername), '" title="', ucfirst($sFirstName), '" loading="lazy" decoding="async" class="avatar" />';
+            $sAvatarUrl = $this->getUserAvatar($sUsername, $sSex, $iSize, false);
+            $sLink = $this->oUser->getProfileSignupLink($sUsername, $sFirstName, $sSex);
+            $sLabel = $this->oStr->escapeAttribute(ucfirst($sUsername));
+            $sTitle = $this->oStr->escapeAttribute(ucfirst($sFirstName));
+
+            echo '<a itemscope="itemscope" itemtype="http://schema.org/Person" class="pic" href="', $this->oStr->escapeAttribute($sLink), '"';
+            if (str_ends_with($sAvatarUrl, '_no_picture-' . $iSize . self::AVATAR_IMG_EXT)) {
+                // Keep the theme image for layouts without a monogram treatment.
+                $sName = trim($sFirstName) ?: $sUsername;
+                // One visible initial may span several code points, including combining accents.
+                $sInitial = preg_match('/^\X/u', $sName, $aInitial) ? $aInitial[0] : '';
+                echo ' data-initial="', $this->oStr->escapeAttribute($sInitial), '"';
+            }
+            echo ' aria-label="', $sLabel, '" title="', $sTitle, '">';
+            echo '<img itemprop="image" src="', $this->oStr->escapeAttribute($sAvatarUrl),
+            '" alt="', $sLabel, '" loading="lazy" decoding="async" class="avatar" />';
             echo '</a>';
         }
     }

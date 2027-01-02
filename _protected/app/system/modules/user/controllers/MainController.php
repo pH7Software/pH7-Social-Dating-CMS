@@ -52,14 +52,13 @@ class MainController extends Controller
 
             $bIsBgVideo = false;
             if ($this->isGuestSplashPage()) {
-                /**
-                 * Background video is only available on the guest splash page.
-                 */
-                // Enable the Splash Video Background if enabled
-                $bIsBgVideo = (bool)DbConfig::getSetting('bgSplashVideo') && empty(DesignStudioCore::visitor()['cover']);
-
-                // Assign the background video option (this tpl var is only available in index.guest_splash.tpl)
+                // A Studio cover takes precedence over the built-in photo and video.
+                $iBackdrop = empty(DesignStudioCore::visitor()['cover'])
+                    ? (int)DbConfig::getSetting('bgSplashVideo')
+                    : DesignStudioCore::SPLASH_THEME;
+                $bIsBgVideo = $iBackdrop === DesignStudioCore::SPLASH_VIDEO;
                 $this->view->is_bg_video = $bIsBgVideo;
+                $this->view->is_bg_photo = $iBackdrop === DesignStudioCore::SPLASH_PHOTO;
 
                 // Number of profiles to display on the profiles block
                 $this->view->number_profiles = DbConfig::getSetting('numberProfileSplashPage');

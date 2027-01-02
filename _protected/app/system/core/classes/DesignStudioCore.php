@@ -15,6 +15,10 @@ use PH7\Framework\Mvc\Model\DbConfig;
 /** Only these settings cross the boundary between the editor and public templates. */
 final class DesignStudioCore
 {
+    public const SPLASH_THEME = 0;
+    public const SPLASH_VIDEO = 1;
+    public const SPLASH_PHOTO = 2;
+
     public const THEMES = ['base', 'cartoon', 'datelove', 'premium', 'zendate'];
     public const DEFAULTS = [
         'theme' => 'current', 'primary' => '#bd245a', 'secondary' => '',
