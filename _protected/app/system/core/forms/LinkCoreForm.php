@@ -11,6 +11,7 @@ namespace PH7;
 defined('PH7') or exit('Restricted access');
 
 use PFBC\Element\Hidden;
+use PFBC\Element\Password;
 use PFBC\Element\Submit;
 use PFBC\Element\Token;
 use PH7\Framework\Mvc\Request\Http;
@@ -26,11 +27,13 @@ class LinkCoreForm
      * @param string $sAction
      * @param array $aParams The parameters
      *
+     * @param bool $bConfirmPassword Ask for the current password before sensitive actions.
+     *
      * @return void
      *
      * @throws Framework\File\IOException
      */
-    public static function display($sLabel, $sModule, $sController, $sAction, array $aParams)
+    public static function display($sLabel, $sModule, $sController, $sAction, array $aParams, bool $bConfirmPassword = false)
     {
         $sUrl = self::getFormUrl($sModule, $sController, $sAction);
 
@@ -41,6 +44,13 @@ class LinkCoreForm
 
         foreach ($aParams as $sKey => $sVal) {
             $oForm->addElement(new Hidden($sKey, $sVal));
+        }
+
+        if ($bConfirmPassword) {
+            $oForm->addElement(new Password(t('Current password:'), 'current_password', [
+                'required' => 1,
+                'autocomplete' => 'current-password'
+            ]));
         }
 
         $oForm->addElement(new Submit($sLabel, ['class' => 'form_link']));

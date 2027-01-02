@@ -102,6 +102,9 @@ final class VerificationCodeFormProcessTest extends TestCase
             case 'role mismatch':
                 $sModule = PH7_ADMIN_MOD;
                 break;
+            case 'password reset':
+                VerificationFactorModelStub::$oProfile->password = 'changed-credential';
+                break;
             case 'deleted account':
                 VerificationFactorModelStub::$oProfile = false;
                 break;
@@ -127,7 +130,7 @@ final class VerificationCodeFormProcessTest extends TestCase
 
     public static function provideInvalidChallenges(): array
     {
-        return [['expired'], ['role mismatch'], ['deleted account'], ['disabled two factor'], ['missing secret'], ['invalid secret']];
+        return [['password reset'], ['expired'], ['role mismatch'], ['deleted account'], ['disabled two factor'], ['missing secret'], ['invalid secret']];
     }
 
     public function testWrongCodeDoesNotAuthenticateOrConsumeChallenge(): void
@@ -166,12 +169,12 @@ final class VerificationCodeFormProcessTest extends TestCase
 
     private function prepareChallenge(string $sModule, int $iActive, int $iBan): void
     {
-        TwoFactorAuthCore::beginChallenge(VerificationFormStub::$oSession, $sModule, 42);
+        TwoFactorAuthCore::beginChallenge(VerificationFormStub::$oSession, $sModule, 42, 'initial-credential');
         VerificationFormStub::$oSession->set(RememberMeCore::STAY_LOGGED_IN_REQUESTED, 1);
         $oAuthenticator = TwoFactorAuthCore::createAuthenticator();
         $sSecret = $oAuthenticator->createSecret();
         VerificationFactorModelStub::$oProfile = (object)[
-            'profileId' => 42, 'active' => $iActive, 'ban' => $iBan,
+            'profileId' => 42, 'password' => 'initial-credential', 'active' => $iActive, 'ban' => $iBan,
             'email' => 'test@example.invalid', 'username' => 'test', 'firstName' => 'Test',
             'sex' => 'male', 'groupId' => 1, 'isTwoFactorAuth' => '1', 'twoFactorAuthSecret' => $sSecret
         ];

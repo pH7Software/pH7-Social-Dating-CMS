@@ -51,6 +51,23 @@ class UserCore
     public const AVATAR6_SIZE = 200;
     public const AVATAR7_SIZE = 400;
 
+    public const SESSION_CREDENTIAL = 'member_credential';
+
+    /** Keep a one-way reference to the credential that established this session. */
+    public static function credentialStamp(int $iProfileId, string $sPasswordHash): string
+    {
+        if ($iProfileId < 1 || $sPasswordHash === '') {
+            return '';
+        }
+
+        return hash('sha256', $iProfileId . ':' . $sPasswordHash);
+    }
+
+    public static function matchesCredential(int $iProfileId, string $sPasswordHash, string $sStamp): bool
+    {
+        return $sStamp !== '' && hash_equals(self::credentialStamp($iProfileId, $sPasswordHash), $sStamp);
+    }
+
     /**
      * Clone is set to private to stop cloning.
      */
@@ -78,9 +95,9 @@ class UserCore
 
         if (
             $bIsLogged
-            && !UserCoreModel::isAccountEligibleForAuthentication(
+            && !UserCoreModel::isMemberSessionCurrent(
                 (int)$oSession->get('member_id'),
-                DbTableName::MEMBER
+                (string)$oSession->get(self::SESSION_CREDENTIAL)
             )
         ) {
             $oSession->destroy();
@@ -423,6 +440,7 @@ class UserCore
         // Now we create the user's sessions
         $aSessionData = [
             'member_id' => $oUserData->profileId,
+            self::SESSION_CREDENTIAL => self::credentialStamp((int)$oUserData->profileId, $oUserData->password),
             'member_email' => $oUserData->email,
             'member_username' => $oUserData->username,
             'member_first_name' => $oUserData->firstName,

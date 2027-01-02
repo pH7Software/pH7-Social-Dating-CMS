@@ -43,17 +43,26 @@ class LoginFormProcess extends Form implements LoginableForm
             return;
         }
 
-        $mLoginStatus = $this->oUserModel->login($sEmail, $sPassword);
-        if ($mLoginStatus === CredentialStatusCore::INCORRECT_EMAIL_IN_DB || $mLoginStatus === CredentialStatusCore::INCORRECT_PASSWORD_IN_DB) {
-            $this->handleLoginFailure($mLoginStatus, $sEmail, $oSecurityModel);
+        $oUserData = $this->oUserModel->authenticateMember($sEmail, $sPassword);
+        if (is_int($oUserData)) {
+            $this->handleLoginFailure($oUserData, $sEmail, $oSecurityModel);
+
             return;
+        }
+
+        $iProfileId = (int)$oUserData->profileId;
+        $sNewHash = Security::pwdNeedsRehash($sPassword, $oUserData->password);
+        if ($sNewHash !== false) {
+            if (!$this->oUserModel->rehashMemberPassword($iProfileId, $oUserData->password, $sNewHash)) {
+                $this->handleLoginFailure(CredentialStatusCore::INCORRECT_PASSWORD_IN_DB, $sEmail, $oSecurityModel);
+
+                return;
+            }
+            $oUserData->password = $sNewHash;
         }
 
         LoginAttemptCore::clear('user', $oSecurityModel);
         $this->session->remove('captcha_user_enabled');
-        $iProfileId = $this->oUserModel->getId($sEmail);
-        $oUserData = $this->oUserModel->readProfile($iProfileId);
-        $this->updatePwdHashIfNeeded($sPassword, $oUserData->password, $sEmail);
 
         // Check if the country the user logged in is different from the last time.
         $sLocationName = Geo::getCountry();
@@ -85,17 +94,14 @@ class LoginFormProcess extends Form implements LoginableForm
 
         $o2FactorModel = new TwoFactorAuthCoreModel('user');
         if ($o2FactorModel->isEnabled($iProfileId)) {
-            TwoFactorAuthCore::beginChallenge($this->session, 'user', (int)$iProfileId);
+            TwoFactorAuthCore::beginChallenge($this->session, 'user', (int)$iProfileId, $oUserData->password);
             $this->redirectToTwoFactorAuth();
             return;
         }
 
         $oRememberMe = new RememberMeCore;
         if ($oRememberMe->isEligible($this->session)) {
-            $oCurrentUser = $this->oUserModel->readCurrentProfile((int)$iProfileId);
-            if ($oCurrentUser) {
-                $oRememberMe->enableSession($oCurrentUser);
-            }
+            $oRememberMe->enableSession($oUserData);
         }
         unset($oRememberMe);
 

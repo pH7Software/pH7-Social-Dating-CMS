@@ -11,6 +11,7 @@ namespace PH7;
 defined('PH7') or exit('Restricted access');
 
 use PH7\Framework\Mvc\Request\Http;
+use PH7\Framework\Security\Security;
 
 /** For "user", "affiliate" and "admin" modules **/
 class ChangePasswordCoreFormProcess extends Form
@@ -65,12 +66,25 @@ class ChangePasswordCoreFormProcess extends Form
             // Regenerate the session ID to prevent session fixation attack
             $this->session->regenerateId();
 
-            // Update the password
-            $oPasswordModel->changePassword(
-                $sEmail,
-                $this->httpRequest->post('new_password', Http::NO_CLEAN),
-                $sTable
-            );
+            $sPassword = $this->httpRequest->post('new_password', Http::NO_CLEAN);
+            if (!$oPasswordModel->changePassword($sEmail, $sPassword, $sTable)) {
+                \PFBC\Form::setError('form_change_password', t('Your password could not be changed.'));
+
+                return;
+            }
+
+            if ($sTable === DbTableName::MEMBER) {
+                $iProfileId = (int)$this->session->get('member_id');
+                UserCoreModel::clearAuthenticationStatusCache($sTable, $iProfileId);
+                $oMember = $oPasswordModel->readProfileForAuthentication($iProfileId);
+                if (!$oMember || !Security::checkPwd($sPassword, $oMember->password)) {
+                    (new UserCore())->logout($this->session);
+
+                    return;
+                }
+                (new UserCore())->revokeRememberMeSession();
+                $this->session->set(UserCore::SESSION_CREDENTIAL, UserCore::credentialStamp($iProfileId, $oMember->password));
+            }
 
             \PFBC\Form::setSuccess(
                 'form_change_password',

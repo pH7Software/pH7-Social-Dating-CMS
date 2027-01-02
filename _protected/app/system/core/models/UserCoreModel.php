@@ -54,7 +54,7 @@ class UserCoreModel extends Model
     /** @var string */
     protected $iProfileId;
 
-    /** @var array<string, bool> Account status is cached only for the current PHP request. */
+    /** @var array<string, array{eligible: bool, stamp: string}> Account status is cached only for the current PHP request. */
     private static array $aAuthenticationStatusCache = [];
 
     public function __construct()
@@ -118,23 +118,65 @@ class UserCoreModel extends Model
      */
     public function login($sEmail, $sPassword, $sTable = DbTableName::MEMBER)
     {
+        return self::checkCredentials($sEmail, $sPassword, $this->readLoginRecord($sEmail, $sTable));
+    }
+
+    /** Bind the session to exactly the member record whose password was verified. */
+    public function authenticateMember(string $sEmail, string $sPassword): \stdClass|int
+    {
+        $oRow = $this->readLoginRecord($sEmail, DbTableName::MEMBER, true);
+        if (!$oRow) {
+            return CredentialStatusCore::INCORRECT_EMAIL_IN_DB;
+        }
+
+        $mResult = self::checkCredentials($sEmail, $sPassword, $oRow);
+
+        return $mResult === true ? $oRow : $mResult;
+    }
+
+    /** A concurrent password reset wins over an automatic login-time rehash. */
+    public function rehashMemberPassword(int $iProfileId, string $sPreviousHash, string $sNewHash): bool
+    {
+        $rStmt = Db::getInstance()->prepare(
+            'UPDATE' . Db::prefix(DbTableName::MEMBER)
+            . 'SET password = :newHash WHERE profileId = :profileId AND password = :previousHash'
+        );
+        $rStmt->bindValue(':profileId', $iProfileId, \PDO::PARAM_INT);
+        $rStmt->bindValue(':previousHash', $sPreviousHash, \PDO::PARAM_STR);
+        $rStmt->bindValue(':newHash', $sNewHash, \PDO::PARAM_STR);
+        $rStmt->execute();
+        $bUpdated = $rStmt->rowCount() === 1;
+        Db::free($rStmt);
+        self::clearAuthenticationStatusCache(DbTableName::MEMBER, $iProfileId);
+
+        return $bUpdated;
+    }
+
+    private function readLoginRecord(string $sEmail, string $sTable, bool $bFullProfile = false): \stdClass|false
+    {
+        $sColumns = $bFullProfile ? '*' : 'email, password';
         Various::checkModelTable($sTable);
 
         $rStmt = Db::getInstance()->prepare(
-            'SELECT email, password FROM' . Db::prefix($sTable) . 'WHERE email = :email LIMIT 1'
+            'SELECT ' . $sColumns . ' FROM' . Db::prefix($sTable) . 'WHERE email = :email LIMIT 1'
         );
         $rStmt->bindValue(':email', $sEmail, \PDO::PARAM_STR);
         $rStmt->execute();
         $oRow = $rStmt->fetch(\PDO::FETCH_OBJ);
         Db::free($rStmt);
 
+        return $oRow;
+    }
+
+    private static function checkCredentials(string $sEmail, string $sPassword, \stdClass|false $oRow): true|int
+    {
         $sDbEmail = !empty($oRow->email) ? $oRow->email : '';
         $sDbPassword = !empty($oRow->password) ? $oRow->password : '';
 
-        if (strtolower($sEmail) !== strtolower($sDbEmail)) {
+        if (!$oRow || $sDbEmail === '' || strcasecmp($sEmail, $sDbEmail) !== 0) {
             return CredentialStatusCore::INCORRECT_EMAIL_IN_DB;
         }
-        if (!Security::checkPwd($sPassword, $sDbPassword)) {
+        if ($sDbPassword === '' || !Security::checkPwd($sPassword, $sDbPassword)) {
             return CredentialStatusCore::INCORRECT_PASSWORD_IN_DB;
         }
 
@@ -146,6 +188,19 @@ class UserCoreModel extends Model
      */
     public static function isAccountEligibleForAuthentication(int $iProfileId, string $sTable = DbTableName::MEMBER): bool
     {
+        return self::authenticationState($iProfileId, $sTable)['eligible'];
+    }
+
+    public static function isMemberSessionCurrent(int $iProfileId, string $sStamp): bool
+    {
+        $aState = self::authenticationState($iProfileId, DbTableName::MEMBER);
+
+        return $aState['eligible'] && $sStamp !== '' && hash_equals($aState['stamp'], $sStamp);
+    }
+
+    /** @return array{eligible: bool, stamp: string} */
+    private static function authenticationState(int $iProfileId, string $sTable): array
+    {
         self::assertAuthenticationTable($sTable);
 
         $sCacheKey = $sTable . ':' . $iProfileId;
@@ -153,7 +208,11 @@ class UserCoreModel extends Model
             return self::$aAuthenticationStatusCache[$sCacheKey];
         }
 
-        $sFields = $sTable === DbTableName::ADMIN ? 'ban' : 'active, ban';
+        $sFields = match ($sTable) {
+            DbTableName::MEMBER => 'active, ban, password',
+            DbTableName::ADMIN => 'ban',
+            default => 'active, ban'
+        };
         $rStmt = Db::getInstance()->prepare(
             'SELECT ' . $sFields . ' FROM' . Db::prefix($sTable) . 'WHERE profileId = :profileId LIMIT 1'
         );
@@ -162,10 +221,10 @@ class UserCoreModel extends Model
         $oProfile = $rStmt->fetch(\PDO::FETCH_OBJ);
         Db::free($rStmt);
 
-        return self::$aAuthenticationStatusCache[$sCacheKey] = self::isProfileEligibleForAuthentication(
-            $oProfile ?: null,
-            $sTable
-        );
+        return self::$aAuthenticationStatusCache[$sCacheKey] = [
+            'eligible' => self::isProfileEligibleForAuthentication($oProfile ?: null, $sTable),
+            'stamp' => UserCore::credentialStamp($iProfileId, $oProfile->password ?? '')
+        ];
     }
 
     /**

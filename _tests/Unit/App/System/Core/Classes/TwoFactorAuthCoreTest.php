@@ -41,6 +41,17 @@ final class TwoFactorAuthCoreTest extends TestCase
         return [['user'], ['affiliate'], [PH7_ADMIN_MOD]];
     }
 
+    public function testPendingMemberLoginEndsWhenThePasswordChanges(): void
+    {
+        $oSession = (new ReflectionClass(Session::class))->newInstanceWithoutConstructor();
+        TwoFactorAuthCore::beginChallenge($oSession, 'user', 42, 'initial-hash');
+        self::assertTrue(TwoFactorAuthCore::matchesMemberChallenge($oSession, 42, 'initial-hash'));
+        self::assertFalse(TwoFactorAuthCore::matchesMemberChallenge($oSession, 42, 'updated-hash'));
+        self::assertFalse(TwoFactorAuthCore::matchesMemberChallenge($oSession, 43, 'initial-hash'));
+        TwoFactorAuthCore::clearChallenge($oSession);
+        self::assertFalse(TwoFactorAuthCore::matchesMemberChallenge($oSession, 42, 'initial-hash'));
+    }
+
     public function testExpiredAndLegacyChallengesRequireAnotherLogin(): void
     {
         $oSession = (new ReflectionClass(Session::class))->newInstanceWithoutConstructor();
