@@ -288,7 +288,7 @@ class VideoModel extends VideoCoreModel
      *
      * @return int|\stdClass
      */
-    public function search($mLooking, $bCount, $sOrderBy, $iSort, $iOffset, $iLimit, $sApproved = '1')
+    public function search($mLooking, $bCount, $sOrderBy, $iSort, $iOffset, $iLimit, $sApproved = '1', int $iViewerId = 0, bool $bIsAdmin = false)
     {
         $bCount = (bool)$bCount;
         $iOffset = (int)$iOffset;
@@ -300,12 +300,16 @@ class VideoModel extends VideoCoreModel
 
         $sSqlSelect = !$bCount ? 'v.*, a.name, m.username, m.firstName, m.sex' : 'COUNT(v.videoId)';
         $sSqlLimit = !$bCount ? 'LIMIT :offset, :limit' : '';
-        $sSqlWhere = $bDigitSearch ? ' WHERE v.videoId = :looking' : ' WHERE v.title LIKE :looking OR v.description LIKE :looking';
+        $sSqlLooking = $bDigitSearch ? 'v.videoId = :looking' : '(v.title LIKE :looking OR v.description LIKE :looking)';
+        $sSqlPrivacy = $bIsAdmin ? '' : ' AND (mp.privacyProfile = :privacyAll OR (:viewerId > 0 AND mp.privacyProfile = :privacyMembers) OR (v.profileId = :ownerViewerId AND mp.privacyProfile = :privacyOnlyMe))';
 
         $rStmt = Db::getInstance()->prepare(
             'SELECT ' . $sSqlSelect . ' FROM' . Db::prefix(DbTableName::VIDEO) . 'AS v INNER JOIN'
-            . Db::prefix(DbTableName::ALBUM_VIDEO) . 'AS a ON v.albumId = a.albumId INNER JOIN' . Db::prefix(DbTableName::MEMBER) .
-            'AS m ON v.profileId = m.profileId' . $sSqlWhere . ' AND v.approved = :approved' . $sSqlOrder . $sSqlLimit
+            . Db::prefix(DbTableName::ALBUM_VIDEO) . 'AS a ON v.albumId = a.albumId AND v.profileId = a.profileId INNER JOIN'
+            . Db::prefix(DbTableName::MEMBER) . 'AS m ON v.profileId = m.profileId INNER JOIN'
+            . Db::prefix(DbTableName::MEMBER_PRIVACY) . 'AS mp ON v.profileId = mp.profileId WHERE ' . $sSqlLooking .
+            ' AND v.approved = :approved AND a.approved = :albumApproved AND mp.searchProfile = :searchProfile' .
+            $sSqlPrivacy . $sSqlOrder . $sSqlLimit
         );
 
         if ($bDigitSearch) {
@@ -315,6 +319,15 @@ class VideoModel extends VideoCoreModel
         }
 
         $rStmt->bindValue(':approved', $sApproved, \PDO::PARAM_STR);
+        $rStmt->bindValue(':albumApproved', '1', \PDO::PARAM_STR);
+        $rStmt->bindValue(':searchProfile', PrivacyCore::YES, \PDO::PARAM_STR);
+        if (!$bIsAdmin) {
+            $rStmt->bindValue(':privacyAll', PrivacyCore::ALL, \PDO::PARAM_STR);
+            $rStmt->bindValue(':privacyMembers', PrivacyCore::ONLY_USERS, \PDO::PARAM_STR);
+            $rStmt->bindValue(':privacyOnlyMe', PrivacyCore::ONLY_ME, \PDO::PARAM_STR);
+            $rStmt->bindValue(':viewerId', $iViewerId, \PDO::PARAM_INT);
+            $rStmt->bindValue(':ownerViewerId', $iViewerId, \PDO::PARAM_INT);
+        }
 
         if (!$bCount) {
             $rStmt->bindParam(':offset', $iOffset, \PDO::PARAM_INT);

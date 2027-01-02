@@ -102,14 +102,15 @@ class MainController extends Controller
         $iProfileId = $bIsProfileAlbumList ? $this->iProfileId : null;
         $iViewerId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
         $bIsAdmin = AdminCore::auth();
-        if ($iProfileId && !$this->hasCurrentProfileAccess($iViewerId, $bIsAdmin)) {
+        $bCanBypassPrivacy = PrivacyCore::canBypassProfilePrivacy($bIsAdmin);
+        if ($iProfileId && !$this->hasCurrentProfileAccess($iViewerId, $bCanBypassPrivacy)) {
             $this->denyPrivateProfile();
 
             return;
         }
 
         $this->view->total_pages = $this->oPage->getTotalPages(
-            $this->oPictureModel->totalAlbums($iProfileId, $iViewerId, $bIsAdmin),
+            $this->oPictureModel->totalAlbums($iProfileId, $iViewerId, $bCanBypassPrivacy),
             self::ALBUMS_PER_PAGE
         );
         $this->view->current_page = $this->oPage->getCurrentPage();
@@ -121,7 +122,7 @@ class MainController extends Controller
             $this->oPage->getNbItemsPerPage(),
             SearchCoreModel::CREATED,
             $iViewerId,
-            $bIsAdmin
+            $bCanBypassPrivacy
         );
 
         $this->view->is_add_album_btn_shown = $this->httpRequest->get('show_add_album_btn', 'bool');
@@ -149,8 +150,9 @@ class MainController extends Controller
     {
         $iViewerId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
         $bIsAdmin = AdminCore::auth();
+        $bCanBypassPrivacy = PrivacyCore::canBypassProfilePrivacy($bIsAdmin);
         $iAlbumId = $this->httpRequest->get('album_id', Type::INTEGER);
-        if (!$this->hasCurrentProfileAccess($iViewerId, $bIsAdmin)) {
+        if (!$this->hasCurrentProfileAccess($iViewerId, $bCanBypassPrivacy)) {
             $this->denyPrivateProfile();
 
             return;
@@ -198,7 +200,8 @@ class MainController extends Controller
     {
         $iViewerId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
         $bIsAdmin = AdminCore::auth();
-        if (!$this->hasCurrentProfileAccess($iViewerId, $bIsAdmin)) {
+        $bCanBypassPrivacy = PrivacyCore::canBypassProfilePrivacy($bIsAdmin);
+        if (!$this->hasCurrentProfileAccess($iViewerId, $bCanBypassPrivacy)) {
             $this->denyPrivateProfile();
 
             return;
@@ -244,7 +247,8 @@ class MainController extends Controller
     {
         $iViewerId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
         $bIsAdmin = AdminCore::auth();
-        if (!$this->hasCurrentProfileAccess($iViewerId, $bIsAdmin)) {
+        $bCanBypassPrivacy = PrivacyCore::canBypassProfilePrivacy($bIsAdmin);
+        if (!$this->hasCurrentProfileAccess($iViewerId, $bCanBypassPrivacy)) {
             Http::setHeadersByCode(StatusCode::FORBIDDEN);
             exit;
         }
@@ -365,13 +369,19 @@ class MainController extends Controller
 
     public function result()
     {
+        $iViewerId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
+        $bIsAdmin = AdminCore::auth();
+        $bCanBypassPrivacy = PrivacyCore::canBypassProfilePrivacy($bIsAdmin);
         $this->iTotalPictures = $this->oPictureModel->search(
             $this->httpRequest->get('looking', Type::STRING),
             true,
             $this->httpRequest->get('order'),
             $this->httpRequest->get('sort'),
             null,
-            null
+            null,
+            '1',
+            $iViewerId,
+            $bCanBypassPrivacy
         );
         $this->view->total_pages = $this->oPage->getTotalPages(
             $this->iTotalPictures,
@@ -384,7 +394,10 @@ class MainController extends Controller
             $this->httpRequest->get('order'),
             $this->httpRequest->get('sort'),
             $this->oPage->getFirstItem(),
-            $this->oPage->getNbItemsPerPage()
+            $this->oPage->getNbItemsPerPage(),
+            '1',
+            $iViewerId,
+            $bCanBypassPrivacy
         );
 
         if (empty($oSearch)) {
