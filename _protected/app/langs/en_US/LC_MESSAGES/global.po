@@ -16022,3 +16022,12 @@ msgstr ""
 
 msgid "Add sections below your existing content."
 msgstr ""
+
+msgid "Show authenticator QR code"
+msgstr ""
+
+msgid "Back up authenticator setup key"
+msgstr ""
+
+msgid "Your password could not be changed."
+msgstr ""

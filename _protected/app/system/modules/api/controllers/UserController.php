@@ -170,14 +170,10 @@ class UserController extends MainController
 
             $aData = $this->normalizeFields($mData, $aRequiredFields);
 
-            $oUserData = false;
-            if ($this->oUserModel->login($aData['email'], $aData['password']) === true) {
-                $iProfileId = (int)$this->oUserModel->getId($aData['email']);
-                $oUserData = $this->oUserModel->readCurrentProfile($iProfileId);
-            }
+            $oUserData = $this->oUserModel->authenticateMember($aData['email'], $aData['password']);
 
             // This endpoint cannot complete a second-factor challenge. Use the interactive login for those members.
-            if (!$oUserData
+            if (is_int($oUserData)
                 || strcasecmp($oUserData->email, $aData['email']) !== 0
                 || (string)($oUserData->isTwoFactorAuth ?? '') !== '0'
                 || $this->oUser->checkAccountStatus($oUserData) !== true) {

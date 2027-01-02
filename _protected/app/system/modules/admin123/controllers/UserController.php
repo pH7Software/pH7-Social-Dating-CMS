@@ -216,9 +216,10 @@ class UserController extends Controller implements UserModeratable
 
     public function loginUserAs($iId = null): void
     {
-        if ($oUser = $this->oAdminModel->readProfile($iId)) {
+        if ($oUser = $this->oAdminModel->readCurrentProfile((int)$iId)) {
             $aSessionData = [
                 'login_user_as' => 1,
+                UserCore::SESSION_CREDENTIAL => UserCore::credentialStamp((int)$oUser->profileId, $oUser->password),
                 'member_id' => $oUser->profileId,
                 'member_email' => $oUser->email,
                 'member_username' => $oUser->username,
@@ -249,6 +250,7 @@ class UserController extends Controller implements UserModeratable
 
         $aSessionData = [
             'login_user_as',
+            UserCore::SESSION_CREDENTIAL,
             'member_id',
             'member_email',
             'member_username',

@@ -20,9 +20,10 @@ final class TwoFactorAuthCore
     public const PROFILE_ID_SESS_NAME = '2fa_profile_id';
     private const MODULE_SESS_NAME = '2fa_module';
     private const EXPIRES_SESS_NAME = '2fa_expires';
+    private const CHALLENGE_CREDENTIAL = '2fa_credential';
     private const CHALLENGE_LIFETIME = 600;
 
-    public static function beginChallenge(Session $oSession, string $sModule, int $iProfileId): void
+    public static function beginChallenge(Session $oSession, string $sModule, int $iProfileId, string $sPasswordHash = ''): void
     {
         if (!in_array($sModule, ['user', 'affiliate', PH7_ADMIN_MOD], true) || $iProfileId < 1) {
             throw new \InvalidArgumentException('Invalid two-factor authentication challenge.');
@@ -31,6 +32,7 @@ final class TwoFactorAuthCore
         $oSession->regenerateId();
         $oSession->set([
             self::PROFILE_ID_SESS_NAME => $iProfileId,
+            self::CHALLENGE_CREDENTIAL => UserCore::credentialStamp($iProfileId, $sPasswordHash),
             self::MODULE_SESS_NAME => $sModule,
             self::EXPIRES_SESS_NAME => time() + self::CHALLENGE_LIFETIME
         ]);
@@ -49,10 +51,16 @@ final class TwoFactorAuthCore
         return $iProfileId;
     }
 
+    public static function matchesMemberChallenge(Session $oSession, int $iProfileId, string $sPasswordHash): bool
+    {
+        return UserCore::matchesCredential($iProfileId, $sPasswordHash, (string)$oSession->get(self::CHALLENGE_CREDENTIAL));
+    }
+
     public static function clearChallenge(Session $oSession): void
     {
         $oSession->remove([
             self::PROFILE_ID_SESS_NAME,
+            self::CHALLENGE_CREDENTIAL,
             self::MODULE_SESS_NAME,
             self::EXPIRES_SESS_NAME,
             RememberMeCore::STAY_LOGGED_IN_REQUESTED

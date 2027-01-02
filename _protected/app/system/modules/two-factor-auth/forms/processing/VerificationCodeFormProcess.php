@@ -44,7 +44,12 @@ class VerificationCodeFormProcess extends Form
         $oSecurityModel = new SecurityModel();
 
         $oUserData = (new TwoFactorAuthModel($sMod))->getAuthProfile($iProfileId);
-        if ($oUserData === false || (int)$oUserData->isTwoFactorAuth !== 1) {
+        if ($oUserData === false || (int)$oUserData->isTwoFactorAuth !== 1
+            || ($sMod === 'user' && !TwoFactorAuthCore::matchesMemberChallenge(
+                $this->session,
+                $iProfileId,
+                $oUserData->password ?? ''
+            ))) {
             $this->rejectChallenge($sMod);
 
             return;

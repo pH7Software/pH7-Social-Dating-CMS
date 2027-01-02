@@ -10,7 +10,11 @@ namespace PH7;
 
 use PH7\Framework\Error\CException\PH7InvalidArgumentException;
 use PH7\Framework\Layout\Html\Design;
+use PH7\Framework\Mvc\Model\Security as SecurityModel;
+use PH7\Framework\Mvc\Request\Http;
+use PH7\Framework\Mvc\Router\Uri;
 use PH7\Framework\Parse\Url;
+use PH7\Framework\Security\Security;
 use PH7\Framework\Url\Header;
 use PH7\Link\Name as UrlName;
 use RobThree\Auth\TwoFactorAuth as Authenticator;
@@ -60,15 +64,36 @@ class MainController extends Controller
         $this->view->mod = $this->sMod;
 
         $this->iIsEnabled = (int)$this->o2FactorModel->isEnabled($this->iProfileId);
-        if ($this->httpRequest->postExists('status') || $this->httpRequest->postExists('get_backup_code')) {
-            $this->requireActionToken('two-factor-auth', 'main', 'setup/' . $this->sMod);
+        $this->view->is_enabled = $this->iIsEnabled;
+        $this->view->show_key = false;
+        $bChange = $this->httpRequest->postExists('status');
+        $bBackup = $this->httpRequest->postExists('get_backup_code');
+        if (!$bChange && !$bBackup && !$this->httpRequest->postExists('show_key')) {
+            $this->output();
+
+            return;
         }
 
-        if ($this->httpRequest->postExists('status')) {
-            $this->update2FaStatus();
+        $this->requireActionToken('two-factor-auth', 'main', 'setup/' . $this->sMod);
+        if (!$this->confirmCurrentPassword()) {
+            Header::redirect(
+                Uri::get('two-factor-auth', 'main', 'setup', $this->sMod),
+                t("Your current password isn't correct."),
+                Design::ERROR_TYPE
+            );
+
+            return;
         }
-        // Assign to the template after "update2FaStatus()" to get the accurate status in case it has been updated just now
-        $this->view->is_enabled = $this->iIsEnabled;
+
+        if ($bChange) {
+            $this->update2FaStatus();
+            $this->view->is_enabled = $this->iIsEnabled;
+        }
+        if (!$this->iIsEnabled) {
+            $this->output();
+
+            return;
+        }
 
         $sSecret = $this->o2FactorModel->getSecret($this->iProfileId);
 
@@ -78,16 +103,45 @@ class MainController extends Controller
             $this->o2FactorModel->setSecret($sSecret, $this->iProfileId);
         }
 
-        if ($this->httpRequest->postExists('get_backup_code')) {
+        if ($bBackup) {
             $this->download($sSecret);
             exit;
         }
 
+        header('Cache-Control: private, no-store');
+        $this->view->show_key = true;
         $this->view->authenticator_ios_app_url = self::AUTHENTICATOR_IOS_APP_URL;
         $this->view->authenticator_android_app_url = self::AUTHENTICATOR_ANDROID_APP_URL;
         $this->view->qr_core = $this->oAuthenticator->getQRCodeImageAsDataUri($this->getAuthenticatorName(), $sSecret, 240);
 
         $this->output();
+    }
+
+    private function confirmCurrentPassword(): bool
+    {
+        $sPassword = $this->httpRequest->post('current_password', Http::NO_CLEAN, false);
+        if (!is_string($sPassword) || $sPassword === '' || ($this->sMod === 'user' && UserCore::isAdminLoggedAs())) {
+            return false;
+        }
+
+        $oProfile = $this->o2FactorModel->getAuthProfile($this->iProfileId);
+        if (!$oProfile || empty($oProfile->password) || empty($oProfile->email)) {
+            return false;
+        }
+
+        $oSecurity = new SecurityModel();
+        if (!LoginAttemptCore::isAllowed($this->sMod, $oProfile->email, $this->view, $oSecurity, true)) {
+            return false;
+        }
+        if (!Security::checkPwd($sPassword, $oProfile->password)) {
+            LoginAttemptCore::recordFailure($this->sMod, $oSecurity, true);
+
+            return false;
+        }
+
+        LoginAttemptCore::clear($this->sMod, $oSecurity);
+
+        return true;
     }
 
     public function verificationCode(string $sMod = ''): void

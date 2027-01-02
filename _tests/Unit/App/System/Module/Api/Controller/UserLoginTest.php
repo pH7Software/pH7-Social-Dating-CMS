@@ -74,10 +74,9 @@ final class UserLoginTest extends TestCase
         );
 
         $oModel = $this->createMock(UserCoreModel::class);
-        $oModel->method('login')->willReturn($bValidLogin);
-        $oModel->method('getId')->willReturn(42);
         $oModel->expects(self::never())->method('readProfile');
-        $oModel->expects($bValidLogin ? self::once() : self::never())->method('readCurrentProfile')->with(42)->willReturn($oProfile);
+        $oModel->expects(self::once())->method('authenticateMember')
+            ->willReturn($bValidLogin && $oProfile ? $oProfile : 1);
         $oUser = $this->createMock(UserCore::class);
         $oUser->method('checkAccountStatus')->willReturn($mStatus);
         $oUser->expects($bAllowed ? self::once() : self::never())->method('setAuth')->with($oProfile, $oModel);
