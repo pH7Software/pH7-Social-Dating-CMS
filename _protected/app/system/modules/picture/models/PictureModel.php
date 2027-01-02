@@ -282,50 +282,20 @@ class PictureModel extends PictureCoreModel
      * @param int        $iOffset
      * @param int        $iLimit
      * @param string     $sApproved
-     *
-     * @return int|\stdClass
      */
-    public function search($mLooking, $bCount, $sOrderBy, $iSort, $iOffset, $iLimit, $sApproved = '1')
+    public function search($mLooking, $bCount, $sOrderBy, $iSort, $iOffset, $iLimit, $sApproved = '1', int $iViewerId = 0, bool $bCanBypassProfilePrivacy = false): int|array
     {
-        $bCount = (bool)$bCount;
-        $iOffset = (int)$iOffset;
-        $iLimit = (int)$iLimit;
-        $mLooking = trim($mLooking);
-        $bDigitSearch = ctype_digit($mLooking);
-
-        $sSqlOrder = SearchCoreModel::order($sOrderBy, $iSort, 'p');
-
-        $sSqlSelect = !$bCount ? 'p.*, a.name, m.username, m.firstName, m.sex' : 'COUNT(p.pictureId)';
-        $sSqlLimit = !$bCount ? 'LIMIT :offset, :limit' : '';
-        $sSqlWhere = $bDigitSearch ? ' WHERE p.pictureId = :looking' : ' WHERE p.title LIKE :looking OR p.description LIKE :looking';
-
-        $rStmt = Db::getInstance()->prepare(
-            'SELECT ' . $sSqlSelect . ' FROM' . Db::prefix(DbTableName::PICTURE) . 'AS p INNER JOIN' .
-            Db::prefix(DbTableName::ALBUM_PICTURE) . 'AS a USING(albumId) INNER JOIN' . Db::prefix(DbTableName::MEMBER) .
-            'AS m ON p.profileId = m.profileId' . $sSqlWhere . ' AND p.approved = :approved' . $sSqlOrder . $sSqlLimit);
-
-        if ($bDigitSearch) {
-            $rStmt->bindValue(':looking', $mLooking, \PDO::PARAM_INT);
-        } else {
-            $rStmt->bindValue(':looking', '%' . $mLooking . '%', \PDO::PARAM_STR);
-        }
-        $rStmt->bindValue(':approved', $sApproved, \PDO::PARAM_STR);
-
-        if (!$bCount) {
-            $rStmt->bindParam(':offset', $iOffset, \PDO::PARAM_INT);
-            $rStmt->bindParam(':limit', $iLimit, \PDO::PARAM_INT);
-        }
-
-        $rStmt->execute();
-
-        if (!$bCount) {
-            $mData = $rStmt->fetchAll(\PDO::FETCH_OBJ);
-        } else {
-            $mData = (int)$rStmt->fetchColumn();
-        }
-
-        Db::free($rStmt);
-
-        return $mData;
+        return MediaSearchCoreModel::search(
+            MediaSearchCoreModel::PICTURE,
+            $mLooking,
+            $bCount,
+            $sOrderBy,
+            $iSort,
+            $iOffset,
+            $iLimit,
+            $sApproved,
+            $iViewerId,
+            $bCanBypassProfilePrivacy
+        );
     }
 }

@@ -16,13 +16,18 @@ final class PrivacyCore
     public const ONLY_ME = 'only_me';
     public const ONLY_USERS = 'only_members';
 
+    public static function canBypassProfilePrivacy(bool $bIsAdmin): bool
+    {
+        return $bIsAdmin && !UserCore::isAdminLoggedAs();
+    }
+
     public static function canViewProfile(
         ?string $sPrivacySetting,
         int $iProfileId,
         int $iVisitorId,
         bool $bIsAdmin = false
     ): bool {
-        if ($bIsAdmin || ($iProfileId > 0 && $iProfileId === $iVisitorId)) {
+        if (self::canBypassProfilePrivacy($bIsAdmin) || ($iProfileId > 0 && $iProfileId === $iVisitorId)) {
             return true;
         }
 

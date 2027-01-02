@@ -108,7 +108,7 @@ abstract class ProfileBaseController extends Controller
      */
     protected function checkProfilePrivacy(stdClass $oUser): bool
     {
-        if (AdminCore::auth() && !UserCore::isAdminLoggedAs()) {
+        if (PrivacyCore::canBypassProfilePrivacy(AdminCore::auth())) {
             return true;
         }
 

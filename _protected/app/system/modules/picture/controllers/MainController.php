@@ -100,16 +100,17 @@ class MainController extends Controller
         }
 
         $iProfileId = $bIsProfileAlbumList ? $this->iProfileId : null;
-        $iViewerId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
+        $iViewerId = $this->getCurrentViewerId();
         $bIsAdmin = AdminCore::auth();
-        if ($iProfileId && !$this->hasCurrentProfileAccess($iViewerId, $bIsAdmin)) {
+        $bCanBypassProfilePrivacy = PrivacyCore::canBypassProfilePrivacy($bIsAdmin);
+        if ($iProfileId && !$this->canViewerAccessCurrentProfile($iViewerId, $bCanBypassProfilePrivacy)) {
             $this->denyPrivateProfile();
 
             return;
         }
 
         $this->view->total_pages = $this->oPage->getTotalPages(
-            $this->oPictureModel->totalAlbums($iProfileId, $iViewerId, $bIsAdmin),
+            $this->oPictureModel->totalAlbums($iProfileId, $iViewerId, $bCanBypassProfilePrivacy),
             self::ALBUMS_PER_PAGE
         );
         $this->view->current_page = $this->oPage->getCurrentPage();
@@ -121,7 +122,7 @@ class MainController extends Controller
             $this->oPage->getNbItemsPerPage(),
             SearchCoreModel::CREATED,
             $iViewerId,
-            $bIsAdmin
+            $bCanBypassProfilePrivacy
         );
 
         $this->view->is_add_album_btn_shown = $this->httpRequest->get('show_add_album_btn', 'bool');
@@ -147,10 +148,11 @@ class MainController extends Controller
 
     public function album()
     {
-        $iViewerId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
+        $iViewerId = $this->getCurrentViewerId();
         $bIsAdmin = AdminCore::auth();
+        $bCanBypassProfilePrivacy = PrivacyCore::canBypassProfilePrivacy($bIsAdmin);
         $iAlbumId = $this->httpRequest->get('album_id', Type::INTEGER);
-        if (!$this->hasCurrentProfileAccess($iViewerId, $bIsAdmin)) {
+        if (!$this->canViewerAccessCurrentProfile($iViewerId, $bCanBypassProfilePrivacy)) {
             $this->denyPrivateProfile();
 
             return;
@@ -196,9 +198,10 @@ class MainController extends Controller
 
     public function photo()
     {
-        $iViewerId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
+        $iViewerId = $this->getCurrentViewerId();
         $bIsAdmin = AdminCore::auth();
-        if (!$this->hasCurrentProfileAccess($iViewerId, $bIsAdmin)) {
+        $bCanBypassProfilePrivacy = PrivacyCore::canBypassProfilePrivacy($bIsAdmin);
+        if (!$this->canViewerAccessCurrentProfile($iViewerId, $bCanBypassProfilePrivacy)) {
             $this->denyPrivateProfile();
 
             return;
@@ -242,9 +245,10 @@ class MainController extends Controller
 
     public function media(): never
     {
-        $iViewerId = UserCore::auth() ? (int)$this->session->get('member_id') : 0;
+        $iViewerId = $this->getCurrentViewerId();
         $bIsAdmin = AdminCore::auth();
-        if (!$this->hasCurrentProfileAccess($iViewerId, $bIsAdmin)) {
+        $bCanBypassProfilePrivacy = PrivacyCore::canBypassProfilePrivacy($bIsAdmin);
+        if (!$this->canViewerAccessCurrentProfile($iViewerId, $bCanBypassProfilePrivacy)) {
             Http::setHeadersByCode(StatusCode::FORBIDDEN);
             exit;
         }
@@ -365,27 +369,7 @@ class MainController extends Controller
 
     public function result()
     {
-        $this->iTotalPictures = $this->oPictureModel->search(
-            $this->httpRequest->get('looking', Type::STRING),
-            true,
-            $this->httpRequest->get('order'),
-            $this->httpRequest->get('sort'),
-            null,
-            null
-        );
-        $this->view->total_pages = $this->oPage->getTotalPages(
-            $this->iTotalPictures,
-            self::PHOTOS_PER_PAGE
-        );
-        $this->view->current_page = $this->oPage->getCurrentPage();
-        $oSearch = $this->oPictureModel->search(
-            $this->httpRequest->get('looking', Type::STRING),
-            false,
-            $this->httpRequest->get('order'),
-            $this->httpRequest->get('sort'),
-            $this->oPage->getFirstItem(),
-            $this->oPage->getNbItemsPerPage()
-        );
+        $oSearch = $this->findVisiblePictureSearchResults();
 
         if (empty($oSearch)) {
             $this->sTitle = t('Sorry, Your search returned no results!');
@@ -415,7 +399,55 @@ class MainController extends Controller
         );
     }
 
-    private function hasCurrentProfileAccess(int $iViewerId, bool $bIsAdmin): bool
+    private function getCurrentViewerId(): int
+    {
+        return UserCore::auth() ? (int)$this->session->get('member_id') : 0;
+    }
+
+    private function findVisiblePictureSearchResults(): array
+    {
+        $sLooking = $this->httpRequest->get('looking', Type::STRING);
+        $sOrderBy = $this->httpRequest->get('order');
+        $iSort = $this->httpRequest->get('sort');
+        $iViewerId = $this->getCurrentViewerId();
+        $bCanBypassProfilePrivacy = PrivacyCore::canBypassProfilePrivacy(AdminCore::auth());
+        $mTotalPictures = $this->oPictureModel->search(
+            $sLooking,
+            true,
+            $sOrderBy,
+            $iSort,
+            null,
+            null,
+            MediaSearchCoreModel::APPROVED_STATUS,
+            $iViewerId,
+            $bCanBypassProfilePrivacy
+        );
+        if (!is_int($mTotalPictures)) {
+            throw new \UnexpectedValueException('Picture search count must be an integer.');
+        }
+
+        $this->iTotalPictures = $mTotalPictures;
+        $this->view->total_pages = $this->oPage->getTotalPages($this->iTotalPictures, self::PHOTOS_PER_PAGE);
+        $this->view->current_page = $this->oPage->getCurrentPage();
+        $mPictures = $this->oPictureModel->search(
+            $sLooking,
+            false,
+            $sOrderBy,
+            $iSort,
+            $this->oPage->getFirstItem(),
+            $this->oPage->getNbItemsPerPage(),
+            MediaSearchCoreModel::APPROVED_STATUS,
+            $iViewerId,
+            $bCanBypassProfilePrivacy
+        );
+        if (!is_array($mPictures)) {
+            throw new \UnexpectedValueException('Picture search results must be an array.');
+        }
+
+        return $mPictures;
+    }
+
+    private function canViewerAccessCurrentProfile(int $iViewerId, bool $bCanBypassProfilePrivacy): bool
     {
         if ($this->iProfileId < 1) {
             return false;
@@ -427,7 +459,7 @@ class MainController extends Controller
             $oPrivacy->privacyProfile ?? null,
             $this->iProfileId,
             $iViewerId,
-            $bIsAdmin
+            $bCanBypassProfilePrivacy
         );
     }
 

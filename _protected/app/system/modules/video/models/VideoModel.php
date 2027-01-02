@@ -285,52 +285,20 @@ class VideoModel extends VideoCoreModel
      * @param int        $iOffset
      * @param int        $iLimit
      * @param string     $sApproved
-     *
-     * @return int|\stdClass
      */
-    public function search($mLooking, $bCount, $sOrderBy, $iSort, $iOffset, $iLimit, $sApproved = '1')
+    public function search($mLooking, $bCount, $sOrderBy, $iSort, $iOffset, $iLimit, $sApproved = '1', int $iViewerId = 0, bool $bCanBypassProfilePrivacy = false): int|array
     {
-        $bCount = (bool)$bCount;
-        $iOffset = (int)$iOffset;
-        $iLimit = (int)$iLimit;
-        $mLooking = trim($mLooking);
-        $bDigitSearch = ctype_digit($mLooking);
-
-        $sSqlOrder = SearchCoreModel::order($sOrderBy, $iSort, 'v');
-
-        $sSqlSelect = !$bCount ? 'v.*, a.name, m.username, m.firstName, m.sex' : 'COUNT(v.videoId)';
-        $sSqlLimit = !$bCount ? 'LIMIT :offset, :limit' : '';
-        $sSqlWhere = $bDigitSearch ? ' WHERE v.videoId = :looking' : ' WHERE v.title LIKE :looking OR v.description LIKE :looking';
-
-        $rStmt = Db::getInstance()->prepare(
-            'SELECT ' . $sSqlSelect . ' FROM' . Db::prefix(DbTableName::VIDEO) . 'AS v INNER JOIN'
-            . Db::prefix(DbTableName::ALBUM_VIDEO) . 'AS a ON v.albumId = a.albumId INNER JOIN' . Db::prefix(DbTableName::MEMBER) .
-            'AS m ON v.profileId = m.profileId' . $sSqlWhere . ' AND v.approved = :approved' . $sSqlOrder . $sSqlLimit
+        return MediaSearchCoreModel::search(
+            MediaSearchCoreModel::VIDEO,
+            $mLooking,
+            $bCount,
+            $sOrderBy,
+            $iSort,
+            $iOffset,
+            $iLimit,
+            $sApproved,
+            $iViewerId,
+            $bCanBypassProfilePrivacy
         );
-
-        if ($bDigitSearch) {
-            $rStmt->bindValue(':looking', $mLooking, \PDO::PARAM_INT);
-        } else {
-            $rStmt->bindValue(':looking', '%' . $mLooking . '%', \PDO::PARAM_STR);
-        }
-
-        $rStmt->bindValue(':approved', $sApproved, \PDO::PARAM_STR);
-
-        if (!$bCount) {
-            $rStmt->bindParam(':offset', $iOffset, \PDO::PARAM_INT);
-            $rStmt->bindParam(':limit', $iLimit, \PDO::PARAM_INT);
-        }
-
-        $rStmt->execute();
-
-        if (!$bCount) {
-            $mData = $rStmt->fetchAll(\PDO::FETCH_OBJ);
-        } else {
-            $mData = (int)$rStmt->fetchColumn();
-        }
-
-        Db::free($rStmt);
-
-        return $mData;
     }
 }

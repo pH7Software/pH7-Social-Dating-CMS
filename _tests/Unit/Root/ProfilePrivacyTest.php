@@ -39,6 +39,19 @@ final class ProfilePrivacyTest extends TestCase
         }
     }
 
+    public function testOnlyNonImpersonatingAdministratorsCanBypassProfilePrivacy(): void
+    {
+        $oSession = new Session();
+        $oSession->remove('login_user_as');
+        self::assertFalse(PrivacyCore::canBypassProfilePrivacy(false));
+        self::assertTrue(PrivacyCore::canBypassProfilePrivacy(true));
+        self::assertTrue(PrivacyCore::canViewProfile(PrivacyCore::ONLY_ME, 42, 0, true));
+
+        $oSession->set('login_user_as', 42);
+        self::assertFalse(PrivacyCore::canBypassProfilePrivacy(true));
+        self::assertFalse(PrivacyCore::canViewProfile(PrivacyCore::ONLY_ME, 42, 0, true));
+    }
+
     protected function setUp(): void
     {
         define('PH7_DOMAIN_COOKIE', 'localhost');
